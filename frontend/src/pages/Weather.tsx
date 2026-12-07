@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Search, RefreshCw, MapPin, Droplets, CloudRain, Wind, Thermometer,
   CloudSun, Sun, Cloud, CloudLightning, CloudDrizzle, CalendarDays, Info,
 } from 'lucide-react';
-import { PageHeader, SectionHeading, SampleDataNote, Spinner, Modal, EmptyState } from '@/components/ui';
+import { PageHeader, SectionHeading, SampleDataNote, Spinner, Modal } from '@/components/ui';
 import { SOILS, type SoilInfo } from '@/data/knowledge';
 
 interface CurrentWeather {

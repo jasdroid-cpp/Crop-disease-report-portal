@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Sprout, ChevronRight, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';

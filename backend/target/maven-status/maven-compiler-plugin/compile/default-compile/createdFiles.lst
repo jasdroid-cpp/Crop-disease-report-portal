@@ -1,1 +1,6 @@
+com\cropdisease\config\JsonUtil.class
+com\cropdisease\model\User.class
 com\cropdisease\controller\HealthServlet.class
+com\cropdisease\service\PasswordUtil.class
+com\cropdisease\config\DatabaseConfig.class
+com\cropdisease\dao\UserDAO.class

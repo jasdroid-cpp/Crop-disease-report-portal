@@ -6,7 +6,7 @@ import {
   Sprout, Layers, Beaker, Package, CheckCircle2, Info,
 } from 'lucide-react';
 import { PageHeader, SectionHeading, SampleDataNote, EmptyState } from '@/components/ui';
-import { CROPS, SOILS, GROWTH_STAGES, IMG } from '@/data/knowledge';
+import { CROPS, SOILS, GROWTH_STAGES } from '@/data/knowledge';
 
 const FERTILIZER_CATEGORIES = [
   {
