@@ -1,0 +1,309 @@
+
+package com.cropdisease.servlet;
+
+import com.cropdisease.model.User;
+import com.cropdisease.service.AuthService;
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonParseException;
+
+import jakarta.servlet.ServletException;
+import jakarta.servlet.annotation.WebServlet;
+import jakarta.servlet.http.HttpServlet;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@WebServlet("/api/auth/*")
+public class AuthServlet extends HttpServlet {
+
+    private static final long serialVersionUID = 1L;
+
+    private final AuthService authService = new AuthService();
+    private final Gson gson = new Gson();
+
+    // Allow requests from the local Vite frontend
+    private void setCorsHeaders(
+            HttpServletRequest request,
+            HttpServletResponse response) {
+
+        String origin = request.getHeader("Origin");
+
+        if ("http://localhost:5173".equals(origin)) {
+            response.setHeader("Access-Control-Allow-Origin", origin);
+            response.setHeader("Vary", "Origin");
+            response.setHeader("Access-Control-Allow-Credentials", "true");
+            response.setHeader(
+                "Access-Control-Allow-Methods",
+                "POST, OPTIONS"
+            );
+            response.setHeader(
+                "Access-Control-Allow-Headers",
+                "Content-Type"
+            );
+        }
+    }
+
+    // Handle browser CORS preflight requests
+    @Override
+    protected void doOptions(
+            HttpServletRequest request,
+            HttpServletResponse response) {
+
+        setCorsHeaders(request, response);
+        response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+    }
+
+    // Handle registration, login and logout
+    @Override
+    protected void doPost(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws ServletException, IOException {
+
+        request.setCharacterEncoding("UTF-8");
+
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+        setCorsHeaders(request, response);
+
+        String path = request.getPathInfo();
+
+        try {
+
+            if ("/register".equals(path)) {
+                register(request, response);
+
+            } else if ("/login".equals(path)) {
+                login(request, response);
+
+            } else if ("/logout".equals(path)) {
+                logout(request, response);
+
+            } else {
+                sendResponse(
+                    response,
+                    HttpServletResponse.SC_NOT_FOUND,
+                    false,
+                    "Invalid authentication endpoint."
+                );
+            }
+
+        } catch (IllegalArgumentException e) {
+
+            sendResponse(
+                response,
+                HttpServletResponse.SC_BAD_REQUEST,
+                false,
+                e.getMessage()
+            );
+
+        } catch (SQLException e) {
+
+            log("Database error in AuthServlet", e);
+
+            sendResponse(
+                response,
+                HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                false,
+                "A database error occurred."
+            );
+
+        } catch (Exception e) {
+
+            log("Authentication error", e);
+
+            sendResponse(
+                response,
+                HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                false,
+                "Something went wrong."
+            );
+        }
+    }
+
+    // Read JSON request body
+    private JsonObject readJsonBody(HttpServletRequest request)
+            throws IOException {
+
+        try {
+            JsonElement element = JsonParser.parseReader(
+                request.getReader()
+            );
+
+            if (element == null || !element.isJsonObject()) {
+                throw new IllegalArgumentException(
+                    "A valid JSON object is required."
+                );
+            }
+
+            return element.getAsJsonObject();
+
+        } catch (JsonParseException e) {
+            throw new IllegalArgumentException(
+                "Invalid JSON request body."
+            );
+        }
+    }
+
+    // Get a value from JSON safely
+    private String getValue(JsonObject json, String key) {
+
+        JsonElement element = json.get(key);
+
+        if (element == null || element.isJsonNull()) {
+            return null;
+        }
+
+        return element.getAsString();
+    }
+
+    // ==================================
+    // USER REGISTRATION
+    // ==================================
+
+    private void register(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws IOException, SQLException {
+
+        JsonObject json = readJsonBody(request);
+
+        String fullName = getValue(json, "fullName");
+        String email = getValue(json, "email");
+        String mobileNumber = getValue(json, "mobileNumber");
+        String password = getValue(json, "password");
+        String role = getValue(json, "role");
+
+        User user = authService.register(
+            fullName,
+            email,
+            mobileNumber,
+            password,
+            role
+        );
+
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        result.put("success", true);
+        result.put("message", "Registration successful.");
+        result.put("user", publicUser(user));
+
+        response.setStatus(HttpServletResponse.SC_CREATED);
+        response.getWriter().write(gson.toJson(result));
+    }
+
+    // ==================================
+    // USER LOGIN
+    // ==================================
+
+    private void login(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws IOException, SQLException {
+
+        JsonObject json = readJsonBody(request);
+
+        String email = getValue(json, "email");
+        String password = getValue(json, "password");
+
+        User user = authService.login(email, password);
+
+        if (!authService.validateRole(user.getRole())) {
+            throw new IllegalArgumentException(
+                "Invalid account role."
+            );
+        }
+
+        // Invalidate any previous session
+        HttpSession oldSession = request.getSession(false);
+
+        if (oldSession != null) {
+            oldSession.invalidate();
+        }
+
+        // Create a new authenticated session
+        HttpSession session = request.getSession(true);
+
+        session.setAttribute("userId", user.getUserId());
+        session.setAttribute("fullName", user.getFullName());
+        session.setAttribute("role", user.getRole());
+
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        result.put("success", true);
+        result.put("message", "Login successful.");
+        result.put("user", publicUser(user));
+
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.getWriter().write(gson.toJson(result));
+    }
+
+    // ==================================
+    // USER LOGOUT
+    // ==================================
+
+    private void logout(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws IOException {
+
+        HttpSession session = request.getSession(false);
+
+        if (session != null) {
+            session.invalidate();
+        }
+
+        sendResponse(
+            response,
+            HttpServletResponse.SC_OK,
+            true,
+            "Logout successful."
+        );
+    }
+
+    // ==================================
+    // PUBLIC USER DETAILS
+    // Never return password hashes
+    // ==================================
+
+    private Map<String, Object> publicUser(User user) {
+
+        Map<String, Object> details = new LinkedHashMap<>();
+
+        details.put("userId", user.getUserId());
+        details.put("fullName", user.getFullName());
+        details.put("email", user.getEmail());
+        details.put("role", user.getRole());
+
+        return details;
+    }
+
+    // ==================================
+    // JSON RESPONSE
+    // ==================================
+
+    private void sendResponse(
+            HttpServletResponse response,
+            int status,
+            boolean success,
+            String message)
+            throws IOException {
+
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        result.put("success", success);
+        result.put("message", message);
+
+        response.setStatus(status);
+        response.getWriter().write(gson.toJson(result));
+    }
+}

@@ -14,14 +14,12 @@ public class UserDAO {
     // 1. Check whether email already exists
     public boolean emailExists(String email) throws SQLException {
 
-        String sql =
-            "SELECT 1 FROM users WHERE email = ? LIMIT 1";
+        String sql = "SELECT 1 FROM users WHERE email = ? LIMIT 1";
 
         try (
             Connection con = DatabaseConfig.getConnection();
             PreparedStatement ps = con.prepareStatement(sql)
         ) {
-
             ps.setString(1, email);
 
             try (ResultSet rs = ps.executeQuery()) {
@@ -35,9 +33,8 @@ public class UserDAO {
 
         String sql =
             "INSERT INTO users "
-            + "(full_name, email, mobile_number, "
-            + "password_hash, role, expert_status) "
-            + "VALUES (?, ?, ?, ?, ?, ?)";
+            + "(full_name, email, mobile_number, password_hash, role) "
+            + "VALUES (?, ?, ?, ?, ?)";
 
         try (
             Connection con = DatabaseConfig.getConnection();
@@ -52,7 +49,6 @@ public class UserDAO {
             ps.setString(3, user.getMobileNumber());
             ps.setString(4, user.getPasswordHash());
             ps.setString(5, user.getRole());
-            ps.setString(6, user.getExpertStatus());
 
             int affectedRows = ps.executeUpdate();
 
@@ -80,7 +76,7 @@ public class UserDAO {
 
         String sql =
             "SELECT user_id, full_name, email, mobile_number, "
-            + "password_hash, role, expert_status "
+            + "password_hash, role "
             + "FROM users WHERE email = ? LIMIT 1";
 
         try (
@@ -99,16 +95,16 @@ public class UserDAO {
                     user.setUserId(rs.getLong("user_id"));
                     user.setFullName(rs.getString("full_name"));
                     user.setEmail(rs.getString("email"));
+
                     user.setMobileNumber(
                         rs.getString("mobile_number")
                     );
+
                     user.setPasswordHash(
                         rs.getString("password_hash")
                     );
+
                     user.setRole(rs.getString("role"));
-                    user.setExpertStatus(
-                        rs.getString("expert_status")
-                    );
 
                     return user;
                 }

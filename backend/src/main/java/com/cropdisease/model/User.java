@@ -9,7 +9,7 @@ public class User {
     private String mobileNumber;
     private String passwordHash;
     private String role;
-    private String expertStatus;
+   
 
     // Default constructor
     public User() {
@@ -22,16 +22,17 @@ public class User {
             String email,
             String mobileNumber,
             String passwordHash,
-            String role,
-            String expertStatus
-    ) {
+            String role
+           
+    ) 
+    { 
         this.userId = userId;
         this.fullName = fullName;
         this.email = email;
         this.mobileNumber = mobileNumber;
         this.passwordHash = passwordHash;
         this.role = role;
-        this.expertStatus = expertStatus;
+        
     }
 
     // Getters and Setters
@@ -84,11 +85,7 @@ public class User {
         this.role = role;
     }
 
-    public String getExpertStatus() {
-        return expertStatus;
-    }
+    
 
-    public void setExpertStatus(String expertStatus) {
-        this.expertStatus = expertStatus;
-    }
+   
 }

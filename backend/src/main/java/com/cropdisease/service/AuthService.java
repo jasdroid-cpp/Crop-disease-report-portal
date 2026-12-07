@@ -1,0 +1,150 @@
+
+package com.cropdisease.service;
+
+import com.cropdisease.dao.UserDAO;
+import com.cropdisease.model.User;
+
+import java.sql.SQLException;
+import java.util.Locale;
+import java.util.regex.Pattern;
+
+public class AuthService {
+
+    private final UserDAO userDAO;
+
+    // Constructor
+    public AuthService() {
+        this.userDAO = new UserDAO();
+    }
+
+    // Email validation pattern
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+
+    // =====================================
+    // 1. USER REGISTRATION
+    // =====================================
+
+    public User register(
+            String fullName,
+            String email,
+            String mobileNumber,
+            String password,
+            String role
+    ) throws SQLException {
+
+        // Validate input
+        if (fullName == null || fullName.trim().isEmpty()) {
+            throw new IllegalArgumentException("Full name is required.");
+        }
+
+        if (email == null || !EMAIL_PATTERN.matcher(email.trim()).matches()) {
+            throw new IllegalArgumentException("Enter a valid email address.");
+        }
+
+        if (mobileNumber == null || mobileNumber.trim().isEmpty()) {
+            throw new IllegalArgumentException("Mobile number is required.");
+        }
+
+        if (password == null || password.length() < 8) {
+            throw new IllegalArgumentException(
+                    "Password must contain at least 8 characters."
+            );
+        }
+
+        // Validate role
+        if (role == null) {
+            throw new IllegalArgumentException("User role is required.");
+        }
+
+        role = role.trim().toLowerCase(Locale.ROOT);
+
+        if (!role.equals("farmer") && !role.equals("user")) {
+            throw new IllegalArgumentException("Invalid user role.");
+        }
+
+        email = email.trim().toLowerCase(Locale.ROOT);
+
+        // Check duplicate email
+        User existingUser = userDAO.findByEmail(email);
+
+        if (existingUser != null) {
+            throw new IllegalArgumentException(
+                    "An account with this email already exists."
+            );
+        }
+
+        // Create user object
+        User user = new User();
+
+        user.setFullName(fullName.trim());
+        user.setEmail(email);
+        user.setMobileNumber(mobileNumber.trim());
+
+        // Hash password before saving
+        String hashedPassword = PasswordUtil.hashPassword(password);
+
+        user.setPasswordHash(hashedPassword);
+        user.setRole(role);
+
+        // Save user in database
+        userDAO.createUser(user);
+        return user;
+    }
+
+    // =====================================
+    // 2. USER LOGIN
+    // =====================================
+
+    public User login(String email, String password)
+            throws SQLException {
+
+        if (email == null || email.trim().isEmpty()
+                || password == null || password.isEmpty()) {
+
+            throw new IllegalArgumentException(
+                    "Email and password are required."
+            );
+        }
+
+        email = email.trim().toLowerCase(Locale.ROOT);
+
+        // Find user using email
+        User user = userDAO.findByEmail(email);
+
+        if (user == null) {
+            throw new IllegalArgumentException(
+                    "Invalid email or password."
+            );
+        }
+
+        // Verify password using BCrypt
+        boolean passwordMatches = PasswordUtil.verifyPassword(
+                password,
+                user.getPasswordHash()
+        );
+
+        if (!passwordMatches) {
+            throw new IllegalArgumentException(
+                    "Invalid email or password."
+            );
+        }
+
+        return user;
+    }
+
+    // =====================================
+    // 3. ROLE VALIDATION
+    // =====================================
+
+    public boolean validateRole(String role) {
+
+        if (role == null) {
+            return false;
+        }
+
+        role = role.trim().toLowerCase(Locale.ROOT);
+
+        return role.equals("farmer") || role.equals("user");
+    }
+}
