@@ -1,0 +1,368 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  Search, RefreshCw, MapPin, Droplets, CloudRain, Wind, Thermometer,
+  CloudSun, Sun, Cloud, CloudLightning, CloudDrizzle, CalendarDays, Info,
+} from 'lucide-react';
+import { PageHeader, SectionHeading, SampleDataNote, Spinner, Modal, EmptyState } from '@/components/ui';
+import { SOILS, type SoilInfo } from '@/data/knowledge';
+
+interface CurrentWeather {
+  temp: number;
+  humidity: number;
+  rain: number;
+  wind: number;
+  condition: string;
+  code: number;
+  isSample: boolean;
+  locationLabel: string;
+}
+
+interface ForecastDay {
+  date: string;
+  max: number;
+  min: number;
+  rainChance: number;
+  code: number;
+}
+
+const WEATHER_CODES: Record<number, { label: string; icon: typeof Sun }> = {
+  0: { label: 'Clear sky', icon: Sun },
+  1: { label: 'Mostly sunny', icon: Sun },
+  2: { label: 'Partly cloudy', icon: CloudSun },
+  3: { label: 'Cloudy', icon: Cloud },
+  45: { label: 'Fog', icon: Cloud },
+  48: { label: 'Fog', icon: Cloud },
+  51: { label: 'Light drizzle', icon: CloudDrizzle },
+  61: { label: 'Light rain', icon: CloudRain },
+  63: { label: 'Rain', icon: CloudRain },
+  65: { label: 'Heavy rain', icon: CloudRain },
+  80: { label: 'Rain showers', icon: CloudRain },
+  95: { label: 'Thunderstorm', icon: CloudLightning },
+  99: { label: 'Thunderstorm', icon: CloudLightning },
+};
+
+function codeInfo(code: number) {
+  return WEATHER_CODES[code] ?? { label: 'Cloudy', icon: CloudSun };
+}
+
+// Sample forecast shown only when the live weather service cannot be reached.
+const SAMPLE_FORECAST: ForecastDay[] = [
+  { date: 'Today', max: 31, min: 22, rainChance: 20, code: 2 },
+  { date: 'Day 2', max: 30, min: 22, rainChance: 35, code: 61 },
+  { date: 'Day 3', max: 29, min: 21, rainChance: 60, code: 63 },
+  { date: 'Day 4', max: 28, min: 21, rainChance: 45, code: 61 },
+  { date: 'Day 5', max: 30, min: 22, rainChance: 15, code: 1 },
+];
+
+function sampleCurrent(label: string): CurrentWeather {
+  return { temp: 29, humidity: 68, rain: 4, wind: 11, condition: 'Partly cloudy', code: 2, isSample: true, locationLabel: label };
+}
+
+async function fetchWeather(location: string): Promise<{ current: CurrentWeather; forecast: ForecastDay[] }> {
+  const geoRes = await fetch(
+    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(location)}&count=1&language=en&format=json`
+  );
+  if (!geoRes.ok) throw new Error('geolocation failed');
+  const geo = await geoRes.json();
+  const place = geo?.results?.[0];
+  if (!place) throw new Error('Location not found. Try a nearby town or district name.');
+  const { latitude, longitude, name, admin1, country } = place;
+  const label = [name, admin1, country].filter(Boolean).join(', ');
+
+  const wRes = await fetch(
+    `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+    `&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`
+  );
+  if (!wRes.ok) throw new Error('weather failed');
+  const w = await wRes.json();
+  if (!w?.current || !w?.daily) throw new Error('Unexpected weather response');
+
+  return {
+    current: {
+      temp: Math.round(w.current.temperature_2m),
+      humidity: Math.round(w.current.relative_humidity_2m),
+      rain: w.current.precipitation ?? 0,
+      wind: Math.round(w.current.wind_speed_10m),
+      condition: codeInfo(w.current.weather_code).label,
+      code: w.current.weather_code,
+      isSample: false,
+      locationLabel: label,
+    },
+    forecast: w.daily.time.map((d: string, i: number) => ({
+      date: new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }),
+      max: Math.round(w.daily.temperature_2m_max[i]),
+      min: Math.round(w.daily.temperature_2m_min[i]),
+      rainChance: w.daily.precipitation_probability_max?.[i] ?? 0,
+      code: w.daily.weather_code[i],
+    })),
+  };
+}
+
+function WeatherCard({ icon: Icon, label, value, unit }: { icon: typeof Sun; label: string; value: string | number; unit: string }) {
+  return (
+    <div className="card p-5 flex items-center gap-4">
+      <span className="w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center shrink-0">
+        <Icon className="w-5 h-5 text-primary-700" />
+      </span>
+      <div>
+        <div className="text-xs text-muted">{label}</div>
+        <div className="text-xl font-bold text-ink">{value}<span className="text-sm font-medium text-muted ml-1">{unit}</span></div>
+      </div>
+    </div>
+  );
+}
+
+export default function Weather() {
+  const [query, setQuery] = useState('');
+  const [current, setCurrent] = useState<CurrentWeather | null>(null);
+  const [forecast, setForecast] = useState<ForecastDay[]>(SAMPLE_FORECAST);
+  const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [selectedSoil, setSelectedSoil] = useState<SoilInfo | null>(null);
+
+  // Try live weather for a default location on first load; fall back to sample data.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const data = await fetchWeather('Pune');
+        if (!cancelled) {
+          setCurrent(data.current);
+          setForecast(data.forecast);
+          setNotice(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setCurrent(sampleCurrent('Pune, Maharashtra (sample)'));
+          setNotice('Live weather service could not be reached. Showing clearly labelled sample values - use Refresh or search your location to retry.');
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
+
+  const doSearch = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const q = query.trim();
+    if (!q) return;
+    setLoading(true);
+    setNotice(null);
+    try {
+      const data = await fetchWeather(q);
+      setCurrent(data.current);
+      setForecast(data.forecast);
+    } catch (err) {
+      const message = err instanceof Error && !err.message.includes('failed') ? err.message : 'Could not load live weather for that place. Showing sample values instead.';
+      setCurrent(sampleCurrent(q));
+      setForecast(SAMPLE_FORECAST);
+      setNotice(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const refresh = () => {
+    if (query.trim()) doSearch();
+    else {
+      setLoading(true);
+      fetchWeather('Pune')
+        .then((d) => { setCurrent(d.current); setForecast(d.forecast); setNotice(null); })
+        .catch(() => setNotice('Refresh failed - showing sample values. Check your internet connection.'))
+        .finally(() => setLoading(false));
+    }
+  };
+
+  const ConditionIcon = current ? codeInfo(current.code).icon : CloudSun;
+
+  return (
+    <div>
+      <PageHeader title="Weather, Soil & Climate" subtitle="Understand your farming conditions before you sow.">
+        <form onSubmit={doSearch} className="mt-8 flex max-w-md gap-2">
+          <div className="relative flex-1">
+            <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="w-full rounded-xl border border-white/30 bg-white/10 backdrop-blur pl-11 pr-4 py-3 text-sm text-white placeholder:text-primary-100/70 focus:outline-none focus:ring-2 focus:ring-accent-400"
+              placeholder="Enter your village, district or city"
+              aria-label="Location search"
+            />
+          </div>
+          <button type="submit" className="btn-accent !px-5" disabled={loading}>
+            <Search className="w-4 h-4" /> <span className="hidden sm:inline">Search</span>
+          </button>
+        </form>
+      </PageHeader>
+
+      <div className="container-page py-12">
+        {notice && (
+          <div className="mb-8 flex items-start gap-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm px-4 py-3" role="status">
+            <Info className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="flex-1">{notice}</div>
+            <button onClick={refresh} className="btn-outline !px-3 !py-1.5 text-xs shrink-0">Retry</button>
+          </div>
+        )}
+
+        {loading && !current ? (
+          <Spinner label="Loading weather..." />
+        ) : current ? (
+          <section>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+              <div>
+                <h2 className="section-title">Current Weather</h2>
+                <p className="text-sm text-muted mt-1 flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4" /> {current.locationLabel}
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                {current.isSample && <SampleDataNote label="Sample weather values - not live data" />}
+                <button onClick={refresh} className="btn-outline !px-4 !py-2 text-xs" disabled={loading}>
+                  <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+                </button>
+              </div>
+            </div>
+
+            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="card p-6 mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+                <div className="flex items-center gap-5">
+                  <ConditionIcon className="w-20 h-20 text-accent-500" />
+                  <div>
+                    <div className="text-5xl font-bold text-ink">{current.temp}°C</div>
+                    <div className="text-muted mt-1">{current.condition}</div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 flex-1 sm:pl-8 sm:border-l border-gray-100">
+                  <WeatherCard icon={CloudRain} label="Rainfall (today)" value={current.rain} unit="mm" />
+                  <WeatherCard icon={Droplets} label="Humidity" value={current.humidity} unit="%" />
+                  <WeatherCard icon={Wind} label="Wind speed" value={current.wind} unit="km/h" />
+                </div>
+              </div>
+            </motion.div>
+
+            <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
+              <Thermometer className="w-5 h-5 text-primary-700" /> 5-Day Forecast
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
+              {forecast.map((d, i) => {
+                const info = codeInfo(d.code);
+                return (
+                  <motion.div
+                    key={d.date + i}
+                    initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.06 }}
+                    className="card p-4 text-center"
+                  >
+                    <div className="text-xs font-semibold text-muted uppercase tracking-wide">{d.date}</div>
+                    <info.icon className="w-10 h-10 mx-auto my-3 text-accent-500" />
+                    <div className="text-sm font-bold text-ink">{d.max}° <span className="text-muted font-medium">/ {d.min}°</span></div>
+                    <div className="text-xs text-muted mt-1 flex items-center justify-center gap-1">
+                      <Droplets className="w-3.5 h-3.5 text-blue-500" /> {d.rainChance}% rain
+                    </div>
+                    <div className="text-[11px] text-muted mt-1">{info.label}</div>
+                  </motion.div>
+                );
+              })}
+            </div>
+            {current.isSample && (
+              <p className="text-xs text-muted mb-10 flex items-center gap-1.5">
+                <Info className="w-3.5 h-3.5" /> Forecast below is sample demonstration data, not a real forecast.
+              </p>
+            )}
+          </section>
+        ) : null}
+
+        {/* Farming tip tied to forecast */}
+        {forecast.length > 0 && (
+          <div className="card p-5 mb-14 flex gap-3 bg-primary-50/60 border border-primary-100">
+            <CalendarDays className="w-5 h-5 text-primary-700 shrink-0 mt-0.5" />
+            <p className="text-sm text-ink">
+              <strong>Farming tip:</strong> if the forecast shows more than 50% rain probability, postpone spraying
+              and fertilizer application - heavy rain washes them away. Plan irrigation on dry days only.
+            </p>
+          </div>
+        )}
+
+        {/* Soil section */}
+        <section>
+          <SectionHeading
+            title="Understand Your Soil"
+            subtitle="Tap a soil card to learn its characteristics, water retention, suitable crops and general improvement practices."
+          />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {SOILS.map((soil, i) => (
+              <motion.button
+                key={soil.id}
+                initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                transition={{ delay: i * 0.05 }}
+                onClick={() => setSelectedSoil(soil)}
+                className="card-hoverable overflow-hidden text-left group"
+              >
+                <div className="h-40 overflow-hidden">
+                  <img src={soil.image} alt={soil.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                </div>
+                <div className="p-5">
+                  <h3 className="font-semibold text-ink">{soil.name}</h3>
+                  <p className="mt-2 text-sm text-muted line-clamp-2">{soil.characteristics}</p>
+                  <span className="mt-3 inline-block text-sm font-semibold text-primary-700">View details →</span>
+                </div>
+              </motion.button>
+            ))}
+          </div>
+        </section>
+
+        <div className="mt-14 card p-8 flex flex-col sm:flex-row items-center justify-between gap-6 bg-gradient-to-r from-primary-900 to-primary-700 border-0">
+          <div className="text-center sm:text-left">
+            <h3 className="text-xl font-bold text-white">Know your soil? Find what grows best.</h3>
+            <p className="text-primary-100 text-sm mt-1">Open the Seasonal Crop Calendar to see crops matched to your region and month.</p>
+          </div>
+          <Link to="/season-crop" className="btn-accent shrink-0">
+            <CalendarDays className="w-4 h-4" /> Season Crop Calendar
+          </Link>
+        </div>
+      </div>
+
+      {/* Soil detail modal */}
+      <Modal open={!!selectedSoil} onClose={() => setSelectedSoil(null)} wide>
+        {selectedSoil && (
+          <div>
+            <img src={selectedSoil.image} alt={selectedSoil.name} className="w-full h-52 object-cover rounded-t-2xl sm:rounded-t-3xl" />
+            <div className="p-6 sm:p-8">
+              <h3 className="text-2xl font-bold text-ink">{selectedSoil.name}</h3>
+              <div className="mt-5 grid sm:grid-cols-2 gap-5">
+                <div className="rounded-xl bg-cream p-4">
+                  <h4 className="font-semibold text-primary-900 text-sm mb-1.5">Characteristics</h4>
+                  <p className="text-sm text-muted leading-relaxed">{selectedSoil.characteristics}</p>
+                </div>
+                <div className="rounded-xl bg-cream p-4">
+                  <h4 className="font-semibold text-primary-900 text-sm mb-1.5">Water retention</h4>
+                  <p className="text-sm text-muted leading-relaxed">{selectedSoil.waterRetention}</p>
+                </div>
+                <div className="rounded-xl bg-cream p-4">
+                  <h4 className="font-semibold text-primary-900 text-sm mb-1.5">Suitable crops</h4>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {selectedSoil.suitableCrops.map((c) => (
+                      <span key={c} className="badge bg-primary-50 text-primary-900">{c}</span>
+                    ))}
+                  </div>
+                </div>
+                <div className="rounded-xl bg-cream p-4">
+                  <h4 className="font-semibold text-primary-900 text-sm mb-1.5">General improvement practices</h4>
+                  <p className="text-sm text-muted leading-relaxed">{selectedSoil.improvement}</p>
+                </div>
+              </div>
+              <p className="mt-5 text-xs text-muted flex items-start gap-1.5">
+                <Info className="w-4 h-4 shrink-0 mt-0.5" />
+                This is general guidance. Confirm your exact soil type with a local soil health card or soil test.
+              </p>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

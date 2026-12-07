@@ -1,0 +1,184 @@
+import { useEffect, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Bot, X, Send, MessageCircle, Sparkles } from 'lucide-react';
+import { apiRequest } from '@/lib/api';
+import { localAiAnswer, AI_SUGGESTIONS, type AiMessage } from '@/lib/aiAssistant';
+
+export default function AiChatWidget() {
+  const [open, setOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState<AiMessage[]>([
+    {
+      role: 'assistant',
+      content:
+        'Namaste! I am the KrishiMitra AI assistant. Ask me anything about crops, sowing seasons, soil, fertilizers or crop diseases.',
+    },
+  ]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
+  }, [messages, open]);
+
+  const send = async (text?: string) => {
+    const question = (text ?? input).trim();
+    if (!question || busy) return;
+    setInput('');
+    const next: AiMessage[] = [...messages, { role: 'user', content: question }];
+    setMessages(next);
+    setBusy(true);
+    try {
+      let reply: string | null = null;
+      try {
+        const data = await apiRequest<{ reply?: string | null }>('/ai-assistant', {
+          method: 'POST',
+          body: JSON.stringify({ messages: next.slice(-10) }),
+        });
+        if (data && typeof data.reply === 'string') reply = data.reply;
+      } catch {
+        reply = null;
+      }
+      if (!reply) reply = localAiAnswer(question);
+      setMessages([...next, { role: 'assistant', content: reply }]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      {/* Floating button */}
+      <AnimatePresence>
+        {!open && (
+          <motion.button
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
+            onClick={() => setOpen(true)}
+            aria-label="Open AI farming assistant"
+            className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-primary-900 text-white pl-4 pr-5 py-3.5 shadow-card-hover hover:bg-primary-800 transition-colors"
+          >
+            <span className="relative">
+              <Bot className="w-6 h-6" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-accent-400 animate-pulse-soft" />
+            </span>
+            <span className="text-sm font-semibold hidden sm:inline">Ask KrishiMitra AI</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {/* Chat panel */}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 24, scale: 0.96 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-5 right-5 z-50 w-[calc(100vw-2.5rem)] sm:w-96 rounded-2xl bg-white shadow-card-hover border border-gray-100 overflow-hidden flex flex-col"
+            style={{ maxHeight: 'min(600px, calc(100vh - 5rem))' }}
+            role="dialog"
+            aria-label="KrishiMitra AI assistant chat"
+          >
+            {/* Header */}
+            <div className="bg-primary-900 text-white px-4 py-3.5 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
+                  <Bot className="w-5 h-5 text-accent-400" />
+                </span>
+                <div>
+                  <div className="text-sm font-semibold flex items-center gap-1.5">
+                    KrishiMitra AI <Sparkles className="w-3.5 h-3.5 text-accent-400" />
+                  </div>
+                  <div className="text-[11px] text-primary-100">Your farming question, answered instantly</div>
+                </div>
+              </div>
+              <button
+                onClick={() => setOpen(false)}
+                aria-label="Close chat"
+                className="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Messages */}
+            <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-cream/60">
+              {messages.map((m, i) => (
+                <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  <div
+                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-line ${
+                      m.role === 'user'
+                        ? 'bg-primary-900 text-white rounded-br-md'
+                        : 'bg-white border border-gray-100 text-ink rounded-bl-md shadow-sm'
+                    }`}
+                  >
+                    {m.content}
+                  </div>
+                </div>
+              ))}
+              {busy && (
+                <div className="flex justify-start">
+                  <div className="bg-white border border-gray-100 rounded-2xl rounded-bl-md px-4 py-3 flex gap-1.5">
+                    {[0, 1, 2].map((d) => (
+                      <span
+                        key={d}
+                        className="w-2 h-2 rounded-full bg-primary-400 animate-bounce"
+                        style={{ animationDelay: `${d * 0.15}s` }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Suggestions */}
+            {messages.length <= 2 && (
+              <div className="px-4 pb-2 flex gap-2 flex-wrap shrink-0 bg-cream/60">
+                {AI_SUGGESTIONS.map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => send(s)}
+                    className="text-xs rounded-full border border-primary-200 bg-white px-3 py-1.5 text-primary-900 hover:bg-primary-50 transition-colors"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Input */}
+            <form
+              onSubmit={(e) => { e.preventDefault(); send(); }}
+              className="p-3 border-t border-gray-100 bg-white flex items-center gap-2 shrink-0"
+            >
+              <input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask about crops, soil, diseases..."
+                aria-label="Type your question"
+                className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/30 focus:border-primary-600"
+              />
+              <button
+                type="submit"
+                disabled={busy || !input.trim()}
+                aria-label="Send message"
+                className="w-10 h-10 rounded-xl bg-primary-900 text-white flex items-center justify-center hover:bg-primary-800 disabled:opacity-40 transition-colors shrink-0"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </form>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Unread hint pulse when closed on mobile */}
+      {!open && (
+        <span className="fixed bottom-5 right-5 z-40 hidden" aria-hidden>
+          <MessageCircle />
+        </span>
+      )}
+    </>
+  );
+}
