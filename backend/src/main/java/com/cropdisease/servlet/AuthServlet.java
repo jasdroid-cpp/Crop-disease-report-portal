@@ -1,13 +1,18 @@
 
 package com.cropdisease.servlet;
 
+import java.io.IOException;
+import java.sql.SQLException;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 import com.cropdisease.model.User;
 import com.cropdisease.service.AuthService;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -15,11 +20,6 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-
-import java.io.IOException;
-import java.sql.SQLException;
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 @WebServlet("/api/auth/*")
 public class AuthServlet extends HttpServlet {
@@ -40,10 +40,12 @@ public class AuthServlet extends HttpServlet {
             response.setHeader("Access-Control-Allow-Origin", origin);
             response.setHeader("Vary", "Origin");
             response.setHeader("Access-Control-Allow-Credentials", "true");
+
             response.setHeader(
                 "Access-Control-Allow-Methods",
-                "POST, OPTIONS"
+                "GET, POST, OPTIONS"
             );
+
             response.setHeader(
                 "Access-Control-Allow-Headers",
                 "Content-Type"
@@ -61,7 +63,71 @@ public class AuthServlet extends HttpServlet {
         response.setStatus(HttpServletResponse.SC_NO_CONTENT);
     }
 
-    // Handle registration, login and logout
+    // ==================================
+    // CHECK LOGIN SESSION
+    // GET /api/auth/me
+    // ==================================
+
+    @Override
+    protected void doGet(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws IOException {
+
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+        setCorsHeaders(request, response);
+
+        String path = request.getPathInfo();
+
+        if (!"/me".equals(path)) {
+            sendResponse(
+                response,
+                HttpServletResponse.SC_NOT_FOUND,
+                false,
+                "Invalid authentication endpoint."
+            );
+            return;
+        }
+
+        // Get existing session without creating a new one
+        HttpSession session = request.getSession(false);
+
+        // If the user is not logged in
+        if (session == null || session.getAttribute("userId") == null) {
+            sendResponse(
+                response,
+                HttpServletResponse.SC_UNAUTHORIZED,
+                false,
+                "You are not logged in."
+            );
+            return;
+        }
+
+        // Build authenticated user information
+        Map<String, Object> user = new LinkedHashMap<>();
+
+        user.put("userId", session.getAttribute("userId"));
+        user.put("fullName", session.getAttribute("fullName"));
+        user.put("email", session.getAttribute("email"));
+        user.put("mobileNumber", session.getAttribute("mobileNumber"));
+        user.put("role", session.getAttribute("role"));
+
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        result.put("success", true);
+        result.put("message", "Session active.");
+        result.put("user", user);
+
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.getWriter().write(gson.toJson(result));
+    }
+
+    // ==================================
+    // HANDLE REGISTRATION, LOGIN, LOGOUT
+    // ==================================
+
     @Override
     protected void doPost(
             HttpServletRequest request,
@@ -130,7 +196,10 @@ public class AuthServlet extends HttpServlet {
         }
     }
 
-    // Read JSON request body
+    // ==================================
+    // READ JSON REQUEST BODY
+    // ==================================
+
     private JsonObject readJsonBody(HttpServletRequest request)
             throws IOException {
 
@@ -154,7 +223,6 @@ public class AuthServlet extends HttpServlet {
         }
     }
 
-    // Get a value from JSON safely
     private String getValue(JsonObject json, String key) {
 
         JsonElement element = json.get(key);
@@ -168,6 +236,7 @@ public class AuthServlet extends HttpServlet {
 
     // ==================================
     // USER REGISTRATION
+    // POST /api/auth/register
     // ==================================
 
     private void register(
@@ -203,6 +272,7 @@ public class AuthServlet extends HttpServlet {
 
     // ==================================
     // USER LOGIN
+    // POST /api/auth/login
     // ==================================
 
     private void login(
@@ -223,18 +293,20 @@ public class AuthServlet extends HttpServlet {
             );
         }
 
-        // Invalidate any previous session
+        // Invalidate previous session
         HttpSession oldSession = request.getSession(false);
 
         if (oldSession != null) {
             oldSession.invalidate();
         }
 
-        // Create a new authenticated session
+        // Create authenticated session
         HttpSession session = request.getSession(true);
 
         session.setAttribute("userId", user.getUserId());
         session.setAttribute("fullName", user.getFullName());
+        session.setAttribute("email", user.getEmail());
+        session.setAttribute("mobileNumber", user.getMobileNumber());
         session.setAttribute("role", user.getRole());
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -249,6 +321,7 @@ public class AuthServlet extends HttpServlet {
 
     // ==================================
     // USER LOGOUT
+    // POST /api/auth/logout
     // ==================================
 
     private void logout(
@@ -282,6 +355,7 @@ public class AuthServlet extends HttpServlet {
         details.put("userId", user.getUserId());
         details.put("fullName", user.getFullName());
         details.put("email", user.getEmail());
+        details.put("mobileNumber", user.getMobileNumber());
         details.put("role", user.getRole());
 
         return details;

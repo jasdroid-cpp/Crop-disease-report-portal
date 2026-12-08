@@ -1,10 +1,33 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+
 import { apiRequest, ApiError } from '@/lib/api';
 import type { UserProfile } from '@/lib/reportTypes';
 
 export interface AuthUser {
   id: string;
   email: string;
+}
+
+interface BackendUser {
+  userId: number | string;
+  fullName: string;
+  email: string;
+  mobileNumber?: string;
+  role: 'farmer' | 'user';
+}
+
+interface BackendAuthResponse {
+  success?: boolean;
+  message?: string;
+  user?: BackendUser;
 }
 
 interface SessionPayload {
@@ -17,99 +40,200 @@ interface AuthContextValue {
   profile: UserProfile | null;
   loading: boolean;
   refreshProfile: () => Promise<void>;
-  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signIn: (
+    email: string,
+    password: string
+  ) => Promise<{ error: string | null }>;
   signUp: (
     email: string,
     password: string,
     fullName: string,
     mobile: string,
-    role: 'farmer' | 'expert'
+    role: 'farmer' | 'user'
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function mapBackendUser(data: BackendAuthResponse): SessionPayload {
+  if (!data.user) {
+    throw new Error(data.message || 'Invalid authentication response.');
+  }
+
+  const backendUser = data.user;
+  const userId = String(backendUser.userId);
+
+  return {
+    user: {
+      id: userId,
+      email: backendUser.email,
+    },
+    profile: {
+      id: userId,
+      full_name: backendUser.fullName,
+      mobile_number: backendUser.mobileNumber ?? '',
+      role: backendUser.role,
+    },
+  };
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+
+  // Prevent older authentication requests from overwriting newer ones.
+  const authRevision = useRef(0);
 
   const applySession = (data: SessionPayload | null) => {
     setUser(data?.user ?? null);
     setProfile(data?.profile ?? null);
   };
 
+  // Refresh the current Java login session.
   const refreshProfile = async () => {
+    const revision = ++authRevision.current;
+
     try {
-      const data = await apiRequest<SessionPayload>('/auth/me');
-      applySession(data);
+      const data = await apiRequest<BackendAuthResponse>('/auth/me');
+
+      if (revision === authRevision.current) {
+        applySession(mapBackendUser(data));
+      }
     } catch {
-      applySession(null);
+      if (revision === authRevision.current) {
+        applySession(null);
+      }
     }
   };
 
+  // Restore an existing session when the application starts.
   useEffect(() => {
     let cancelled = false;
+    const revision = authRevision.current;
 
-    apiRequest<SessionPayload>('/auth/me')
-      .then((data) => { if (!cancelled) applySession(data); })
-      .catch(() => { if (!cancelled) applySession(null); })
-      .finally(() => { if (!cancelled) setLoading(false); });
+    apiRequest<BackendAuthResponse>('/auth/me')
+      .then((data) => {
+        if (!cancelled && revision === authRevision.current) {
+          applySession(mapBackendUser(data));
+        }
+      })
+      .catch(() => {
+        if (!cancelled && revision === authRevision.current) {
+          applySession(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  // Login.
   const signIn = async (email: string, password: string) => {
+    const revision = ++authRevision.current;
+
     try {
-      const data = await apiRequest<SessionPayload>('/auth/login', {
+      const data = await apiRequest<BackendAuthResponse>('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
       });
-      applySession(data);
+
+      const session = mapBackendUser(data);
+
+      if (revision === authRevision.current) {
+        applySession(session);
+      }
+
       return { error: null };
     } catch (err) {
       return { error: friendlyAuthError(err) };
     }
   };
 
+  // Register and then log in automatically.
   const signUp = async (
     email: string,
     password: string,
     fullName: string,
     mobile: string,
-    role: 'farmer' | 'expert'
+    role: 'farmer' | 'user'
   ) => {
+    const revision = ++authRevision.current;
+
     try {
-      const data = await apiRequest<SessionPayload>('/auth/register', {
+      await apiRequest<BackendAuthResponse>('/auth/register', {
         method: 'POST',
         body: JSON.stringify({
+          fullName: fullName.trim(),
           email: email.trim(),
+          mobileNumber: mobile.trim(),
           password,
-          full_name: fullName.trim(),
-          mobile_number: mobile.trim(),
           role,
         }),
       });
-      if (data?.user) applySession(data);
-      else await refreshProfile();
+
+      const loginData = await apiRequest<BackendAuthResponse>(
+        '/auth/login',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+          }),
+        }
+      );
+
+      const session = mapBackendUser(loginData);
+
+      if (revision === authRevision.current) {
+        applySession(session);
+      }
+
       return { error: null };
     } catch (err) {
       return { error: friendlyAuthError(err) };
     }
   };
 
+  // Logout.
   const signOut = async () => {
+    const revision = ++authRevision.current;
+
     try {
-      await apiRequest('/auth/logout', { method: 'POST' });
+      await apiRequest('/auth/logout', {
+        method: 'POST',
+      });
     } catch {
-      // Clearing local state matters more than the logout response.
+      // Clear the local session even if the logout request fails.
+    } finally {
+      if (revision === authRevision.current) {
+        applySession(null);
+      }
     }
-    applySession(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, refreshProfile, signIn, signUp, signOut }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        loading,
+        refreshProfile,
+        signIn,
+        signUp,
+        signOut,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -117,26 +241,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 function friendlyAuthError(err: unknown): string {
   if (!(err instanceof ApiError)) {
-    return err instanceof Error ? err.message : 'Something went wrong. Please try again.';
+    return err instanceof Error
+      ? err.message
+      : 'Something went wrong. Please try again.';
   }
-  if (err.status === 401) return 'Incorrect email or password. Please try again.';
-  if (err.status === 409) return 'An account with this email already exists. Try logging in instead.';
-  if (err.status === 429) return 'Too many attempts. Please wait a moment and try again.';
 
-  const m = err.message.toLowerCase();
-  if (m.includes('invalid login') || m.includes('invalid credentials') || m.includes('bad credentials')) {
+  if (err.status === 401) {
     return 'Incorrect email or password. Please try again.';
   }
-  if (m.includes('already registered') || m.includes('already exists')) {
+
+  if (
+    err.status === 409 ||
+    err.message.toLowerCase().includes('already exists')
+  ) {
     return 'An account with this email already exists. Try logging in instead.';
   }
-  if (m.includes('password')) return 'Password must be at least 6 characters.';
-  if (m.includes('email')) return 'Please enter a valid email address.';
+
+  if (err.status === 429) {
+    return 'Too many attempts. Please wait a moment.';
+  }
+
+  const message = err.message.toLowerCase();
+
+  if (message.includes('password')) {
+    return 'Password must be at least 8 characters.';
+  }
+
+  if (message.includes('email')) {
+    return 'Please enter a valid email address.';
+  }
+
   return err.message;
 }
 
 export function useAuth() {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+
+  if (!ctx) {
+    throw new Error('useAuth must be used within AuthProvider');
+  }
+
   return ctx;
 }

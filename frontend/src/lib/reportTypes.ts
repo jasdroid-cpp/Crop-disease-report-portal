@@ -5,8 +5,8 @@ export interface UserProfile {
   id: string;
   full_name: string;
   mobile_number: string;
-  role: 'farmer' | 'expert' | 'admin';
-  expert_status: 'pending' | 'approved' | 'rejected';
+  role: 'farmer' | 'user';
+  expert_status?: 'pending' | 'approved' | 'rejected';
 }
 
 export type ReportStatus = 'submitted' | 'under_review' | 'answered' | 'resolved';
@@ -48,20 +48,7 @@ export interface ExpertResponse {
   created_at: string;
 }
 
-export const STATUS_LABELS: Record<ReportStatus, string> = {
-  submitted: 'Submitted',
-  under_review: 'Under Review',
-  answered: 'Answered',
-  resolved: 'Resolved',
-};
-
-export const STATUS_FLOW: ReportStatus[] = ['submitted', 'under_review', 'answered', 'resolved'];
-
-export function statusColor(status: ReportStatus): string {
-  switch (status) {
-    case 'submitted': return 'bg-blue-100 text-blue-800';
-    case 'under_review': return 'bg-amber-100 text-amber-800';
-    case 'answered': return 'bg-primary-100 text-primary-900';
-    case 'resolved': return 'bg-emerald-100 text-emerald-800';
-  }
-}
+// Reports are no longer approved by anyone: every upload is diagnosed
+// instantly on the device and is immediately complete. The legacy status
+// values above only exist because the backend database still stores them.
+export const REPORT_STATE_LABEL = 'Diagnosed instantly';

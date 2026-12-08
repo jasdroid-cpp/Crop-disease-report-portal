@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, Bug, FileUp, AlertTriangle, Droplets, ShieldCheck, ArrowRight, Info } from 'lucide-react';
+import { Search, Bug, FileUp, AlertTriangle, Droplets, ShieldCheck, ArrowRight, Info, ChevronDown, Sprout, X } from 'lucide-react';
 import { PageHeader, SectionHeading, Modal, EmptyState, SampleDataNote } from '@/components/ui';
 import { DISEASES, CROPS, type Disease, type CropCategory } from '@/data/knowledge';
 
@@ -15,6 +15,128 @@ const typeColor: Record<string, string> = {
   'Other Disorder': 'bg-gray-100 text-gray-700',
 };
 
+/** Searchable crop picker that lists every crop in the library, grouped by its category. */
+function CropPicker({
+  value,
+  onChange,
+  diseaseCounts,
+}: {
+  value: string;
+  onChange: (crop: string) => void;
+  diseaseCounts: Record<string, number>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
+  const options = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return CROPS;
+    return CROPS.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.category.toLowerCase().includes(q),
+    );
+  }, [query]);
+
+  const selected = CROPS.find((c) => c.name === value);
+
+  const pick = (cropName: string) => {
+    onChange(cropName);
+    setOpen(false);
+    setQuery('');
+  };
+
+  return (
+    <div className="relative" ref={wrapRef}>
+      <label htmlFor="cropPickerButton" className="input-label">Search crop</label>
+      <button
+        id="cropPickerButton"
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        className="input-field flex w-full items-center justify-between gap-2 text-left"
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          {selected ? (
+            <img src={selected.image} alt="" className="h-6 w-6 shrink-0 rounded-md object-cover" />
+          ) : (
+            <Sprout className="h-4 w-4 shrink-0 text-primary-700" />
+          )}
+          <span className="truncate">{selected ? selected.name : `All ${CROPS.length} crops`}</span>
+        </span>
+        <ChevronDown className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 z-30 mt-2 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-card-hover">
+          <div className="border-b border-gray-100 p-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <input
+                autoFocus
+                className="input-field !py-2 pl-9 text-sm"
+                placeholder={`Search all ${CROPS.length} crops, vegetables and fruits...`}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </div>
+          </div>
+          <div role="listbox" className="max-h-72 overflow-y-auto py-1">
+            <button
+              type="button"
+              role="option"
+              aria-selected={!value}
+              onClick={() => pick('')}
+              className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-primary-50 ${!value ? 'bg-primary-50 font-semibold' : ''}`}
+            >
+              <span className="flex items-center gap-2"><Sprout className="h-4 w-4 text-primary-700" /> All crops</span>
+              <span className="text-[11px] text-muted">{DISEASES.length} diseases</span>
+            </button>
+            {options.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="option"
+                aria-selected={c.name === value}
+                onClick={() => pick(c.name)}
+                className={`flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-primary-50 ${c.name === value ? 'bg-primary-50' : ''}`}
+              >
+                <img src={c.image} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
+                  <span className="block text-[11px] text-muted">{c.category}</span>
+                </span>
+                <span className="shrink-0 text-[11px] text-muted">{diseaseCounts[c.name] ?? 0}</span>
+              </button>
+            ))}
+            {options.length === 0 && (
+              <p className="px-3 py-4 text-sm text-muted">
+                No crop matches “{query}”. Try “tomato”, “mango” or “vegetables”.
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function CropDisease() {
   const [search, setSearch] = useState('');
   const [crop, setCrop] = useState('');
@@ -22,18 +144,38 @@ export default function CropDisease() {
   const [type, setType] = useState('');
   const [selected, setSelected] = useState<Disease | null>(null);
 
-  const crops = useMemo(() => Array.from(new Set(DISEASES.map((d) => d.crop))).sort(), []);
+  const diseaseCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const d of DISEASES) counts[d.crop] = (counts[d.crop] ?? 0) + 1;
+    return counts;
+  }, []);
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const d of DISEASES) counts[d.category] = (counts[d.category] ?? 0) + 1;
+    return counts;
+  }, []);
 
   const results = useMemo(() => {
     const q = search.trim().toLowerCase();
     return DISEASES.filter((d) => {
-      if (q && !(d.name.toLowerCase().includes(q) || d.crop.toLowerCase().includes(q) || d.symptoms.toLowerCase().includes(q))) return false;
+      if (
+        q &&
+        !(
+          d.name.toLowerCase().includes(q) ||
+          d.crop.toLowerCase().includes(q) ||
+          d.symptoms.toLowerCase().includes(q) ||
+          d.causes.toLowerCase().includes(q)
+        )
+      ) return false;
       if (crop && d.crop !== crop) return false;
       if (category && d.category !== category) return false;
       if (type && d.type !== type) return false;
       return true;
     });
   }, [search, crop, category, type]);
+
+  const hasFilters = Boolean(search || crop || category || type);
 
   const relatedCrops = selected
     ? CROPS.filter((c) => {
@@ -59,61 +201,88 @@ export default function CropDisease() {
       <div className="container-page py-12">
         {/* Search + filters */}
         <div className="card p-6 mb-10">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="diseaseSearch" className="input-label">Search disease</label>
+              <label htmlFor="diseaseSearch" className="input-label">Search disease, crop or symptom</label>
               <div className="relative">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
                 <input
                   id="diseaseSearch"
                   className="input-field pl-10"
-                  placeholder="e.g. blight, yellow, rust"
+                  placeholder={`e.g. blight, rust, yellow, ${CROPS[0].name.split(' ')[0].toLowerCase()}`}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
             </div>
-            <div>
-              <label htmlFor="diseaseCrop" className="input-label">Select crop</label>
-              <select id="diseaseCrop" className="input-field" value={crop} onChange={(e) => setCrop(e.target.value)}>
-                <option value="">All crops</option>
-                {crops.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
+            <CropPicker value={crop} onChange={setCrop} diseaseCounts={diseaseCounts} />
+          </div>
+
+          <div className="mt-5 space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted mr-1">Category</span>
+              {['', ...CATEGORIES].map((c) => (
+                <button
+                  key={c || 'all'}
+                  type="button"
+                  onClick={() => setCategory(c)}
+                  aria-pressed={category === c}
+                  className={`badge border transition-colors ${
+                    category === c
+                      ? 'bg-primary-900 text-white border-primary-900'
+                      : 'bg-white text-ink border-gray-200 hover:border-primary-600'
+                  }`}
+                >
+                  {c || 'All categories'}
+                  {c && <span className="ml-1.5 opacity-70">{categoryCounts[c] ?? 0}</span>}
+                </button>
+              ))}
             </div>
-            <div>
-              <label htmlFor="diseaseCategory" className="input-label">Category</label>
-              <select id="diseaseCategory" className="input-field" value={category} onChange={(e) => setCategory(e.target.value)}>
-                <option value="">All categories</option>
-                {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="diseaseType" className="input-label">Disease type</label>
-              <select id="diseaseType" className="input-field" value={type} onChange={(e) => setType(e.target.value)}>
-                <option value="">All types</option>
-                {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted mr-1">Disease type</span>
+              {['', ...TYPES].map((t) => (
+                <button
+                  key={t || 'all'}
+                  type="button"
+                  onClick={() => setType(t)}
+                  aria-pressed={type === t}
+                  className={`badge border transition-colors ${
+                    type === t
+                      ? 'bg-primary-900 text-white border-primary-900'
+                      : 'bg-white text-ink border-gray-200 hover:border-primary-600'
+                  }`}
+                >
+                  {t || 'All types'}
+                </button>
+              ))}
             </div>
           </div>
-          {(search || crop || category || type) && (
+
+          {hasFilters && (
             <button
               onClick={() => { setSearch(''); setCrop(''); setCategory(''); setType(''); }}
-              className="mt-4 text-sm text-primary-700 font-semibold hover:underline"
+              className="mt-4 inline-flex items-center gap-1.5 text-sm text-primary-700 font-semibold hover:underline"
             >
-              Clear all filters
+              <X className="w-3.5 h-3.5" /> Clear all filters
             </button>
           )}
         </div>
 
         <div className="flex items-center justify-between mb-6">
-          <SectionHeading title={results.length > 0 ? `${results.length} disease${results.length !== 1 ? 's' : ''} found` : 'Search the library'} />
+          <SectionHeading
+            title={
+              results.length > 0
+                ? `${results.length} disease${results.length !== 1 ? 's' : ''}${crop ? ` for ${crop}` : ''}`
+                : 'Search the library'
+            }
+          />
         </div>
 
         {results.length === 0 ? (
           <EmptyState
             icon={<Bug className="w-7 h-7 text-primary-600" />}
             title="No diseases match your search"
-            message="Try a shorter search word like 'blight' or 'yellow', or clear the filters. Cannot find it? Report the problem and an expert will help."
+            message="Try a shorter search word like 'blight' or 'yellow', pick another crop from the crop search, or clear the filters. Cannot find it? Report the problem and an expert will help."
           />
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -126,7 +295,7 @@ export default function CropDisease() {
                 className="card-hoverable overflow-hidden text-left group"
               >
                 <div className="h-44 overflow-hidden">
-                  <img src={d.image} alt={d.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={d.image} alt={`${d.crop} - ${d.name}`} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 </div>
                 <div className="p-5">
                   <div className="flex flex-wrap items-center gap-2">
@@ -159,7 +328,7 @@ export default function CropDisease() {
       <Modal open={!!selected} onClose={() => setSelected(null)} wide>
         {selected && (
           <div>
-            <img src={selected.image} alt={selected.name} className="w-full h-52 object-cover rounded-t-2xl sm:rounded-t-3xl" />
+            <img src={selected.image} alt={`${selected.crop} - ${selected.name}`} className="w-full h-52 object-cover rounded-t-2xl sm:rounded-t-3xl" />
             <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className={`badge ${typeColor[selected.type]}`}>{selected.type}</span>

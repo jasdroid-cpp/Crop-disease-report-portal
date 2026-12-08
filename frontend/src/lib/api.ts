@@ -1,62 +1,74 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+
+
+const API_BASE_URL =
+  "http://localhost:8085/crop-disease-backend/api";
+
+  export function apiUrl(path: string): string {
+  if (!path) return "";
+
+  // Keep existing absolute URLs unchanged.
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+
+  const normalizedPath = path.startsWith("/")
+    ? path
+    : `/${path}`;
+
+  return `${API_BASE_URL}${normalizedPath}`;
+}
 
 export class ApiError extends Error {
   status: number;
 
   constructor(message: string, status: number) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
     this.status = status;
   }
 }
 
-/** Resolve a backend-relative path (e.g. an uploaded photo path) to a full URL. */
-export function apiUrl(path: string): string {
-  if (!path) return path;
-  if (/^(https?:|data:|blob:)/i.test(path)) return path;
-  return `${API_BASE}${path.startsWith('/') ? path : `/${path}`}`;
-}
-
-export async function apiRequest<T>(
-  path: string,
+export async function apiRequest<T = unknown>(
+  endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
+  const path = endpoint.startsWith("/")
+    ? endpoint
+    : `/${endpoint}`;
+
   const headers = new Headers(options.headers);
 
   if (
     !(options.body instanceof FormData) &&
-    !headers.has('Content-Type')
+    options.body !== undefined &&
+    !headers.has("Content-Type")
   ) {
-    headers.set('Content-Type', 'application/json');
+    headers.set("Content-Type", "application/json");
   }
 
-  let response: Response;
-  try {
-    response = await fetch(apiUrl(path), {
-      ...options,
-      headers,
-      credentials: 'include',
-    });
-  } catch {
-    throw new ApiError('Could not reach the server. Please check your connection and try again.', 0);
-  }
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    credentials: "include",
+    headers,
+  });
 
-  const text = await response.text();
-  let data: unknown = {};
-  if (text) {
+  const responseText = await response.text();
+
+  let data: any = null;
+
+  if (responseText) {
     try {
-      data = JSON.parse(text);
+      data = JSON.parse(responseText);
     } catch {
-      data = {};
+      data = { message: responseText };
     }
   }
 
   if (!response.ok) {
-    const message =
-      (data as { message?: string; error?: string }).message ||
-      (data as { error?: string }).error ||
-      `Server error: ${response.status}`;
-    throw new ApiError(message, response.status);
+    throw new ApiError(
+      data?.message || `Request failed: ${response.status}`,
+      response.status
+    );
   }
 
   return data as T;

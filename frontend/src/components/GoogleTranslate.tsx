@@ -1,9 +1,8 @@
+
 import { useCallback, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
 import { useLanguage, type LanguageCode } from '@/lib/i18n';
 
-// Google Translate language codes. Most Indian languages use their ISO code,
-// but a few have dedicated Google codes.
+// Google Translate language codes.
 const GOOGLE_CODES: Record<LanguageCode, string> = {
   en: 'en',
   hi: 'hi',
@@ -39,7 +38,11 @@ declare global {
     google?: {
       translate?: {
         TranslateElement?: new (
-          options: { pageLanguage: string; includedLanguages: string; autoDisplay: boolean },
+          options: {
+            pageLanguage: string;
+            includedLanguages: string;
+            autoDisplay: boolean;
+          },
           elementId: string
         ) => unknown;
       };
@@ -47,69 +50,140 @@ declare global {
   }
 }
 
-/**
- * Loads Google's website translator and drives it from our language selector.
- * This translates the entire page, including knowledge-base content that is
- * not part of the hand-written UI dictionary.
- */
 export default function GoogleTranslate() {
   const { lang } = useLanguage();
-  const location = useLocation();
+
+  const initialized = useRef(false);
   const applyRef = useRef<() => void>(() => {});
 
-  const apply = useCallback(() => {
-    const combo = document.querySelector<HTMLSelectElement>('.goog-te-combo');
+  // Apply the selected language only when it actually changes.
+  const applyLanguage = useCallback(() => {
+    const combo =
+      document.querySelector<HTMLSelectElement>('.goog-te-combo');
+
     if (!combo) return;
-    combo.value = GOOGLE_CODES[lang];
-    combo.dispatchEvent(new Event('change', { bubbles: true }));
+
+    const googleCode = GOOGLE_CODES[lang];
+
+    // Avoid unnecessary translation events.
+    if (combo.value === googleCode) return;
+
+    combo.value = googleCode;
+
+    combo.dispatchEvent(
+      new Event('change', { bubbles: true })
+    );
   }, [lang]);
 
-  applyRef.current = apply;
+  applyRef.current = applyLanguage;
 
+  // Initialize Google Translate once.
   useEffect(() => {
+    let cancelled = false;
+    let retryTimer: number | undefined;
+
+    const waitForWidget = () => {
+      let attempts = 0;
+
+      retryTimer = window.setInterval(() => {
+        if (cancelled) {
+          if (retryTimer) window.clearInterval(retryTimer);
+          return;
+        }
+
+        const combo =
+          document.querySelector<HTMLSelectElement>('.goog-te-combo');
+
+        if (combo) {
+          if (retryTimer) window.clearInterval(retryTimer);
+          applyRef.current();
+        } else if (++attempts >= 40) {
+          if (retryTimer) window.clearInterval(retryTimer);
+          console.warn('Google Translate widget did not initialize.');
+        }
+      }, 250);
+    };
+
     const initialize = () => {
-      if (document.querySelector('.goog-te-combo')) {
-        applyRef.current();
-        return;
-      }
-      const TranslateElement = window.google?.translate?.TranslateElement;
+      if (cancelled) return;
+
+      const TranslateElement =
+        window.google?.translate?.TranslateElement;
+
       if (!TranslateElement) return;
-      new TranslateElement(
-        { pageLanguage: 'auto', includedLanguages: INCLUDED_LANGUAGES, autoDisplay: false },
-        'google_translate_element'
-      );
-      window.setTimeout(() => applyRef.current(), 400);
+
+      if (
+        !initialized.current &&
+        !document.querySelector('.goog-te-combo')
+      ) {
+        initialized.current = true;
+
+        new TranslateElement(
+          {
+            pageLanguage: 'en',
+            includedLanguages: INCLUDED_LANGUAGES,
+            autoDisplay: false,
+          },
+          'google_translate_element'
+        );
+      }
+
+      waitForWidget();
     };
 
     window.googleTranslateElementInit = initialize;
 
     if (!document.getElementById('google-translate-script')) {
       const script = document.createElement('script');
+
       script.id = 'google-translate-script';
-      script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+      script.src =
+        'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
       script.async = true;
+
+      script.onerror = () => {
+        console.error('Could not load Google Translate.');
+      };
+
       document.body.appendChild(script);
     } else if (window.google?.translate?.TranslateElement) {
       initialize();
     }
+
+    return () => {
+      cancelled = true;
+
+      if (retryTimer) {
+        window.clearInterval(retryTimer);
+      }
+    };
   }, []);
 
-  // Re-apply after the selector or route changes so newly rendered content is
-  // translated too.
+  // Apply language changes without repeatedly translating on every route.
   useEffect(() => {
     let attempts = 0;
+
     const timer = window.setInterval(() => {
-      const combo = document.querySelector<HTMLSelectElement>('.goog-te-combo');
+      const combo =
+        document.querySelector<HTMLSelectElement>('.goog-te-combo');
+
       if (combo) {
-        combo.value = GOOGLE_CODES[lang];
-        combo.dispatchEvent(new Event('change', { bubbles: true }));
         window.clearInterval(timer);
-      } else if (++attempts > 40) {
+        applyRef.current();
+      } else if (++attempts >= 40) {
         window.clearInterval(timer);
       }
     }, 250);
-    return () => window.clearInterval(timer);
-  }, [lang, location.pathname]);
 
-  return <div id="google_translate_element" className="notranslate hidden" aria-hidden="true" />;
+    return () => window.clearInterval(timer);
+  }, [lang]);
+
+  return (
+    <div
+      id="google_translate_element"
+      className="notranslate hidden"
+      translate="no"
+      aria-hidden="true"
+    />
+  );
 }

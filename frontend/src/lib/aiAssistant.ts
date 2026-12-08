@@ -49,9 +49,9 @@ export function localAiAnswer(question: string): string {
   if (diseases.length > 0 || q.includes('blight') || q.includes('rust') || q.includes('wilt') || q.includes('mosaic') || q.includes('mildew') || q.includes('spot')) {
     const d = diseases[0];
     if (d) {
-      return `${d.name} (affects ${d.crop}, ${d.type}):\n\nSymptoms: ${d.symptoms}\n\nCauses: ${d.causes}\n\nPrevention: ${d.prevention}\n\nWater management: ${d.waterManagement}\n\nRemember - this is a preliminary suggestion, not a guaranteed diagnosis. Upload a photo in Report a Problem for expert-verified guidance.`;
+      return `${d.name} (affects ${d.crop}, ${d.type}):\n\nSymptoms: ${d.symptoms}\n\nCauses: ${d.causes}\n\nPrevention: ${d.prevention}\n\nWater management: ${d.waterManagement}\n\nRemember - this is a preliminary suggestion, not a guaranteed diagnosis. Upload a photo or video in Report a Problem and you get the full scan report instantly.`;
     }
-    return 'I can help with disease information. The Crop Disease Library has detailed guides on diseases like Tomato Early Blight, Rice Blast, Wheat Rust and more. Search by name, crop or symptom there - and if the problem persists, report it with a photo for expert review.';
+    return 'I can help with disease information. The Crop Disease Library has detailed guides on diseases like Tomato Early Blight, Rice Blast, Wheat Rust and more. Search by name, crop or symptom there - and for a specific problem, upload a photo or video in Report a Problem to get an instant diagnosis with treatment steps.';
   }
 
   const crops = findCrops(q);
@@ -69,7 +69,7 @@ export function localAiAnswer(question: string): string {
   }
 
   if (q.includes('report') || q.includes('expert') || q.includes('help') || q.includes('problem')) {
-    return 'To get expert help: go to Report a Problem, upload a clear photo or short video of the affected leaf, fruit or field, and describe the symptoms. A brief expert solution appears below your upload, and your report ID like KM-2026-001 lets you track progress in your Dashboard until it is resolved.';
+          return 'To diagnose a problem: go to Report a Problem, pick your crop, and upload a clear photo or a short video of the affected leaf, fruit or field. The scan runs on your device and the full report - likely disease, severity, treatment and prevention - appears within a second. Your report ID like KM-2026-001 keeps it in your Dashboard.';
   }
 
   return 'I can help with: seasonal crops and sowing times, soil types, fertilizers and nutrients, crop diseases and their prevention, weather guidance, and how to report a problem to an expert. What would you like to know?';

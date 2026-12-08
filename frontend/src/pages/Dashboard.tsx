@@ -1,212 +1,535 @@
-import { useMemo, useState } from 'react';
+
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+
 import {
-  LayoutDashboard, FileUp, Clock, MessageSquareHeart, CheckCircle2, Eye, LogIn, Wrench,
+  LayoutDashboard,
+  FileUp,
+  Leaf,
+  Sparkles,
+  CheckCircle2,
+  Eye,
+  LogIn,
 } from 'lucide-react';
-import ReportTracker from '@/components/ReportTracker';
-import { Spinner, EmptyState, ErrorNote, Modal, SectionHeading } from '@/components/ui';
+
+import DiagnosisPanel from '@/components/DiagnosisPanel';
+
+import {
+  Spinner,
+  EmptyState,
+  ErrorNote,
+  Modal,
+  SectionHeading,
+} from '@/components/ui';
+
 import { useAuth } from '@/context/AuthContext';
-import { useReportsData, getPhotoUrl, setReportStatus } from '@/hooks/useReportsData';
-import { STATUS_LABELS, statusColor, type CropReport, type ExpertResponse } from '@/lib/reportTypes';
-import { useEffect } from 'react';
+
+import {
+  useReportsData,
+  getPhotoUrl,
+} from '@/hooks/useReportsData';
+
+import {
+  type CropReport,
+  type ExpertResponse,
+} from '@/lib/reportTypes';
+
+import { getDiagnosis } from '@/lib/diagnosisStore';
+
 
 function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  const date = new Date(iso);
+
+  if (Number.isNaN(date.getTime())) {
+    return 'Date unavailable';
+  }
+
+  return date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
+
 export default function Dashboard() {
-  const { profile, loading: authLoading } = useAuth();
-  const { reports, responses, loading, error, refetch } = useReportsData();
+  // Authentication
+  const {
+    profile,
+    loading: authLoading,
+  } = useAuth();
+
+  // Load reports only after authentication is ready.
+  const { reports, responses, loading, error } = useReportsData(
+    !authLoading && !!profile
+  );
+
+  // Dashboard state
   const [selected, setSelected] = useState<CropReport | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [resolveErr, setResolveErr] = useState<string | null>(null);
 
-  const isExpert = profile?.role === 'expert';
-  const myReports = useMemo(() => (profile ? reports.filter((r) => r.user_id === profile.id) : []), [reports, profile]);
-  const visible = isExpert ? reports : myReports;
-  const pending = visible.filter((r) => r.status === 'submitted' || r.status === 'under_review');
-  const answered = visible.filter((r) => r.status === 'answered');
-  const resolved = visible.filter((r) => r.status === 'resolved');
+  // Display only the logged-in user's reports.
+  const myReports = useMemo(() => {
+    if (!profile) return [];
+
+    return reports.filter(
+      (report) => report.user_id === profile.id
+    );
+  }, [reports, profile?.id]);
+
+  const visible = myReports;
+
+  // Every upload is diagnosed on the spot, so reports are never "pending"
+  // or waiting for an authority. These figures describe the farming work
+  // itself instead of an approval queue.
+  const cropsMonitored = new Set(
+    visible.map((report) => report.crop_name).filter(Boolean)
+  ).size;
+
+  const instantDiagnoses = visible.length;
+
+  const thisMonth = visible.filter((report) => {
+    const created = new Date(report.created_at);
+    const now = new Date();
+
+    return (
+      !Number.isNaN(created.getTime()) &&
+      created.getMonth() === now.getMonth() &&
+      created.getFullYear() === now.getFullYear()
+    );
+  }).length;
+
+  // Instant diagnoses saved on this device when each report was uploaded.
+  const diagnosisByReport = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof getDiagnosis>>();
+
+    for (const report of visible) {
+      map.set(report.id, getDiagnosis(report.id));
+    }
+
+    return map;
+  }, [visible]);
+
+
+  // Find responses belonging to each report.
   const responsesByReport = useMemo(() => {
     const map = new Map<string, ExpertResponse>();
-    for (const r of responses) map.set(r.report_id, r);
+
+    for (const response of responses) {
+      map.set(response.report_id, response);
+    }
+
     return map;
   }, [responses]);
 
+  // Load the selected report's photograph.
   useEffect(() => {
     let cancelled = false;
+
     setPhotoUrl(null);
-    if (selected?.photo_url) getPhotoUrl(selected.photo_url).then((u) => { if (!cancelled) setPhotoUrl(u); });
-    return () => { cancelled = true; };
+
+    if (selected?.photo_url) {
+      getPhotoUrl(selected.photo_url)
+        .then((url) => {
+          if (!cancelled) {
+            setPhotoUrl(url);
+          }
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setPhotoUrl(null);
+          }
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [selected]);
 
-  if (authLoading) return <div className="container-page py-20"><Spinner label="Checking your session..." /></div>;
+  // Authentication loading screen.
+  if (authLoading) {
+    return (
+      <div className="container-page py-20">
+        <Spinner label="Checking your session..." />
+      </div>
+    );
+  }
 
+  // Redirect unauthenticated users towards login.
   if (!profile) {
     return (
       <div className="container-page py-20 max-w-lg">
         <EmptyState
-          icon={<LogIn className="w-7 h-7 text-primary-600" />}
+          icon={
+            <LogIn className="w-7 h-7 text-primary-600" />
+          }
           title="Login required"
-          message="Dashboards are available to registered users. Log in as a farmer to track your reports, or as an expert to answer them."
+          message="Please log in to access your dashboard and track your crop reports."
         />
+
         <div className="mt-6 flex justify-center gap-3">
-          <Link to="/login" className="btn-primary">Login</Link>
-          <Link to="/register" className="btn-outline">Register</Link>
+          <Link to="/login" className="btn-primary">
+            Login
+          </Link>
+
+          <Link to="/register" className="btn-outline">
+            Register
+          </Link>
         </div>
       </div>
     );
   }
 
-  const expertPending = isExpert && profile.expert_status !== 'approved';
-
+  // Dashboard statistics.
   const stats = [
-    { label: isExpert ? 'New Reports' : 'My Reports', value: visible.length, icon: FileUp },
-    { label: isExpert ? 'Reports Under Review' : 'Pending Questions', value: pending.length, icon: Clock },
-    { label: isExpert ? 'Answered Reports' : 'Expert Responses', value: answered.length, icon: MessageSquareHeart },
-    { label: 'Resolved Problems', value: resolved.length, icon: CheckCircle2 },
+    {
+      label: 'My Scans',
+      value: visible.length,
+      icon: FileUp,
+    },
+    {
+      label: 'Instant Diagnoses',
+      value: instantDiagnoses,
+      icon: Sparkles,
+    },
+    {
+      label: 'Crops Monitored',
+      value: cropsMonitored,
+      icon: Leaf,
+    },
+    {
+      label: 'Scanned This Month',
+      value: thisMonth,
+      icon: CheckCircle2,
+    },
   ];
 
   return (
     <div>
+      {/* Dashboard heading */}
       <section className="page-header">
         <div className="container-page py-10 sm:py-12">
+
           <h1 className="text-3xl font-bold flex items-center gap-3">
             <LayoutDashboard className="w-8 h-8 text-accent-400" />
-            {isExpert ? 'Expert Dashboard' : 'Farmer Dashboard'}
+
+            {profile.role === 'farmer'
+              ? 'Farmer Dashboard'
+              : 'User Dashboard'}
           </h1>
+
           <p className="mt-2 text-primary-100">
-            {isExpert ? 'Review farmer reports and provide official recommendations.' : 'Track your reports and expert guidance.'}
+            Track your crop reports and receive guidance.
+
             {' '}Welcome, {profile.full_name || 'User'}.
           </p>
-          {expertPending && (
-            <div className="mt-4 rounded-xl bg-amber-400/20 border border-amber-300/40 px-4 py-3 text-sm text-amber-100 flex items-start gap-2 max-w-2xl">
-              <Wrench className="w-5 h-5 shrink-0 mt-0.5" />
-              Your expert account is awaiting administrator approval. You can explore, but you cannot submit official responses yet.
-            </div>
-          )}
+
         </div>
       </section>
 
-      <div className="container-page py-10">
-        {error && <div className="mb-6"><ErrorNote message={error} /></div>}
-        {resolveErr && <div className="mb-6"><ErrorNote message={resolveErr} /></div>}
 
-        {/* Stat cards */}
+      {/* Dashboard content */}
+      <div className="container-page py-10">
+
+        {/* Error messages */}
+        {error && (
+          <div className="mb-6">
+            <ErrorNote message={error} />
+          </div>
+        )}
+
+
+
+        {/* Statistics cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-          {stats.map((s) => (
-            <div key={s.label} className="card p-5 flex items-center gap-4">
+
+          {stats.map((stat) => (
+            <div
+              key={stat.label}
+              className="card p-5 flex items-center gap-4"
+            >
               <span className="w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center shrink-0">
-                <s.icon className="w-5 h-5 text-primary-700" />
+                <stat.icon className="w-5 h-5 text-primary-700" />
               </span>
+
               <div>
-                <div className="text-2xl font-bold text-ink">{loading ? '-' : s.value}</div>
-                <div className="text-xs text-muted">{s.label}</div>
+                <div className="text-2xl font-bold text-ink">
+                  {loading ? '-' : stat.value}
+                </div>
+
+                <div className="text-xs text-muted">
+                  {stat.label}
+                </div>
               </div>
             </div>
           ))}
+
         </div>
 
-        <SectionHeading title={isExpert ? 'Assigned Farmer Questions' : 'My Reports'} subtitle={
-          isExpert ? 'Reports submitted by farmers - open one to review the photo and respond.' : 'Your submitted problems with live status tracking.'
-        } />
 
+        {/* Reports section */}
+        <SectionHeading
+          title="My Reports"
+          subtitle="Every upload is diagnosed instantly - the full report is available right away."
+        />
+
+
+        {/* Loading state */}
         {loading ? (
-          <Spinner label="Loading reports..." />
+          <Spinner label="Loading your reports..." />
+
         ) : visible.length === 0 ? (
+
+          /* Empty state */
           <EmptyState
-            icon={<FileUp className="w-7 h-7 text-primary-600" />}
+            icon={
+              <FileUp className="w-7 h-7 text-primary-600" />
+            }
             title="Nothing here yet"
-            message={isExpert
-              ? 'No farmer reports have been submitted yet. They will appear here as soon as farmers report problems.'
-              : 'You have not submitted any crop problems yet. Use Report a Problem to get expert guidance.'}
+            message="You have not submitted any crop problems yet. Use Report a Problem to submit your first report and receive guidance."
           />
+
         ) : (
+
+          /* Report cards */
           <div className="space-y-4">
-            {visible.map((r) => {
-              const resp = responsesByReport.get(r.id);
+
+            {visible.map((report) => {
+
+              const response = responsesByReport.get(report.id);
+
               return (
-                <div key={r.id} className="card p-5">
+                <div key={report.id} className="card p-5">
+
                   <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
+
+                    {/* Report information */}
                     <div className="min-w-0">
+
                       <div className="flex items-center gap-3 flex-wrap">
-                        <h3 className="font-semibold text-ink truncate">{r.title || `${r.crop_name} problem`}</h3>
-                        <span className={`badge ${statusColor(r.status)}`}>{STATUS_LABELS[r.status]}</span>
+
+                        <h3 className="font-semibold text-ink truncate">
+                          {report.title ||
+                            `${report.crop_name} problem`}
+                        </h3>
+
+                        <span className="badge bg-emerald-100 text-emerald-800">
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          Diagnosed instantly
+                        </span>
+
                       </div>
+
                       <p className="text-xs text-muted mt-1">
-                        {r.report_code} • {r.crop_name || 'Unknown crop'} • {formatDate(r.created_at)}
-                        {isExpert && r.farmer_name && <> • Farmer: {r.farmer_name}{r.district ? `, ${r.district}` : ''}</>}
+                        {report.report_code}
+                        {' • '}
+                        {report.crop_name || 'Unknown crop'}
+                        {' • '}
+                        {formatDate(report.created_at)}
                       </p>
-                      <div className="mt-3 max-w-md hidden sm:block"><ReportTracker status={r.status} /></div>
-                    </div>
-                    <div className="flex flex-col gap-2 shrink-0">
-                      <button onClick={() => setSelected(r)} className="btn-outline !px-4 !py-2 text-xs"><Eye className="w-4 h-4" /> View Details</button>
-                      {!isExpert && r.status === 'answered' && (
-                        <button
-                          onClick={async () => {
-                            const err = await setReportStatus(r.id, 'resolved');
-                            if (err) setResolveErr(err); else refetch();
-                          }}
-                          className="btn-primary !px-4 !py-2 text-xs"
-                        >
-                          <CheckCircle2 className="w-4 h-4" /> Mark Resolved
-                        </button>
+
+                      {diagnosisByReport.get(report.id) && (
+
+                        <p className="mt-2 text-xs font-semibold text-primary-900">
+                          Likely:{' '}
+                          {diagnosisByReport.get(report.id)!.primary.name}
+                          {' · '}
+                          {diagnosisByReport.get(report.id)!.confidence}% match
+                          {' · '}
+                          {diagnosisByReport.get(report.id)!.severity}{' '}
+                          severity
+                        </p>
+
                       )}
+
                     </div>
+
+
+                    {/* Report actions */}
+                    <div className="flex flex-col gap-2 shrink-0">
+
+                      <button
+                        onClick={() => setSelected(report)}
+                        className="btn-outline !px-4 !py-2 text-xs"
+                      >
+                        <Eye className="w-4 h-4" />
+                        View Details
+                      </button>
+
+                    </div>
+
                   </div>
-                  {resp && (
+
+
+                  {/* Guidance response */}
+                  {response && (
                     <div className="mt-4 rounded-xl bg-primary-50 border border-primary-100 p-4 text-sm">
-                      <p className="font-semibold text-ink">Expert response - {resp.expert_name || 'Expert'}</p>
-                      <p className="text-muted mt-1">{resp.diagnosis}</p>
+
+                      <p className="font-semibold text-ink">
+                        Guidance Response
+                      </p>
+
+                      <p className="text-muted mt-1">
+                        {response.diagnosis}
+                      </p>
+
+                      {response.solution && (
+                        <p className="text-ink mt-2">
+                          <strong>Suggested solution:</strong>
+                          {' '}
+                          {response.solution}
+                        </p>
+                      )}
+
                     </div>
                   )}
+
                 </div>
               );
+
             })}
+
           </div>
+
         )}
 
+
+        {/* Crop disease library link */}
         <div className="mt-10 card p-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-primary-50/60 border-primary-100">
+
           <p className="text-sm text-ink">
-            {isExpert
-              ? 'Need to look at disease reference material while reviewing? Open the Crop Disease Library.'
-              : 'Not sure what is wrong with your crop? Browse the Crop Disease Library while you wait.'}
+            Not sure what is wrong with your crop?
+            Browse the Crop Disease Library to learn more about crop diseases.
           </p>
-          <Link to="/disease" className="btn-outline shrink-0 text-xs">Open Disease Library</Link>
+
+          <Link
+            to="/disease"
+            className="btn-outline shrink-0 text-xs"
+          >
+            Open Disease Library
+          </Link>
+
         </div>
+
       </div>
 
-      {/* Detail modal */}
-      <Modal open={!!selected} onClose={() => setSelected(null)}>
+
+      {/* Report details modal */}
+      <Modal
+        open={!!selected}
+        onClose={() => setSelected(null)}
+      >
+
         {selected && (
+
           <div className="p-6 sm:p-8">
-            <h3 className="text-xl font-bold text-ink pr-10">{selected.title || `${selected.crop_name} problem`}</h3>
-            <p className="text-xs text-muted mt-1">{selected.report_code} • {formatDate(selected.created_at)}</p>
-            <div className="mt-4"><ReportTracker status={selected.status} /></div>
-            <div className="mt-5 space-y-3 text-sm">
-              <div className="rounded-xl bg-cream p-4">
-                <div className="text-xs text-muted">Problem description</div>
-                <p className="text-ink mt-1">{selected.description}</p>
+
+            <h3 className="text-xl font-bold text-ink pr-10">
+              {selected.title ||
+                `${selected.crop_name} problem`}
+            </h3>
+
+            <p className="text-xs text-muted mt-1">
+              {selected.report_code}
+              {' • '}
+              {formatDate(selected.created_at)}
+            </p>
+
+
+            {/* Instant diagnosis generated at upload time */}
+            {diagnosisByReport.get(selected.id) && (
+
+              <div className="mt-5">
+                <DiagnosisPanel
+                  diagnosis={diagnosisByReport.get(selected.id)!}
+                />
               </div>
+
+            )}
+
+
+            <div className="mt-5 space-y-3 text-sm">
+
+              {/* Description */}
+              <div className="rounded-xl bg-cream p-4">
+
+                <div className="text-xs text-muted">
+                  Problem description
+                </div>
+
+                <p className="text-ink mt-1">
+                  {selected.description}
+                </p>
+
+              </div>
+
+
+              {/* Uploaded photograph */}
               {selected.photo_url && (
+
                 <div className="rounded-xl bg-cream p-4">
-                  <div className="text-xs text-muted mb-2">Uploaded crop photo</div>
-                  {photoUrl ? <img src={photoUrl} alt="Crop" className="rounded-lg max-h-64 object-contain w-full bg-white" /> : <div className="text-muted text-sm py-4 text-center">Loading photo...</div>}
-                </div>
-              )}
-              {responsesByReport.get(selected.id) && (
-                <div className="rounded-xl bg-primary-50 border border-primary-100 p-4">
-                  <div className="text-xs font-semibold text-primary-900">Expert response - {responsesByReport.get(selected.id)!.expert_name}</div>
-                  <p className="text-ink/85 mt-1">{responsesByReport.get(selected.id)!.diagnosis}</p>
-                  {responsesByReport.get(selected.id)!.solution && (
-                    <p className="text-ink/85 mt-2"><strong>Solution:</strong> {responsesByReport.get(selected.id)!.solution}</p>
+
+                  <div className="text-xs text-muted mb-2">
+                    Uploaded crop photograph
+                  </div>
+
+                  {photoUrl ? (
+
+                    <img
+                      src={photoUrl}
+                      alt="Uploaded crop"
+                      className="rounded-lg max-h-64 object-contain w-full bg-white"
+                    />
+
+                  ) : (
+
+                    <div className="text-muted text-sm py-4 text-center">
+                      Loading photograph...
+                    </div>
+
                   )}
+
                 </div>
+
               )}
+
+
+              {/* Guidance response */}
+              {responsesByReport.get(selected.id) && (
+
+                <div className="rounded-xl bg-primary-50 border border-primary-100 p-4">
+
+                  <div className="text-xs font-semibold text-primary-900">
+                    Guidance Response
+                  </div>
+
+                  <p className="text-ink/85 mt-1">
+                    {responsesByReport.get(selected.id)!.diagnosis}
+                  </p>
+
+                  {responsesByReport.get(selected.id)!.solution && (
+
+                    <p className="text-ink/85 mt-2">
+                      <strong>Suggested solution:</strong>
+                      {' '}
+                      {responsesByReport.get(selected.id)!.solution}
+                    </p>
+
+                  )}
+
+                </div>
+
+              )}
+
             </div>
+
           </div>
+
         )}
+
       </Modal>
+
     </div>
   );
 }

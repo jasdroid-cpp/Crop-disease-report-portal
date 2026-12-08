@@ -1,9 +1,26 @@
+# Environment variables
 .env
 .env.*
 !.env.example
 
+# Build outputs
 target/
-node_modules/
 dist/
 *.class
 *.war
+*.jar
+
+# Dependencies
+node_modules/
+
+# IDE files
+.vscode/
+.idea/
+*.iml
+
+# Deployment backups
+deployment-backup/
+
+# Maven status files
+createdFiles.lst
+inputFiles.lst
