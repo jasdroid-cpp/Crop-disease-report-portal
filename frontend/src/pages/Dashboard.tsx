@@ -34,6 +34,7 @@ import {
   useReportsData,
   getPhotoUrl,
   deleteReport,
+  uploadReportMedia,
 } from '@/hooks/useReportsData';
 
 import {
@@ -139,6 +140,16 @@ export default function Dashboard() {
 
   const [mediaError, setMediaError] =
     useState<string | null>(null);
+
+  const [uploadingPhotoId, setUploadingPhotoId] =
+    useState<string | null>(null);
+
+  const [photoUploadError, setPhotoUploadError] =
+    useState<{ id: string; text: string } | null>(null);
+
+  // Bumped after an upload so the browser fetches the new image.
+  const [photoVersion, setPhotoVersion] =
+    useState<Record<string, number>>({});
 
   // ==========================================
   // DELETE STATE
@@ -411,6 +422,41 @@ export default function Dashboard() {
   };
 
   // ==========================================
+  // ADD A PHOTO TO AN EXISTING REPORT
+  // ==========================================
+
+  const addPhoto = async (
+    report: CropReport,
+    file: File | null
+  ) => {
+
+    if (!file) {
+      return;
+    }
+
+    const id = String(report.id);
+
+    setPhotoUploadError(null);
+    setUploadingPhotoId(id);
+
+    const failure = await uploadReportMedia(id, file);
+
+    setUploadingPhotoId(null);
+
+    if (failure) {
+      setPhotoUploadError({ id, text: failure });
+      return;
+    }
+
+    setPhotoVersion((previous) => ({
+      ...previous,
+      [id]: Date.now(),
+    }));
+
+    await refetch();
+  };
+
+  // ==========================================
   // AUTHENTICATION LOADING
   // ==========================================
 
@@ -626,7 +672,11 @@ export default function Dashboard() {
                           ) : (
 
                             <img
-                              src={apiUrl(mediaReferenceOf(report)!)}
+                              src={
+                                photoVersion[String(report.id)]
+                                  ? `${apiUrl(mediaReferenceOf(report)!)}?v=${photoVersion[String(report.id)]}`
+                                  : apiUrl(mediaReferenceOf(report)!)
+                              }
                               alt="Uploaded crop photo"
                               loading="lazy"
                               className="w-16 h-16 rounded-xl object-cover bg-cream border border-gray-100"
@@ -635,6 +685,47 @@ export default function Dashboard() {
                           )}
 
                         </div>
+
+                      )}
+
+                      {/* Reports saved without a photo can get one later. */}
+
+                      {!mediaReferenceOf(report) && (
+
+                        <label
+                          className={
+                            'shrink-0 w-16 h-16 rounded-xl border border-dashed border-primary-300 bg-primary-50 flex flex-col items-center justify-center gap-1 text-[11px] font-medium text-primary-700 ' +
+                            (uploadingPhotoId === String(report.id)
+                              ? 'opacity-60'
+                              : 'cursor-pointer hover:bg-primary-100')
+                          }
+                          title="Add a photo or video to this report"
+                        >
+
+                          {uploadingPhotoId === String(report.id) ? (
+                            <Spinner />
+                          ) : (
+                            <>
+                              <ImageIcon className="w-4 h-4" />
+                              Add photo
+                            </>
+                          )}
+
+                          <input
+                            type="file"
+                            className="hidden"
+                            accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
+                            disabled={uploadingPhotoId === String(report.id)}
+                            onChange={(event) => {
+                              void addPhoto(
+                                report,
+                                event.target.files?.[0] ?? null
+                              );
+                              event.target.value = '';
+                            }}
+                          />
+
+                        </label>
 
                       )}
 
@@ -673,13 +764,17 @@ export default function Dashboard() {
 
                       </p>
 
-                      <p className="text-xs text-muted mt-1">
-
+                                            <p className="text-xs text-muted mt-1">
                         {[report.village, report.district, report.state]
                           .filter(Boolean)
                           .join(', ')}
-
                       </p>
+
+                      {photoUploadError?.id === String(report.id) && (
+                        <p className="mt-2 text-xs font-medium text-red-600">
+                          {photoUploadError.text}
+                        </p>
+                      )}
 
                       {diagnosis && (
 

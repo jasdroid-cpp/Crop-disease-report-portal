@@ -159,6 +159,39 @@ export async function getPhotoUrl(
 }
 
 // ==========================================
+// ADD MEDIA TO AN EXISTING REPORT
+// ==========================================
+
+export async function uploadReportMedia(
+  reportId: string,
+  file: File
+): Promise<string | null> {
+
+  try {
+
+    const body = new FormData();
+    body.append('photo', file);
+
+    await apiRequest(
+      `/reports/${encodeURIComponent(reportId)}/photo`,
+      {
+        method: 'POST',
+        body,
+      }
+    );
+
+    return null;
+
+  } catch (err) {
+
+    return err instanceof Error
+      ? err.message
+      : 'Could not upload the photo.';
+
+  }
+}
+
+// ==========================================
 // DELETE REPORT
 // ==========================================
 

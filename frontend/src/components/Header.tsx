@@ -62,7 +62,7 @@ export default function Header() {
             <LanguageSelector />
             {profile ? (
               <>
-                <Link to={profile.role === 'expert' ? '/expert-dashboard' : '/dashboard'} className="btn-outline !px-4 !py-2 text-xs">
+                <Link to="/dashboard" className="btn-outline !px-4 !py-2 text-xs">
                   <LayoutDashboard className="w-4 h-4" /> {t('dashboard')}
                 </Link>
                 <Link
@@ -138,7 +138,7 @@ export default function Header() {
                       {user?.email || ''}
                     </span>
                   </Link>
-                  <Link to={profile.role === 'expert' ? '/expert-dashboard' : '/dashboard'} className="btn-outline">
+                  <Link to="/dashboard" className="btn-outline">
                     <LayoutDashboard className="w-4 h-4" /> {t('dashboard')}
                   </Link>
                   <button onClick={signOut} className="btn-primary">

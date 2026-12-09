@@ -65,7 +65,7 @@ export default function Home() {
               and connect with agricultural experts - all in one place.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link to={profile ? (profile.role === 'expert' ? '/expert-dashboard' : '/dashboard') : '/register'} className="btn-accent !px-7 !py-3 text-base">
+              <Link to={profile ? '/dashboard' : '/register'} className="btn-accent !px-7 !py-3 text-base">
                 Get Started <ArrowRight className="w-5 h-5" />
               </Link>
               <a href="#services" className="btn-ghost !px-7 !py-3 text-base backdrop-blur">Explore Services</a>

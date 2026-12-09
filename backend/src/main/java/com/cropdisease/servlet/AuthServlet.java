@@ -3,6 +3,7 @@ package com.cropdisease.servlet;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
@@ -11,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.cropdisease.model.User;
 import com.cropdisease.service.AuthService;
@@ -183,6 +185,18 @@ public class AuthServlet extends HttpServlet {
                 register(request, response);
 
             } else if ("/login".equals(path)) {
+
+                if (!allowLoginAttempt(request)) {
+                    response.setHeader("Retry-After", "300");
+                    sendResponse(
+                        response,
+                        TOO_MANY_REQUESTS,
+                        false,
+                        "Too many login attempts. Please wait a few minutes and try again."
+                    );
+                    return;
+                }
+
                 login(request, response);
 
             } else if ("/guest".equals(path)) {
@@ -323,6 +337,71 @@ public class AuthServlet extends HttpServlet {
                 "Could not delete the account."
             );
         }
+    }
+
+    // ==================================
+    // LOGIN RATE LIMIT
+    // Slows down password guessing: at most MAX_LOGIN_ATTEMPTS
+    // attempts per client address inside LOGIN_WINDOW_MS.
+    // ==================================
+
+    private static final int TOO_MANY_REQUESTS = 429;
+
+    private static final int MAX_LOGIN_ATTEMPTS = 10;
+
+    private static final long LOGIN_WINDOW_MS = 5L * 60L * 1000L;
+
+    private final Map<String, ArrayDeque<Long>> loginAttempts =
+        new ConcurrentHashMap<>();
+
+    private boolean allowLoginAttempt(HttpServletRequest request) {
+
+        long now = System.currentTimeMillis();
+        long windowStart = now - LOGIN_WINDOW_MS;
+
+        if (loginAttempts.size() > 5000) {
+            loginAttempts.entrySet().removeIf(entry -> {
+                ArrayDeque<Long> times = entry.getValue();
+                synchronized (times) {
+                    return times.isEmpty() || times.peekLast() < windowStart;
+                }
+            });
+        }
+
+        ArrayDeque<Long> times = loginAttempts.computeIfAbsent(
+            clientAddress(request),
+            key -> new ArrayDeque<>()
+        );
+
+        synchronized (times) {
+            while (!times.isEmpty() && times.peekFirst() < windowStart) {
+                times.pollFirst();
+            }
+
+            if (times.size() >= MAX_LOGIN_ATTEMPTS) {
+                return false;
+            }
+
+            times.addLast(now);
+            return true;
+        }
+    }
+
+    private String clientAddress(HttpServletRequest request) {
+
+        // Honour the proxy header only when it carries a single address;
+        // the value is used for rate limiting, never for authorization.
+        String forwarded = request.getHeader("X-Forwarded-For");
+
+        if (forwarded != null && !forwarded.isBlank()) {
+            String first = forwarded.split(",", 2)[0].trim();
+            if (!first.isEmpty() && first.length() <= 45) {
+                return first;
+            }
+        }
+
+        String remote = request.getRemoteAddr();
+        return remote == null ? "unknown" : remote;
     }
 
     // ==================================

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sessions are written to disk on shutdown/redeploy and restored on startup, so
+  a WAR update no longer logs every user out mid-form.
+
+  The store lives under Tomcat's work directory for this webapp. It is
+  per-server, so this keeps sessions across restarts but not across multiple
+  servers: running more than one instance needs a shared JDBC store.
+-->
+<Context>
+  <Manager
+      className="org.apache.catalina.session.PersistentManager"
+      saveOnRestart="true"
+      maxIdleBackup="10"
+      minIdleSwap="-1"
+      maxIdleSwap="-1">
+    <!--
+      Kept outside the webapp work directory on purpose: Tomcat deletes that
+      directory on undeploy, which would throw the saved sessions away.
+      ${catalina.base} is substituted by Tomcat at startup.
+    -->
+    <Store
+        className="org.apache.catalina.session.FileStore"
+        directory="${catalina.base}/sessions/crop-disease-backend" />
+  </Manager>
+</Context>
