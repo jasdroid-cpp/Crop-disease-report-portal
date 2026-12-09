@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
@@ -27,6 +29,7 @@ import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 
 /**
  * KrishiMitra AI assistant.
@@ -189,6 +192,50 @@ public class AiAssistantServlet extends HttpServlet {
     }
 
     // ============================================================
+    // PER-USER RATE LIMIT
+    // At most MAX_REQUESTS_PER_MINUTE questions per user per minute.
+    // ============================================================
+
+    private static final int MAX_REQUESTS_PER_MINUTE = 15;
+
+    private final Map<Long, ArrayDeque<Long>> requestLog =
+        new ConcurrentHashMap<>();
+
+    private boolean withinRateLimit(long userId) {
+
+        long now = System.currentTimeMillis();
+        long windowStart = now - 60_000L;
+
+        ArrayDeque<Long> timestamps =
+            requestLog.computeIfAbsent(userId, id -> new ArrayDeque<>());
+
+        synchronized (timestamps) {
+            while (!timestamps.isEmpty() && timestamps.peekFirst() < windowStart) {
+                timestamps.pollFirst();
+            }
+
+            if (timestamps.size() >= MAX_REQUESTS_PER_MINUTE) {
+                return false;
+            }
+
+            timestamps.addLast(now);
+            return true;
+        }
+    }
+
+    private long parseUserId(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+
+        try {
+            return Long.parseLong(String.valueOf(value).trim());
+        } catch (NumberFormatException e) {
+            return -1L;
+        }
+    }
+
+    // ============================================================
     // READ CONFIGURATION
     // ============================================================
 
@@ -235,6 +282,32 @@ public class AiAssistantServlet extends HttpServlet {
 
         setCorsHeaders(request, response);
         request.setCharacterEncoding("UTF-8");
+
+        // The assistant spends paid provider credits, so it is only available
+        // to logged-in users and is capped per user.
+        HttpSession session = request.getSession(false);
+        Object sessionUserId = session == null ? null : session.getAttribute("userId");
+
+        if (sessionUserId == null) {
+            sendJson(
+                response,
+                HttpServletResponse.SC_UNAUTHORIZED,
+                "Please log in to use the AI assistant."
+            );
+            return;
+        }
+
+        long userId = parseUserId(sessionUserId);
+
+        if (!withinRateLimit(userId)) {
+            response.setHeader("Retry-After", "60");
+            sendJson(
+                response,
+                429, // Too Many Requests
+                "You are asking too quickly. Please wait a minute and try again."
+            );
+            return;
+        }
 
         String key = apiKey();
 

@@ -33,6 +33,13 @@
             <version>9.5.0</version>
         </dependency>
 
+        <!-- Database connection pool -->
+        <dependency>
+            <groupId>com.zaxxer</groupId>
+            <artifactId>HikariCP</artifactId>
+            <version>5.1.0</version>
+        </dependency>
+
         <!-- Jackson JSON Library -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>

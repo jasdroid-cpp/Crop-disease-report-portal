@@ -1,9 +1,29 @@
 
-const API_BASE_URL =
+// Configure with VITE_API_BASE_URL at build time (see .env.example).
+// The fallback keeps `npm run dev` working against the local Tomcat.
+const DEFAULT_API_BASE_URL =
   "http://localhost:8085/crop-disease-backend/api";
 
-const API_BASE_PATH =
-  "/crop-disease-backend/api";
+function resolveApiBase(): { baseUrl: string; basePath: string } {
+  const configured = (import.meta.env.VITE_API_BASE_URL ?? "").trim();
+  const baseUrl = (configured || DEFAULT_API_BASE_URL).replace(/\/+$/, "");
+
+  let basePath = "";
+
+  try {
+    basePath = new URL(baseUrl, window.location.origin).pathname.replace(/\/+$/, "");
+  } catch {
+    basePath = "";
+  }
+
+  return { baseUrl, basePath };
+}
+
+const API_BASE = resolveApiBase();
+
+const API_BASE_URL = API_BASE.baseUrl;
+
+const API_BASE_PATH = API_BASE.basePath;
 
 /**
  * Creates a correct backend URL.

@@ -3,9 +3,13 @@ package com.cropdisease.servlet;
 
 import java.io.IOException;
 import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import com.cropdisease.model.User;
@@ -31,14 +35,42 @@ public class AuthServlet extends HttpServlet {
     private final AuthService authService = new AuthService();
     private final Gson gson = new Gson();
 
-    // Allow requests from the local Vite frontend
+    // ============================================================
+    // CORS
+    // Configure CORS_ALLOWED_ORIGINS as comma-separated exact origins.
+    // Example: http://localhost:5173,https://your-frontend.example
+    // Falls back to the local Vite dev server when unset.
+    // ============================================================
+
+    private Set<String> getAllowedOrigins() {
+
+        String configured = System.getenv("CORS_ALLOWED_ORIGINS");
+
+        if (configured == null || configured.isBlank()) {
+            configured = System.getProperty("CORS_ALLOWED_ORIGINS");
+        }
+
+        if (configured == null || configured.isBlank()) {
+            return Collections.singleton("http://localhost:5173");
+        }
+
+        Set<String> origins = new HashSet<>();
+
+        Arrays.stream(configured.split(","))
+            .map(String::trim)
+            .filter(origin -> !origin.isEmpty())
+            .forEach(origins::add);
+
+        return origins;
+    }
+
     private void setCorsHeaders(
             HttpServletRequest request,
             HttpServletResponse response) {
 
         String origin = request.getHeader("Origin");
 
-        if ("http://localhost:5173".equals(origin)) {
+        if (origin != null && getAllowedOrigins().contains(origin)) {
             response.setHeader("Access-Control-Allow-Origin", origin);
             response.setHeader("Vary", "Origin");
             response.setHeader("Access-Control-Allow-Credentials", "true");

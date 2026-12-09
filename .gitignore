@@ -7,6 +7,10 @@
 backend/src/main/resources/ai.properties
 backend/ai.properties
 
+# Local database credentials (the example file stays tracked)
+backend/src/main/resources/db.properties
+backend/db.properties
+
 # Build outputs
 target/
 dist/
