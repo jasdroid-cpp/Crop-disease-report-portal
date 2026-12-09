@@ -21,7 +21,7 @@ const LINKS = [
 const ICONS = [null, CloudSun, CalendarDays, FlaskConical, Bug, FileUp];
 
 export default function Header() {
-  const { profile, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -65,10 +65,21 @@ export default function Header() {
                 <Link to={profile.role === 'expert' ? '/expert-dashboard' : '/dashboard'} className="btn-outline !px-4 !py-2 text-xs">
                   <LayoutDashboard className="w-4 h-4" /> {t('dashboard')}
                 </Link>
-                <span className="flex items-center gap-2 text-sm font-medium text-ink">
-                  <UserCircle className="w-5 h-5 text-primary-700" />
-                  <span className="max-w-[120px] truncate">{profile.full_name || 'User'}</span>
-                </span>
+                <Link
+                  to="/account"
+                  title="Open my account"
+                  className="flex items-center gap-2 rounded-xl px-2 py-1 text-sm font-medium text-ink hover:bg-primary-50 transition-colors"
+                >
+                  <UserCircle className="w-6 h-6 text-primary-700 shrink-0" />
+                  <span className="flex flex-col leading-tight min-w-0">
+                    <span className="max-w-[140px] truncate font-semibold">
+                      {profile.full_name || 'User'}
+                    </span>
+                    <span className="max-w-[160px] truncate text-xs text-muted">
+                      {user?.email || ''}
+                    </span>
+                  </span>
+                </Link>
                 <button onClick={signOut} className="btn-ghost !bg-primary-900 !text-white !px-4 !py-2 text-xs hover:!bg-primary-800">
                   <LogOut className="w-4 h-4" /> {t('logout')}
                 </button>
@@ -119,7 +130,14 @@ export default function Header() {
             <div className="mt-3 pt-3 border-t border-gray-100 flex flex-col gap-2">
               {profile ? (
                 <>
-                  <span className="px-3 text-sm font-medium text-ink">Hello, {profile.full_name || 'User'}</span>
+                  <Link to="/account" className="px-3 py-2 rounded-xl hover:bg-primary-50">
+                    <span className="block text-base font-semibold text-ink">
+                      {profile.full_name || 'User'}
+                    </span>
+                    <span className="block text-sm text-muted break-all">
+                      {user?.email || ''}
+                    </span>
+                  </Link>
                   <Link to={profile.role === 'expert' ? '/expert-dashboard' : '/dashboard'} className="btn-outline">
                     <LayoutDashboard className="w-4 h-4" /> {t('dashboard')}
                   </Link>

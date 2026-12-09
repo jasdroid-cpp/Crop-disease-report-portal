@@ -50,6 +50,18 @@ declare global {
   }
 }
 
+function clearGoogleTranslateCookie() {
+  const expire = '; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+  const parts = window.location.hostname.split('.');
+
+  document.cookie = `googtrans=${expire}`;
+
+  for (let i = 0; i < parts.length - 1; i++) {
+    document.cookie =
+      `googtrans=${expire}; domain=.${parts.slice(i).join('.')}`;
+  }
+}
+
 export default function GoogleTranslate() {
   const { lang } = useLanguage();
 
@@ -64,6 +76,12 @@ export default function GoogleTranslate() {
     if (!combo) return;
 
     const googleCode = GOOGLE_CODES[lang];
+
+    // English is the original page language: drop any saved translation so
+    // Google cannot re-translate the site into an earlier language.
+    if (googleCode === 'en') {
+      clearGoogleTranslateCookie();
+    }
 
     // Avoid unnecessary translation events.
     if (combo.value === googleCode) return;

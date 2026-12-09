@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 
+# Local AI provider credentials (the example file stays tracked)
+backend/src/main/resources/ai.properties
+backend/ai.properties
+
 # Build outputs
 target/
 dist/

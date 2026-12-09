@@ -6,7 +6,13 @@ import { PageHeader, SectionHeading, Modal, EmptyState, SampleDataNote } from '@
 import { CROPS, MONTHS, STATES, DISTRICTS, type Crop, type Season, type CropCategory } from '@/data/knowledge';
 
 const SEASONS: Season[] = ['Kharif', 'Rabi', 'Summer/Zaid'];
-const CATEGORIES: CropCategory[] = ['Field Crops', 'Vegetables', 'Fruits'];
+const CATEGORIES: CropCategory[] = [
+  'Field Crops',
+  'Vegetables',
+  'Fruits',
+  'Flowers',
+  'Herbal & Organic',
+];
 
 const currentMonth = new Date().getMonth() + 1;
 

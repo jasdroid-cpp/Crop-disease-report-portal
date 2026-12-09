@@ -71,7 +71,61 @@ public class UserDAO {
         return user;
     }
 
-    // 3. Find user using email
+    // 3. Permanently delete a user and every crop report they own
+    public boolean deleteUser(long userId) throws SQLException {
+
+        try (Connection con = DatabaseConfig.getConnection()) {
+            con.setAutoCommit(false);
+
+            try {
+                // Reports (and the photos stored inside them) go first so the
+                // user row is never referenced by leftover reports.
+                try (PreparedStatement ps = con.prepareStatement(
+                    "DELETE FROM crop_reports WHERE user_id = ?"
+                )) {
+                    ps.setLong(1, userId);
+                    ps.executeUpdate();
+                } catch (SQLException e) {
+                    if (!isMissingTable(e)) {
+                        throw e;
+                    }
+                }
+
+                int deleted;
+
+                try (PreparedStatement ps = con.prepareStatement(
+                    "DELETE FROM users WHERE user_id = ?"
+                )) {
+                    ps.setLong(1, userId);
+                    deleted = ps.executeUpdate();
+                }
+
+                con.commit();
+                return deleted > 0;
+
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();
+                throw e;
+            }
+        }
+    }
+
+    private boolean isMissingTable(SQLException exception) {
+
+        SQLException current = exception;
+
+        while (current != null) {
+            if ("42S02".equals(current.getSQLState()) ||
+                current.getErrorCode() == 1146) {
+                return true;
+            }
+            current = current.getNextException();
+        }
+
+        return false;
+    }
+
+    // 4. Find user using email
     public User findByEmail(String email) throws SQLException {
 
         String sql =

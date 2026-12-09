@@ -13,6 +13,7 @@ import FertilizerGuide from '@/pages/FertilizerGuide';
 import CropDisease from '@/pages/CropDisease';
 import ReportProblem from '@/pages/ReportProblem';
 import Dashboard from '@/pages/Dashboard';
+import Account from '@/pages/Account';
 import Login from '@/pages/Login';
 import Register from '@/pages/Register';
 import { About, Contact, Privacy, Terms } from '@/pages/InfoPages';
@@ -53,6 +54,7 @@ export default function App() {
               <Route path="/disease" element={<CropDisease />} />
               <Route path="/report" element={<ReportProblem />} />
               <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/account" element={<Account />} />
               <Route path="/expert-dashboard" element={<Dashboard />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />

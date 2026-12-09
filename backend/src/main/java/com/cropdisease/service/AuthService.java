@@ -134,7 +134,20 @@ public class AuthService {
     }
 
     // =====================================
-    // 3. ROLE VALIDATION
+    // 3. PERMANENT ACCOUNT DELETION
+    // =====================================
+
+    public boolean deleteAccount(long userId) throws SQLException {
+
+        if (userId <= 0) {
+            throw new IllegalArgumentException("Invalid account.");
+        }
+
+        return userDAO.deleteUser(userId);
+    }
+
+    // =====================================
+    // 4. ROLE VALIDATION
     // =====================================
 
     public boolean validateRole(String role) {

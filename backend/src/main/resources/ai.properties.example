@@ -1,0 +1,14 @@
+# Copy this file to ai.properties (same folder) and fill in your own values.
+# ai.properties is git-ignored, this example is safe to commit.
+
+# API key for the KrishiMitra AI assistant (BytePlus ModelArk or any
+# OpenAI-compatible provider).
+AI_API_KEY=
+
+# OpenAI-compatible chat completions endpoint.
+# BytePlus (Asia Pacific): https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions
+# OpenAI:                  https://api.openai.com/v1/chat/completions
+AI_API_URL=https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions
+
+# Model id, e.g. seed-2-0-lite-260428 (BytePlus) or gpt-4o-mini (OpenAI).
+AI_MODEL=seed-2-0-lite-260428

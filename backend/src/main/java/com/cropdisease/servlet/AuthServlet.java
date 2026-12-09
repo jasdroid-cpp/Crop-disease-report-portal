@@ -4,7 +4,9 @@ package com.cropdisease.servlet;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 
 import com.cropdisease.model.User;
 import com.cropdisease.service.AuthService;
@@ -43,7 +45,7 @@ public class AuthServlet extends HttpServlet {
 
             response.setHeader(
                 "Access-Control-Allow-Methods",
-                "GET, POST, OPTIONS"
+                "GET, POST, DELETE, OPTIONS"
             );
 
             response.setHeader(
@@ -151,6 +153,9 @@ public class AuthServlet extends HttpServlet {
             } else if ("/login".equals(path)) {
                 login(request, response);
 
+            } else if ("/guest".equals(path)) {
+                guest(request, response);
+
             } else if ("/logout".equals(path)) {
                 logout(request, response);
 
@@ -192,6 +197,98 @@ public class AuthServlet extends HttpServlet {
                 HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
                 false,
                 "Something went wrong."
+            );
+        }
+    }
+
+    // ==================================
+    // DELETE ACCOUNT
+    // DELETE /api/auth/account
+    // Permanently removes the logged-in user and all their reports.
+    // ==================================
+
+    @Override
+    protected void doDelete(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws ServletException, IOException {
+
+        request.setCharacterEncoding("UTF-8");
+
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+
+        setCorsHeaders(request, response);
+
+        String path = request.getPathInfo();
+
+        if (!"/account".equals(path)) {
+            sendResponse(
+                response,
+                HttpServletResponse.SC_NOT_FOUND,
+                false,
+                "Invalid authentication endpoint."
+            );
+            return;
+        }
+
+        HttpSession session = request.getSession(false);
+
+        if (session == null || session.getAttribute("userId") == null) {
+            sendResponse(
+                response,
+                HttpServletResponse.SC_UNAUTHORIZED,
+                false,
+                "Please log in first."
+            );
+            return;
+        }
+
+        try {
+
+            long userId = Long.parseLong(
+                String.valueOf(session.getAttribute("userId"))
+            );
+
+            boolean deleted = authService.deleteAccount(userId);
+
+            if (!deleted) {
+                sendResponse(
+                    response,
+                    HttpServletResponse.SC_NOT_FOUND,
+                    false,
+                    "This account no longer exists."
+                );
+                return;
+            }
+
+            session.invalidate();
+
+            sendResponse(
+                response,
+                HttpServletResponse.SC_OK,
+                true,
+                "Your account and all its reports were permanently deleted."
+            );
+
+        } catch (NumberFormatException e) {
+
+            sendResponse(
+                response,
+                HttpServletResponse.SC_UNAUTHORIZED,
+                false,
+                "Invalid login session."
+            );
+
+        } catch (SQLException e) {
+
+            log("Database error while deleting an account", e);
+
+            sendResponse(
+                response,
+                HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
+                false,
+                "Could not delete the account."
             );
         }
     }
@@ -313,6 +410,62 @@ public class AuthServlet extends HttpServlet {
 
         result.put("success", true);
         result.put("message", "Login successful.");
+        result.put("user", publicUser(user));
+
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.getWriter().write(gson.toJson(result));
+    }
+
+    // ==================================
+    // GUEST LOGIN
+    // POST /api/auth/guest
+    // Creates a temporary guest account so a visitor can report a crop
+    // problem and delete their own reports without registering.
+    // ==================================
+
+    private void guest(
+            HttpServletRequest request,
+            HttpServletResponse response)
+            throws IOException, SQLException {
+
+        String suffix = UUID.randomUUID()
+            .toString()
+            .replace("-", "")
+            .substring(0, 12)
+            .toLowerCase(Locale.ROOT);
+
+        String email = "guest-" + suffix + "@guest.krishimitra.local";
+        String mobile = "9" + String.format(
+            "%09d",
+            Math.abs(UUID.randomUUID().getMostSignificantBits()) % 1000000000L
+        );
+
+        User user = authService.register(
+            "Guest Farmer",
+            email,
+            mobile,
+            UUID.randomUUID().toString(),
+            "user"
+        );
+
+        HttpSession oldSession = request.getSession(false);
+
+        if (oldSession != null) {
+            oldSession.invalidate();
+        }
+
+        HttpSession session = request.getSession(true);
+
+        session.setAttribute("userId", user.getUserId());
+        session.setAttribute("fullName", user.getFullName());
+        session.setAttribute("email", user.getEmail());
+        session.setAttribute("mobileNumber", user.getMobileNumber());
+        session.setAttribute("role", user.getRole());
+
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        result.put("success", true);
+        result.put("message", "Guest session started.");
         result.put("user", publicUser(user));
 
         response.setStatus(HttpServletResponse.SC_OK);

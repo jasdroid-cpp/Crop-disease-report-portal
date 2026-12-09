@@ -10,6 +10,10 @@ import {
   CheckCircle2,
   Eye,
   LogIn,
+  Trash2,
+  Image as ImageIcon,
+  Video,
+  AlertCircle,
 } from 'lucide-react';
 
 import DiagnosisPanel from '@/components/DiagnosisPanel';
@@ -24,9 +28,12 @@ import {
 
 import { useAuth } from '@/context/AuthContext';
 
+import { apiUrl } from '@/lib/api';
+
 import {
   useReportsData,
   getPhotoUrl,
+  deleteReport,
 } from '@/hooks/useReportsData';
 
 import {
@@ -34,8 +41,24 @@ import {
   type ExpertResponse,
 } from '@/lib/reportTypes';
 
-import { getDiagnosis } from '@/lib/diagnosisStore';
+import {
+  getDiagnosis,
+  removeDiagnosis,
+} from '@/lib/diagnosisStore';
 
+// ==========================================
+// EXTENDED REPORT TYPE
+// ==========================================
+
+type ReportWithMedia = CropReport & {
+  media_url?: string | null;
+  media_content_type?: string | null;
+  photo_content_type?: string | null;
+};
+
+// ==========================================
+// DATE FORMATTER
+// ==========================================
 
 function formatDate(iso: string) {
   const date = new Date(iso);
@@ -51,45 +74,130 @@ function formatDate(iso: string) {
   });
 }
 
+// ==========================================
+// MEDIA TYPE DETECTION
+// ==========================================
+
+function isVideoMedia(
+  contentType: string,
+  filename: string
+) {
+  return (
+    contentType.toLowerCase().startsWith('video/') ||
+    /\.(mp4|webm|mov)$/i.test(filename)
+  );
+}
+
+function isImageMedia(
+  contentType: string,
+  filename: string
+) {
+  return (
+    contentType.toLowerCase().startsWith('image/') ||
+    /\.(jpg|jpeg|png)$/i.test(filename)
+  );
+}
+
+// ==========================================
+// DASHBOARD
+// ==========================================
 
 export default function Dashboard() {
-  // Authentication
+
+  // ==========================================
+  // AUTHENTICATION
+  // ==========================================
+
   const {
     profile,
     loading: authLoading,
   } = useAuth();
 
-  // Load reports only after authentication is ready.
-  const { reports, responses, loading, error } = useReportsData(
+  // ==========================================
+  // REPORT DATA
+  // ==========================================
+
+  const {
+    reports,
+    responses,
+    loading,
+    error,
+    refetch,
+  } = useReportsData(
     !authLoading && !!profile
   );
 
-  // Dashboard state
-  const [selected, setSelected] = useState<CropReport | null>(null);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  // ==========================================
+  // DASHBOARD STATE
+  // ==========================================
 
-  // Display only the logged-in user's reports.
+  const [selected, setSelected] =
+    useState<CropReport | null>(null);
+
+  const [mediaUrl, setMediaUrl] =
+    useState<string | null>(null);
+
+  const [mediaError, setMediaError] =
+    useState<string | null>(null);
+
+  // ==========================================
+  // DELETE STATE
+  // ==========================================
+
+  const [pendingDelete, setPendingDelete] =
+    useState<CropReport | null>(null);
+
+  const [deleting, setDeleting] = useState(false);
+
+  const [deleteError, setDeleteError] =
+    useState<string | null>(null);
+
+  // ==========================================
+  // FILTER LOGGED-IN USER REPORTS
+  // ==========================================
+
   const myReports = useMemo(() => {
-    if (!profile) return [];
 
-    return reports.filter(
-      (report) => report.user_id === profile.id
+    if (!profile) {
+      return [];
+    }
+
+    const currentUserId = String(
+      profile.id ?? ''
     );
+
+    if (!currentUserId) {
+      return [];
+    }
+
+    return reports.filter((report) => {
+
+      return (
+        String(report.user_id ?? '') === currentUserId
+      );
+
+    });
+
   }, [reports, profile?.id]);
 
   const visible = myReports;
 
-  // Every upload is diagnosed on the spot, so reports are never "pending"
-  // or waiting for an authority. These figures describe the farming work
-  // itself instead of an approval queue.
+  // ==========================================
+  // DASHBOARD STATISTICS
+  // ==========================================
+
   const cropsMonitored = new Set(
-    visible.map((report) => report.crop_name).filter(Boolean)
+    visible
+      .map((report) => report.crop_name)
+      .filter(Boolean)
   ).size;
 
   const instantDiagnoses = visible.length;
 
   const thisMonth = visible.filter((report) => {
+
     const created = new Date(report.created_at);
+
     const now = new Date();
 
     return (
@@ -97,91 +205,9 @@ export default function Dashboard() {
       created.getMonth() === now.getMonth() &&
       created.getFullYear() === now.getFullYear()
     );
+
   }).length;
 
-  // Instant diagnoses saved on this device when each report was uploaded.
-  const diagnosisByReport = useMemo(() => {
-    const map = new Map<string, ReturnType<typeof getDiagnosis>>();
-
-    for (const report of visible) {
-      map.set(report.id, getDiagnosis(report.id));
-    }
-
-    return map;
-  }, [visible]);
-
-
-  // Find responses belonging to each report.
-  const responsesByReport = useMemo(() => {
-    const map = new Map<string, ExpertResponse>();
-
-    for (const response of responses) {
-      map.set(response.report_id, response);
-    }
-
-    return map;
-  }, [responses]);
-
-  // Load the selected report's photograph.
-  useEffect(() => {
-    let cancelled = false;
-
-    setPhotoUrl(null);
-
-    if (selected?.photo_url) {
-      getPhotoUrl(selected.photo_url)
-        .then((url) => {
-          if (!cancelled) {
-            setPhotoUrl(url);
-          }
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setPhotoUrl(null);
-          }
-        });
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [selected]);
-
-  // Authentication loading screen.
-  if (authLoading) {
-    return (
-      <div className="container-page py-20">
-        <Spinner label="Checking your session..." />
-      </div>
-    );
-  }
-
-  // Redirect unauthenticated users towards login.
-  if (!profile) {
-    return (
-      <div className="container-page py-20 max-w-lg">
-        <EmptyState
-          icon={
-            <LogIn className="w-7 h-7 text-primary-600" />
-          }
-          title="Login required"
-          message="Please log in to access your dashboard and track your crop reports."
-        />
-
-        <div className="mt-6 flex justify-center gap-3">
-          <Link to="/login" className="btn-primary">
-            Login
-          </Link>
-
-          <Link to="/register" className="btn-outline">
-            Register
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  // Dashboard statistics.
   const stats = [
     {
       label: 'My Scans',
@@ -205,165 +231,527 @@ export default function Dashboard() {
     },
   ];
 
+  // ==========================================
+  // LOCAL DIAGNOSIS DATA
+  // ==========================================
+
+  const diagnosisByReport = useMemo(() => {
+
+    const map = new Map<
+      string,
+      ReturnType<typeof getDiagnosis>
+    >();
+
+    for (const report of visible) {
+
+      map.set(
+        String(report.id),
+        getDiagnosis(String(report.id))
+      );
+
+    }
+
+    return map;
+
+  }, [visible]);
+
+  // ==========================================
+  // LEGACY RESPONSE COMPATIBILITY
+  // ==========================================
+
+  const responsesByReport = useMemo(() => {
+
+    const map = new Map<string, ExpertResponse>();
+
+    for (const response of responses) {
+
+      map.set(
+        String(response.report_id),
+        response
+      );
+
+    }
+
+    return map;
+
+  }, [responses]);
+
+  // ==========================================
+  // SELECTED REPORT MEDIA INFORMATION
+  // ==========================================
+
+  const selectedMedia =
+    selected as ReportWithMedia | null;
+
+  const selectedMediaReference = selectedMedia
+    ? (
+        selectedMedia.media_url ||
+        selectedMedia.photo_url ||
+        null
+      )
+    : null;
+
+  const selectedMediaType =
+    selectedMedia?.media_content_type ||
+    selectedMedia?.photo_content_type ||
+    '';
+
+  // A report that has media but no stored content type is treated as a photo:
+  // the browser still renders a valid image and shows an error for anything else.
+  const selectedIsVideo = selectedMediaReference
+    ? isVideoMedia(selectedMediaType, selectedMediaReference)
+    : false;
+
+  // Reports are shown in the list with their uploaded photo as a thumbnail.
+  const mediaReferenceOf = (report: CropReport): string | null => {
+    const media = report as ReportWithMedia;
+    return media.media_url || media.photo_url || null;
+  };
+
+  // ==========================================
+  // LOAD PHOTO OR VIDEO URL
+  // ==========================================
+
+  useEffect(() => {
+
+    let cancelled = false;
+
+    setMediaUrl(null);
+    setMediaError(null);
+
+    if (!selectedMediaReference) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    getPhotoUrl(selectedMediaReference)
+
+      .then((url) => {
+
+        if (cancelled) return;
+
+        if (!url) {
+
+          setMediaError(
+            'Could not load the uploaded media.'
+          );
+
+          return;
+        }
+
+        setMediaUrl(url);
+
+      })
+
+      .catch((error) => {
+
+        console.error(
+          'Media URL loading error:',
+          error
+        );
+
+        if (!cancelled) {
+
+          setMediaError(
+            'Unable to prepare the uploaded media.'
+          );
+
+        }
+
+      });
+
+    return () => {
+      cancelled = true;
+    };
+
+  }, [selectedMediaReference]);
+
+  // ==========================================
+  // DELETE REPORT
+  // ==========================================
+
+  const confirmDelete = async () => {
+
+    if (!pendingDelete || deleting) {
+      return;
+    }
+
+    const report = pendingDelete;
+
+    setDeleting(true);
+    setDeleteError(null);
+
+    const failure = await deleteReport(
+      String(report.id)
+    );
+
+    setDeleting(false);
+
+    if (failure) {
+
+      setDeleteError(failure);
+      return;
+
+    }
+
+    removeDiagnosis(String(report.id));
+
+    if (
+      selected &&
+      String(selected.id) === String(report.id)
+    ) {
+      setSelected(null);
+    }
+
+    setPendingDelete(null);
+
+    await refetch();
+
+  };
+
+  // ==========================================
+  // AUTHENTICATION LOADING
+  // ==========================================
+
+  if (authLoading) {
+
+    return (
+      <div className="container-page py-20">
+        <Spinner label="Checking your session..." />
+      </div>
+    );
+
+  }
+
+  // ==========================================
+  // LOGIN REQUIRED
+  // ==========================================
+
+  if (!profile) {
+
+    return (
+
+      <div className="container-page py-20 max-w-lg">
+
+        <EmptyState
+          icon={
+            <LogIn className="w-7 h-7 text-primary-600" />
+          }
+          title="Login required"
+          message="Please log in to access your dashboard and track your crop reports."
+        />
+
+        <div className="mt-6 flex justify-center gap-3">
+
+          <Link to="/login" className="btn-primary">
+            Login
+          </Link>
+
+          <Link to="/register" className="btn-outline">
+            Register
+          </Link>
+
+        </div>
+
+      </div>
+
+    );
+
+  }
+
+  // ==========================================
+  // MAIN DASHBOARD
+  // ==========================================
+
   return (
+
     <div>
-      {/* Dashboard heading */}
+
+      {/* ================================== */}
+      {/* DASHBOARD HEADER */}
+      {/* ================================== */}
+
       <section className="page-header">
+
         <div className="container-page py-10 sm:py-12">
 
           <h1 className="text-3xl font-bold flex items-center gap-3">
+
             <LayoutDashboard className="w-8 h-8 text-accent-400" />
 
             {profile.role === 'farmer'
               ? 'Farmer Dashboard'
               : 'User Dashboard'}
+
           </h1>
 
           <p className="mt-2 text-primary-100">
+
             Track your crop reports and receive guidance.
 
             {' '}Welcome, {profile.full_name || 'User'}.
+
           </p>
 
         </div>
+
       </section>
 
+      {/* ================================== */}
+      {/* DASHBOARD CONTENT */}
+      {/* ================================== */}
 
-      {/* Dashboard content */}
       <div className="container-page py-10">
 
-        {/* Error messages */}
+        {/* API ERROR */}
+
         {error && (
+
           <div className="mb-6">
             <ErrorNote message={error} />
           </div>
+
         )}
 
+        {/* STATISTICS */}
 
-
-        {/* Statistics cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
 
           {stats.map((stat) => (
+
             <div
               key={stat.label}
               className="card p-5 flex items-center gap-4"
             >
+
               <span className="w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center shrink-0">
+
                 <stat.icon className="w-5 h-5 text-primary-700" />
+
               </span>
 
               <div>
+
                 <div className="text-2xl font-bold text-ink">
+
                   {loading ? '-' : stat.value}
+
                 </div>
 
                 <div className="text-xs text-muted">
                   {stat.label}
                 </div>
+
               </div>
+
             </div>
+
           ))}
 
         </div>
 
+        {/* ================================== */}
+        {/* MY REPORTS */}
+        {/* ================================== */}
 
-        {/* Reports section */}
         <SectionHeading
           title="My Reports"
-          subtitle="Every upload is diagnosed instantly - the full report is available right away."
+          subtitle="View your submitted crop problems, uploaded photos and videos."
         />
 
-
-        {/* Loading state */}
         {loading ? (
+
           <Spinner label="Loading your reports..." />
 
         ) : visible.length === 0 ? (
 
-          /* Empty state */
           <EmptyState
+
             icon={
               <FileUp className="w-7 h-7 text-primary-600" />
             }
+
             title="Nothing here yet"
-            message="You have not submitted any crop problems yet. Use Report a Problem to submit your first report and receive guidance."
+
+            message="You have not submitted any crop problems yet. Use Report a Problem to submit your first report."
+
           />
 
         ) : (
 
-          /* Report cards */
           <div className="space-y-4">
 
             {visible.map((report) => {
 
-              const response = responsesByReport.get(report.id);
+              const response = responsesByReport.get(
+                String(report.id)
+              );
+
+              const diagnosis = diagnosisByReport.get(
+                String(report.id)
+              );
 
               return (
-                <div key={report.id} className="card p-5">
+
+                <div
+                  key={report.id}
+                  className="card p-5"
+                >
 
                   <div className="flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
 
-                    {/* Report information */}
+                    {/* REPORT INFORMATION + UPLOADED MEDIA PREVIEW */}
+
+                    <div className="flex items-center gap-4 min-w-0">
+
+                      {mediaReferenceOf(report) && (
+
+                        <div className="shrink-0">
+
+                          {isVideoMedia(
+                            (report as ReportWithMedia).media_content_type ||
+                              (report as ReportWithMedia).photo_content_type ||
+                              '',
+                            mediaReferenceOf(report)!
+                          ) ? (
+
+                            <span
+                              className="w-16 h-16 rounded-xl bg-primary-900 flex items-center justify-center"
+                              title="Uploaded video"
+                            >
+                              <Video className="w-6 h-6 text-white" />
+                            </span>
+
+                          ) : (
+
+                            <img
+                              src={apiUrl(mediaReferenceOf(report)!)}
+                              alt="Uploaded crop photo"
+                              loading="lazy"
+                              className="w-16 h-16 rounded-xl object-cover bg-cream border border-gray-100"
+                            />
+
+                          )}
+
+                        </div>
+
+                      )}
+
                     <div className="min-w-0">
 
                       <div className="flex items-center gap-3 flex-wrap">
 
                         <h3 className="font-semibold text-ink truncate">
+
                           {report.title ||
                             `${report.crop_name} problem`}
+
                         </h3>
 
                         <span className="badge bg-emerald-100 text-emerald-800">
+
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          Diagnosed instantly
+
+                          Report submitted
+
                         </span>
 
                       </div>
 
                       <p className="text-xs text-muted mt-1">
+
                         {report.report_code}
+
                         {' • '}
+
                         {report.crop_name || 'Unknown crop'}
+
                         {' • '}
+
                         {formatDate(report.created_at)}
+
                       </p>
 
-                      {diagnosisByReport.get(report.id) && (
+                      <p className="text-xs text-muted mt-1">
+
+                        {[report.village, report.district, report.state]
+                          .filter(Boolean)
+                          .join(', ')}
+
+                      </p>
+
+                      {diagnosis && (
 
                         <p className="mt-2 text-xs font-semibold text-primary-900">
-                          Likely:{' '}
-                          {diagnosisByReport.get(report.id)!.primary.name}
+
+                          Likely: {diagnosis.primary.name}
+
                           {' · '}
-                          {diagnosisByReport.get(report.id)!.confidence}% match
+
+                          {diagnosis.confidence}% match
+
                           {' · '}
-                          {diagnosisByReport.get(report.id)!.severity}{' '}
-                          severity
+
+                          {diagnosis.severity} severity
+
                         </p>
 
                       )}
 
                     </div>
 
+                    </div>
 
-                    {/* Report actions */}
+                    {/* REPORT ACTIONS */}
+
                     <div className="flex flex-col gap-2 shrink-0">
 
                       <button
+
+                        type="button"
+
                         onClick={() => setSelected(report)}
+
                         className="btn-outline !px-4 !py-2 text-xs"
+
                       >
+
                         <Eye className="w-4 h-4" />
+
                         View Details
+
+                      </button>
+
+                      <button
+
+                        type="button"
+
+                        onClick={() => {
+
+                          setDeleteError(null);
+                          setPendingDelete(report);
+
+                        }}
+
+                        className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 px-4 py-2 text-xs font-semibold text-red-700 hover:bg-red-50 transition-colors"
+
+                      >
+
+                        <Trash2 className="w-4 h-4" />
+
+                        Delete
+
                       </button>
 
                     </div>
 
                   </div>
 
+                  {/* LEGACY GUIDANCE RESPONSE */}
 
-                  {/* Guidance response */}
                   {response && (
+
                     <div className="mt-4 rounded-xl bg-primary-50 border border-primary-100 p-4 text-sm">
 
                       <p className="font-semibold text-ink">
@@ -375,17 +763,25 @@ export default function Dashboard() {
                       </p>
 
                       {response.solution && (
+
                         <p className="text-ink mt-2">
+
                           <strong>Suggested solution:</strong>
+
                           {' '}
+
                           {response.solution}
+
                         </p>
+
                       )}
 
                     </div>
+
                   )}
 
                 </div>
+
               );
 
             })}
@@ -394,13 +790,18 @@ export default function Dashboard() {
 
         )}
 
+        {/* ================================== */}
+        {/* DISEASE LIBRARY */}
+        {/* ================================== */}
 
-        {/* Crop disease library link */}
         <div className="mt-10 card p-6 flex flex-col sm:flex-row items-center justify-between gap-4 bg-primary-50/60 border-primary-100">
 
           <p className="text-sm text-ink">
+
             Not sure what is wrong with your crop?
+
             Browse the Crop Disease Library to learn more about crop diseases.
+
           </p>
 
           <Link
@@ -414,8 +815,10 @@ export default function Dashboard() {
 
       </div>
 
+      {/* ================================== */}
+      {/* REPORT DETAILS MODAL */}
+      {/* ================================== */}
 
-      {/* Report details modal */}
       <Modal
         open={!!selected}
         onClose={() => setSelected(null)}
@@ -425,78 +828,330 @@ export default function Dashboard() {
 
           <div className="p-6 sm:p-8">
 
+            {/* REPORT TITLE */}
+
             <h3 className="text-xl font-bold text-ink pr-10">
+
               {selected.title ||
                 `${selected.crop_name} problem`}
+
             </h3>
 
             <p className="text-xs text-muted mt-1">
+
               {selected.report_code}
+
               {' • '}
+
               {formatDate(selected.created_at)}
+
             </p>
 
+            {/* DIAGNOSIS */}
 
-            {/* Instant diagnosis generated at upload time */}
-            {diagnosisByReport.get(selected.id) && (
+            {diagnosisByReport.get(String(selected.id)) && (
 
               <div className="mt-5">
+
                 <DiagnosisPanel
-                  diagnosis={diagnosisByReport.get(selected.id)!}
+                  diagnosis={
+                    diagnosisByReport.get(
+                      String(selected.id)
+                    )!
+                  }
                 />
+
               </div>
 
             )}
 
+            <div className="mt-5 space-y-4 text-sm">
 
-            <div className="mt-5 space-y-3 text-sm">
+              {/* PROBLEM DESCRIPTION */}
 
-              {/* Description */}
               <div className="rounded-xl bg-cream p-4">
 
                 <div className="text-xs text-muted">
                   Problem description
                 </div>
 
-                <p className="text-ink mt-1">
+                <p className="text-ink mt-1 whitespace-pre-wrap">
                   {selected.description}
                 </p>
 
               </div>
 
+              {/* CROP INFORMATION */}
 
-              {/* Uploaded photograph */}
-              {selected.photo_url && (
+              <div className="rounded-xl bg-cream p-4 space-y-2">
+
+                <div className="text-xs font-semibold text-ink">
+                  Crop and location details
+                </div>
+
+                <p className="text-muted">
+                  Crop: {selected.crop_name || 'Not provided'}
+                </p>
+
+                <p className="text-muted">
+                  Variety: {selected.crop_variety || 'Not provided'}
+                </p>
+
+                <p className="text-muted">
+                  Growth stage: {selected.growth_stage || 'Not provided'}
+                </p>
+
+                <p className="text-muted">
+                  Village: {selected.village || 'Not provided'}
+                </p>
+
+                <p className="text-muted">
+                  District: {selected.district || 'Not provided'}
+                </p>
+
+                <p className="text-muted">
+                  State: {selected.state || 'Not provided'}
+                </p>
+
+              </div>
+
+              {/* ================================== */}
+              {/* UPLOADED PHOTO OR VIDEO */}
+              {/* ================================== */}
+
+              {selectedMediaReference && (
 
                 <div className="rounded-xl bg-cream p-4">
 
-                  <div className="text-xs text-muted mb-2">
-                    Uploaded crop photograph
+                  <div className="flex items-center justify-between gap-2 mb-3">
+
+                    <div className="text-sm font-semibold text-ink">
+                      Uploaded Crop Media
+                    </div>
+
+                    {selectedIsVideo ? (
+
+                      <span className="inline-flex items-center gap-1 text-xs text-primary-700">
+
+                        <Video className="w-4 h-4" />
+
+                        Video
+
+                      </span>
+
+                    ) : (
+
+                      <span className="inline-flex items-center gap-1 text-xs text-primary-700">
+
+                        <ImageIcon className="w-4 h-4" />
+
+                        Photograph
+
+                      </span>
+
+                    )}
+
                   </div>
 
-                  {photoUrl ? (
+                  {/* MEDIA LOADING */}
 
-                    <img
-                      src={photoUrl}
-                      alt="Uploaded crop"
-                      className="rounded-lg max-h-64 object-contain w-full bg-white"
-                    />
+                  {!mediaUrl && !mediaError && (
 
-                  ) : (
+                    <div className="py-10 text-center">
 
-                    <div className="text-muted text-sm py-4 text-center">
-                      Loading photograph...
+                      <Spinner label="Loading uploaded media..." />
+
                     </div>
 
                   )}
+
+                  {/* MEDIA ERROR */}
+
+                  {mediaError && (
+
+                    <div className="rounded-lg bg-red-50 border border-red-200 p-4 text-sm text-red-700">
+
+                      <div className="flex items-center gap-2 font-semibold">
+
+                        <AlertCircle className="w-4 h-4" />
+
+                        Media could not be loaded
+
+                      </div>
+
+                      <p className="mt-2">
+                        {mediaError}
+                      </p>
+
+                      <button
+
+                        type="button"
+
+                        onClick={() => {
+
+                          setMediaError(null);
+                          setMediaUrl(null);
+
+                          if (selectedMediaReference) {
+
+                            getPhotoUrl(selectedMediaReference)
+                              .then((url) => {
+
+                                if (url) {
+                                  setMediaUrl(url);
+                                } else {
+                                  setMediaError(
+                                    'No media URL was returned.'
+                                  );
+                                }
+
+                              })
+                              .catch(() => {
+
+                                setMediaError(
+                                  'Could not retrieve the uploaded media.'
+                                );
+
+                              });
+
+                          }
+
+                        }}
+
+                        className="mt-3 underline font-semibold"
+
+                      >
+                        Try again
+                      </button>
+
+                    </div>
+
+                  )}
+
+                  {/* VIDEO PLAYER */}
+
+                  {mediaUrl && selectedIsVideo && (
+
+                    <div className="space-y-3">
+
+                      <video
+
+                        key={mediaUrl}
+
+                        controls
+
+                        playsInline
+
+                        preload="metadata"
+
+                        crossOrigin="use-credentials"
+
+                        className="w-full max-h-[420px] rounded-xl bg-black"
+
+                        onError={(event) => {
+
+                          const video =
+                            event.currentTarget;
+
+                          console.error(
+                            'Video playback error:',
+                            video.error
+                          );
+
+                          setMediaError(
+                            'The video could not be played. Check the media response, browser codec support and server connection.'
+                          );
+
+                          setMediaUrl(null);
+
+                        }}
+
+                      >
+
+                        <source
+                          src={mediaUrl}
+                          type={
+                            selectedMediaType || 'video/mp4'
+                          }
+                        />
+
+                        Your browser does not support video playback.
+
+                      </video>
+
+                      <p className="text-xs text-muted">
+                        Uploaded crop video. Use the player controls to play or pause.
+                      </p>
+
+                    </div>
+
+                  )}
+
+                  {/* IMAGE VIEWER */}
+
+                  {mediaUrl && !selectedIsVideo && (
+
+                    <div className="space-y-3">
+
+                      <img
+
+                        src={mediaUrl}
+
+                        crossOrigin="use-credentials"
+
+                        alt="Uploaded crop photograph"
+
+                        loading="lazy"
+
+                        className="rounded-xl max-h-[420px] object-contain w-full bg-white"
+
+                        onError={(event) => {
+
+                          console.error(
+                            'Image loading error:',
+                            event.currentTarget.src
+                          );
+
+                          setMediaError(
+                            'The uploaded photograph could not be displayed.'
+                          );
+
+                          setMediaUrl(null);
+
+                        }}
+
+                      />
+
+                      <p className="text-xs text-muted">
+                        Uploaded crop photograph.
+                      </p>
+
+                    </div>
+
+                  )}
+
+                  {/* UNKNOWN FILE TYPE */}
 
                 </div>
 
               )}
 
+              {!selectedMediaReference && (
 
-              {/* Guidance response */}
-              {responsesByReport.get(selected.id) && (
+                <div className="rounded-xl bg-cream p-4 text-sm text-muted">
+
+                  No photo or video is saved with this report. If you attached a
+                  photo when submitting, it may not have uploaded - open Report a
+                  Problem and submit the report again with the photo (JPG, PNG or
+                  WEBP up to 25 MB).
+
+                </div>
+
+              )}
+
+              {/* LEGACY GUIDANCE RESPONSE */}
+
+              {responsesByReport.get(String(selected.id)) && (
 
                 <div className="rounded-xl bg-primary-50 border border-primary-100 p-4">
 
@@ -504,16 +1159,28 @@ export default function Dashboard() {
                     Guidance Response
                   </div>
 
-                  <p className="text-ink/85 mt-1">
-                    {responsesByReport.get(selected.id)!.diagnosis}
+                  <p className="text-ink/85 mt-2">
+
+                    {responsesByReport.get(
+                      String(selected.id)
+                    )!.diagnosis}
+
                   </p>
 
-                  {responsesByReport.get(selected.id)!.solution && (
+                  {responsesByReport.get(
+                    String(selected.id)
+                  )!.solution && (
 
                     <p className="text-ink/85 mt-2">
+
                       <strong>Suggested solution:</strong>
+
                       {' '}
-                      {responsesByReport.get(selected.id)!.solution}
+
+                      {responsesByReport.get(
+                        String(selected.id)
+                      )!.solution}
+
                     </p>
 
                   )}
@@ -530,6 +1197,112 @@ export default function Dashboard() {
 
       </Modal>
 
+      {/* ================================== */}
+      {/* DELETE CONFIRMATION MODAL */}
+      {/* ================================== */}
+
+      <Modal
+
+        open={!!pendingDelete}
+
+        onClose={() => {
+
+          if (deleting) return;
+
+          setPendingDelete(null);
+          setDeleteError(null);
+
+        }}
+
+      >
+
+        {pendingDelete && (
+
+          <div className="p-6 sm:p-8">
+
+            <div className="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center mb-4">
+
+              <Trash2 className="w-6 h-6 text-red-600" />
+
+            </div>
+
+            <h3 className="text-xl font-bold text-ink">
+              Delete this report?
+            </h3>
+
+            <p className="text-sm text-muted mt-2">
+
+              <strong className="text-ink">
+
+                {pendingDelete.title ||
+                  `${pendingDelete.crop_name} problem`}
+
+              </strong>
+
+              {' '}({pendingDelete.report_code}) and its uploaded photo or video
+              will be permanently removed. This cannot be undone.
+
+            </p>
+
+            {deleteError && (
+
+              <div className="mt-4">
+                <ErrorNote message={deleteError} />
+              </div>
+
+            )}
+
+            <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-end">
+
+              <button
+
+                type="button"
+
+                onClick={() => {
+
+                  setPendingDelete(null);
+                  setDeleteError(null);
+
+                }}
+
+                disabled={deleting}
+
+                className="btn-outline !px-5 !py-2.5 text-sm disabled:opacity-60"
+
+              >
+                Keep report
+              </button>
+
+              <button
+
+                type="button"
+
+                onClick={confirmDelete}
+
+                disabled={deleting}
+
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition-colors disabled:opacity-60"
+
+              >
+
+                <Trash2 className="w-4 h-4" />
+
+                {deleting
+                  ? 'Deleting...'
+                  : 'Delete permanently'}
+
+              </button>
+
+            </div>
+
+          </div>
+
+        )}
+
+      </Modal>
+
     </div>
+
   );
+
 }

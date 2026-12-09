@@ -56,6 +56,18 @@ export function saveDiagnosis(reportId: string, diagnosis: CropDiagnosis) {
   writeStore(store);
 }
 
+export function removeDiagnosis(reportId: string) {
+  if (!reportId) return;
+
+  const store = readStore();
+
+  if (!(reportId in store)) return;
+
+  delete store[reportId];
+
+  writeStore(store);
+}
+
 export function getDiagnosis(reportId: string): CropDiagnosis | null {
   if (!reportId) return null;
 

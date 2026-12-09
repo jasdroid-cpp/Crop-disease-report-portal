@@ -12,7 +12,7 @@ export default function AiChatWidget() {
     {
       role: 'assistant',
       content:
-        'Namaste! I am the KrishiMitra AI assistant. Ask me anything about crops, sowing seasons, soil, fertilizers or crop diseases.',
+        'Namaste! I am KrishiMitra AI. Ask me anything about crops, flowers, herbs, sowing seasons, soil, fertilizers, pests, diseases, organic farming, harvesting or storage - in English, Hindi or Marathi.',
     },
   ]);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -39,7 +39,7 @@ export default function AiChatWidget() {
       } catch {
         reply = null;
       }
-      if (!reply) reply = localAiAnswer(question);
+      if (!reply) reply = localAiAnswer(question, next.slice(0, -1));
       setMessages([...next, { role: 'assistant', content: reply }]);
     } finally {
       setBusy(false);
@@ -134,7 +134,7 @@ export default function AiChatWidget() {
             </div>
 
             {/* Suggestions */}
-            {messages.length <= 2 && (
+            {messages.length <= 3 && (
               <div className="px-4 pb-2 flex gap-2 flex-wrap shrink-0 bg-cream/60">
                 {AI_SUGGESTIONS.map((s) => (
                   <button

@@ -1,19 +1,35 @@
 
-
 const API_BASE_URL =
   "http://localhost:8085/crop-disease-backend/api";
 
-  export function apiUrl(path: string): string {
+const API_BASE_PATH =
+  "/crop-disease-backend/api";
+
+/**
+ * Creates a correct backend URL.
+ * Prevents duplicated backend paths.
+ */
+export function apiUrl(path: string): string {
   if (!path) return "";
 
-  // Keep existing absolute URLs unchanged.
+  // Keep absolute URLs unchanged.
   if (/^https?:\/\//i.test(path)) {
     return path;
   }
 
-  const normalizedPath = path.startsWith("/")
-    ? path
-    : `/${path}`;
+  let normalizedPath = path.trim();
+
+  // Remove repeated backend prefixes.
+  while (
+    normalizedPath.startsWith(API_BASE_PATH)
+  ) {
+    normalizedPath =
+      normalizedPath.substring(API_BASE_PATH.length);
+  }
+
+  if (!normalizedPath.startsWith("/")) {
+    normalizedPath = `/${normalizedPath}`;
+  }
 
   return `${API_BASE_URL}${normalizedPath}`;
 }
@@ -32,9 +48,6 @@ export async function apiRequest<T = unknown>(
   endpoint: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const path = endpoint.startsWith("/")
-    ? endpoint
-    : `/${endpoint}`;
 
   const headers = new Headers(options.headers);
 
@@ -46,7 +59,7 @@ export async function apiRequest<T = unknown>(
     headers.set("Content-Type", "application/json");
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetch(apiUrl(endpoint), {
     ...options,
     credentials: "include",
     headers,
@@ -66,7 +79,8 @@ export async function apiRequest<T = unknown>(
 
   if (!response.ok) {
     throw new ApiError(
-      data?.message || `Request failed: ${response.status}`,
+      data?.message ||
+        `Request failed: ${response.status}`,
       response.status
     );
   }

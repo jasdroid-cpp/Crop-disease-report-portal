@@ -51,7 +51,9 @@ interface AuthContextValue {
     mobile: string,
     role: 'farmer' | 'user'
   ) => Promise<{ error: string | null }>;
+  signInAsGuest: () => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -205,6 +207,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Guest access: create a temporary account so visitors can upload a
+  // crop photo and delete their own reports without registering.
+  const signInAsGuest = async () => {
+    const revision = ++authRevision.current;
+
+    try {
+      const data = await apiRequest<BackendAuthResponse>('/auth/guest', {
+        method: 'POST',
+      });
+
+      const session = mapBackendUser(data);
+
+      if (revision === authRevision.current) {
+        applySession(session);
+      }
+
+      return { error: null };
+    } catch (err) {
+      return { error: friendlyAuthError(err) };
+    }
+  };
+
   // Logout.
   const signOut = async () => {
     const revision = ++authRevision.current;
@@ -222,6 +246,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  // Permanently delete the logged-in account and everything saved with it.
+  const deleteAccount = async () => {
+    const revision = ++authRevision.current;
+
+    try {
+      await apiRequest('/auth/account', {
+        method: 'DELETE',
+      });
+
+      if (revision === authRevision.current) {
+        applySession(null);
+      }
+
+      return { error: null };
+    } catch (err) {
+      return {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Could not delete your account.',
+      };
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -231,7 +279,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refreshProfile,
         signIn,
         signUp,
+        signInAsGuest,
         signOut,
+        deleteAccount,
       }}
     >
       {children}

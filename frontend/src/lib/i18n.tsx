@@ -477,8 +477,6 @@ const translations: Record<LanguageCode, Translation> = {
   },
 };
 
-const STORAGE_KEY = 'krishimitra-language';
-
 interface LanguageContextValue {
   lang: LanguageCode;
   setLang: (lang: LanguageCode) => void;
@@ -488,18 +486,13 @@ interface LanguageContextValue {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-function isLanguageCode(value: string | null): value is LanguageCode {
-  return LANGUAGES.some((l) => l.code === value);
-}
-
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<LanguageCode>(() => {
-    const saved = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
-    return isLanguageCode(saved) ? saved : 'en';
-  });
+  // The site always opens in English. A language picked from the selector
+  // applies for the current visit only, so a previously translated language
+  // can never greet the next visitor.
+  const [lang, setLang] = useState<LanguageCode>('en');
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, lang);
     const option = LANGUAGES.find((l) => l.code === lang);
     document.documentElement.lang = lang;
     document.documentElement.dir = option?.rtl ? 'rtl' : 'ltr';

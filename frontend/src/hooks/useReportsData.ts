@@ -1,26 +1,47 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiRequest, apiUrl, ApiError } from '@/lib/api';
-import type { CropReport, ExpertResponse } from '@/lib/reportTypes';
+
+import {
+  apiRequest,
+  apiUrl,
+  ApiError,
+} from '@/lib/api';
+
+import type {
+  CropReport,
+  ExpertResponse,
+} from '@/lib/reportTypes';
+
+// Expert functionality has been removed.
+// Keep an empty array for compatibility with Dashboard.tsx.
+const EMPTY_RESPONSES: ExpertResponse[] = [];
 
 export function useReportsData(enabled = true) {
+
   const [reports, setReports] = useState<CropReport[]>([]);
-  const [responses, setResponses] = useState<ExpertResponse[]>([]);
+
   const [loading, setLoading] = useState(enabled);
+
   const [error, setError] = useState<string | null>(null);
 
-  // Prevent outdated requests from updating the dashboard.
+  // Prevent older requests from overwriting newer results.
   const requestId = useRef(0);
 
+  // ==========================================
+  // LOAD FARMER REPORTS
+  // ==========================================
+
   const load = useCallback(async () => {
+
     const currentRequest = ++requestId.current;
 
-    // Do not load reports until authentication is ready.
+    // Do not fetch until authentication is ready.
     if (!enabled) {
+
       setReports([]);
-      setResponses([]);
       setError(null);
       setLoading(false);
+
       return;
     }
 
@@ -28,88 +49,169 @@ export function useReportsData(enabled = true) {
     setError(null);
 
     try {
-      const [reportList, responseList] = await Promise.all([
-        apiRequest<CropReport[]>('/reports'),
-        apiRequest<ExpertResponse[]>('/expert-responses'),
-      ]);
 
-      if (currentRequest !== requestId.current) return;
+      // Fetch only the reports endpoint.
+      // Expert responses are no longer required.
 
-      if (!Array.isArray(reportList) || !Array.isArray(responseList)) {
-        throw new Error('Unexpected response from the reports API.');
+      const reportList = await apiRequest<CropReport[]>(
+        '/reports'
+      );
+
+      // Ignore outdated requests.
+      if (currentRequest !== requestId.current) {
+        return;
       }
 
+      if (!Array.isArray(reportList)) {
+
+        throw new Error(
+          'Unexpected response from the reports API.'
+        );
+      }
+
+      // Store reports returned by the backend.
       setReports(reportList);
-      setResponses(responseList);
 
     } catch (err) {
-      if (currentRequest !== requestId.current) return;
+
+      if (currentRequest !== requestId.current) {
+        return;
+      }
+
+      setReports([]);
 
       if (err instanceof ApiError && err.status === 401) {
-        setReports([]);
-        setResponses([]);
+
+        setError(
+          'Your login session has expired. Please log in again.'
+        );
+
       } else {
+
         setError(
           err instanceof Error
             ? err.message
-            : 'Could not load reports.'
+            : 'Could not load your crop reports.'
         );
-        setReports([]);
-        setResponses([]);
+
       }
+
     } finally {
+
       if (currentRequest === requestId.current) {
         setLoading(false);
       }
+
     }
+
   }, [enabled]);
 
+  // ==========================================
+  // AUTOMATIC REPORT LOADING
+  // ==========================================
+
   useEffect(() => {
+
     void load();
 
     return () => {
       requestId.current++;
     };
+
   }, [load]);
 
   return {
     reports,
-    responses,
+
+    // Expert functionality is disabled.
+    responses: EMPTY_RESPONSES,
+
     loading,
     error,
+
     refetch: load,
   };
 }
 
+// ==========================================
+// PHOTO / VIDEO URL
+// ==========================================
+
 const urlCache = new Map<string, string>();
 
-export async function getPhotoUrl(ref: string): Promise<string | null> {
-  if (!ref) return null;
+export async function getPhotoUrl(
+  ref: string
+): Promise<string | null> {
+
+  if (!ref) {
+    return null;
+  }
 
   if (urlCache.has(ref)) {
     return urlCache.get(ref)!;
   }
 
   const url = apiUrl(ref);
+
   urlCache.set(ref, url);
 
   return url;
 }
 
+// ==========================================
+// DELETE REPORT
+// ==========================================
+
+export async function deleteReport(
+  reportId: string
+): Promise<string | null> {
+
+  try {
+
+    await apiRequest(
+      `/reports/${encodeURIComponent(reportId)}`,
+      {
+        method: 'DELETE',
+      }
+    );
+
+    return null;
+
+  } catch (err) {
+
+    return err instanceof Error
+      ? err.message
+      : 'Could not delete the report.';
+
+  }
+}
+
+// ==========================================
+// UPDATE REPORT STATUS
+// ==========================================
+
 export async function setReportStatus(
   reportId: string,
   status: CropReport['status']
 ): Promise<string | null> {
+
   try {
-    await apiRequest(`/reports/${reportId}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    });
+
+    await apiRequest(
+      `/reports/${encodeURIComponent(reportId)}/status`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      }
+    );
 
     return null;
+
   } catch (err) {
+
     return err instanceof Error
       ? err.message
       : 'Could not update the report status.';
+
   }
 }

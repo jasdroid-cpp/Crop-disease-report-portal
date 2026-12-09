@@ -32,7 +32,7 @@ import DiagnosisPanel from '@/components/DiagnosisPanel';
 
 import { useLanguage } from '@/lib/i18n';
 import { useAuth } from '@/context/AuthContext';
-import { apiRequest } from '@/lib/api';
+import { apiRequest, ApiError } from '@/lib/api';
 
 import { saveDiagnosis } from '@/lib/diagnosisStore';
 
@@ -114,12 +114,14 @@ const STEPS = [
 ] as const;
 
 
-const MAX_IMAGE_MB = 5;
+const MAX_IMAGE_MB = 25;
 const MAX_VIDEO_MB = 25;
 
 const IMAGE_TYPES = [
   'image/jpeg',
+  'image/jpg',
   'image/png',
+  'image/webp',
 ];
 
 const VIDEO_TYPES = [
@@ -135,7 +137,7 @@ const isVideoFile = (file: File | null) =>
 
 export default function ReportProblem() {
 
-  const { profile, loading: authLoading } = useAuth();
+  const { profile, loading: authLoading, refreshProfile } = useAuth();
   const { t } = useLanguage();
 
   const [step, setStep] = useState(0);
@@ -240,10 +242,11 @@ export default function ReportProblem() {
 
     if (
       !IMAGE_TYPES.includes(file.type) &&
-      !VIDEO_TYPES.includes(file.type)
+      !VIDEO_TYPES.includes(file.type) &&
+      !/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)
     ) {
       setMediaError(
-        'Only JPG/PNG photos or MP4/WebM/MOV videos are supported.'
+        'Only JPG/PNG/WEBP photos or MP4/WebM/MOV videos are supported.'
       );
       return;
     }
@@ -589,6 +592,19 @@ export default function ReportProblem() {
       });
 
     } catch (err) {
+
+      // A reloaded backend or an expired cookie logs the browser out while
+      // the form is still open. Say so instead of showing a raw 401.
+      if (err instanceof ApiError && err.status === 401) {
+
+        setError(
+          'Your login has expired, so the report could not be saved. Please log in again - your entries on this page are kept.'
+        );
+
+        void refreshProfile();
+
+        return;
+      }
 
       setError(
         err instanceof Error
@@ -1117,7 +1133,7 @@ export default function ReportProblem() {
               <input
                 ref={fileInput}
                 type="file"
-                accept="image/jpeg,image/png,video/mp4,video/webm,video/quicktime"
+                accept="image/jpeg,image/jpg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
                 className="hidden"
                 onChange={onPick}
                 aria-hidden="true"
@@ -1684,6 +1700,22 @@ export default function ReportProblem() {
                 </dl>
 
               </div>
+
+
+              {!profile && (
+
+                <div
+                  role="alert"
+                  className="mt-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-4"
+                >
+                  You are not logged in, so this report cannot be saved.{' '}
+                  <Link to="/login" className="underline font-semibold">
+                    Log in
+                  </Link>{' '}
+                  and come back to this page to submit it.
+                </div>
+
+              )}
 
 
               <div className="mt-5 flex items-start gap-2 text-xs text-muted">

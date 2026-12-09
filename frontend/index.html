@@ -15,6 +15,23 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // The site is written in English and must open in English. Google
+      // Translate stores any earlier or automatic translation in the
+      // "googtrans" cookie, which otherwise re-translates every page load.
+      (function () {
+        var expire = '; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
+        var host = location.hostname;
+        var parts = host.split('.');
+
+        document.cookie = 'googtrans=' + expire;
+
+        for (var i = 0; i < parts.length - 1; i++) {
+          var domain = parts.slice(i).join('.');
+          document.cookie = 'googtrans=' + expire + '; domain=.' + domain;
+        }
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

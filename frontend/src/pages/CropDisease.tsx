@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Search, Bug, FileUp, AlertTriangle, Droplets, ShieldCheck, ArrowRight, Info, ChevronDown, Sprout, X } from 'lucide-react';
+import { Search, Bug, FileUp, AlertTriangle, Droplets, ShieldCheck, ArrowRight, Info, ChevronDown, Sprout, X, ThermometerSun, Wind, Leaf, FlaskConical, TrendingDown } from 'lucide-react';
 import { PageHeader, SectionHeading, Modal, EmptyState, SampleDataNote } from '@/components/ui';
 import { DISEASES, CROPS, type Disease, type CropCategory } from '@/data/knowledge';
 
-const CATEGORIES: CropCategory[] = ['Field Crops', 'Vegetables', 'Fruits'];
+const CATEGORIES: CropCategory[] = [
+  'Field Crops',
+  'Vegetables',
+  'Fruits',
+  'Flowers',
+  'Herbal & Organic',
+];
 const TYPES = ['Fungal', 'Bacterial', 'Viral', 'Other Disorder'] as const;
 
 const typeColor: Record<string, string> = {
@@ -78,7 +84,7 @@ function CropPicker({
           ) : (
             <Sprout className="h-4 w-4 shrink-0 text-primary-700" />
           )}
-          <span className="truncate">{selected ? selected.name : `All ${CROPS.length} crops`}</span>
+          <span className="truncate">{selected ? selected.name : `All ${CROPS.length} crops and plants`}</span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -91,7 +97,7 @@ function CropPicker({
               <input
                 autoFocus
                 className="input-field !py-2 pl-9 text-sm"
-                placeholder={`Search all ${CROPS.length} crops, vegetables and fruits...`}
+                placeholder={`Search all ${CROPS.length} crops, vegetables, fruits, flowers and herbs...`}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -316,7 +322,7 @@ export default function CropDisease() {
         <div className="mt-12 card p-8 flex flex-col sm:flex-row items-center justify-between gap-6 bg-gradient-to-r from-primary-900 to-primary-700 border-0">
           <div className="text-center sm:text-left">
             <h3 className="text-xl font-bold text-white">Still Facing a Problem?</h3>
-            <p className="text-primary-100 text-sm mt-1">Report It Now - upload a photo and get expert-verified guidance for your field.</p>
+            <p className="text-primary-100 text-sm mt-1">Report It Now - upload a photo and get an instant diagnosis for your field.</p>
           </div>
           <Link to="/report" className="btn-accent shrink-0">
             <FileUp className="w-4 h-4" /> Report a Problem
@@ -354,6 +360,40 @@ export default function CropDisease() {
                   </div>
                 ))}
               </div>
+
+              {/* Extra profile detail for the newer library entries */}
+              {[
+                { icon: ThermometerSun, label: 'Conditions that favour it', text: selected.favorableConditions },
+                { icon: Wind, label: 'How it spreads', text: selected.spread },
+                { icon: Leaf, label: 'Organic and cultural control', text: selected.organicControl },
+                { icon: FlaskConical, label: 'Chemical control', text: selected.chemicalControl },
+                { icon: TrendingDown, label: 'Yield impact', text: selected.yieldImpact },
+              ].some((row) => row.text) && (
+                <div className="mt-4">
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-muted mb-2">
+                    Full disease profile
+                  </h4>
+                  <div className="space-y-3">
+                    {[
+                      { icon: ThermometerSun, label: 'Conditions that favour it', text: selected.favorableConditions },
+                      { icon: Wind, label: 'How it spreads', text: selected.spread },
+                      { icon: Leaf, label: 'Organic and cultural control', text: selected.organicControl },
+                      { icon: FlaskConical, label: 'Chemical control', text: selected.chemicalControl },
+                      { icon: TrendingDown, label: 'Yield impact', text: selected.yieldImpact },
+                    ]
+                      .filter((row) => row.text)
+                      .map((row) => (
+                        <div key={row.label} className="rounded-xl border border-gray-100 bg-white p-4 flex gap-3">
+                          <row.icon className="w-5 h-5 shrink-0 mt-0.5 text-primary-800" />
+                          <div>
+                            <h4 className="font-semibold text-ink text-sm">{row.label}</h4>
+                            <p className="text-sm text-ink/80 mt-1 leading-relaxed">{row.text}</p>
+                          </div>
+                        </div>
+                      ))}
+                  </div>
+                </div>
+              )}
 
               {relatedCrops.length > 0 && (
                 <div className="mt-6">

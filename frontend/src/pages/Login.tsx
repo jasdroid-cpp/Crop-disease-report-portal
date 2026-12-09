@@ -1,13 +1,13 @@
 
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LogIn, Leaf, Sprout } from 'lucide-react';
+import { Eye, EyeOff, LogIn, Leaf, Sprout, UserRound } from 'lucide-react';
 
 import { PageHeader, ErrorNote } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 
 export default function Login() {
-  const { signIn } = useAuth();
+  const { signIn, signInAsGuest } = useAuth();
 
   const nav = useNavigate();
   const location = useLocation();
@@ -21,6 +21,7 @@ export default function Login() {
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [guestBusy, setGuestBusy] = useState(false);
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -53,6 +54,32 @@ export default function Login() {
       );
     } finally {
       setBusy(false);
+    }
+  };
+
+  const onGuest = async () => {
+    if (busy || guestBusy) return;
+
+    setError(null);
+    setGuestBusy(true);
+
+    try {
+      const { error: authError } = await signInAsGuest();
+
+      if (authError) {
+        setError(authError);
+        return;
+      }
+
+      nav(from, { replace: true });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to start a guest session. Please try again.'
+      );
+    } finally {
+      setGuestBusy(false);
     }
   };
 
@@ -218,6 +245,31 @@ export default function Login() {
             </button>
 
           </form>
+
+          {/* Guest access */}
+          <div className="mt-6 flex items-center gap-3">
+            <span className="h-px flex-1 bg-gray-200" />
+            <span className="text-xs uppercase tracking-wide text-muted">
+              or
+            </span>
+            <span className="h-px flex-1 bg-gray-200" />
+          </div>
+
+          <button
+            type="button"
+            onClick={onGuest}
+            disabled={busy || guestBusy}
+            className="btn-outline w-full !py-3 mt-4"
+          >
+            <UserRound className="w-4 h-4" />
+            {guestBusy ? 'Starting guest session...' : 'Continue as guest'}
+          </button>
+
+          <p className="mt-2 text-xs text-muted text-center">
+            No sign-up needed. Guest accounts can upload a crop photo and
+            delete their own reports. Create an account to keep your reports
+            and reach them from any device.
+          </p>
 
           {/* Registration link */}
           <p className="mt-6 text-sm text-muted text-center">
