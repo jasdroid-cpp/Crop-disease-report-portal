@@ -5,6 +5,18 @@ import { fileURLToPath, URL } from 'node:url';
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  server: {
+    // Listen on the LAN so the site can be opened from a phone.
+    host: true,
+    // Send API calls through the dev server so they stay same-origin on any
+    // device. Without this, a phone would call its own localhost:8085.
+    proxy: {
+      '/crop-disease-backend': {
+        target: 'http://localhost:8085',
+        changeOrigin: true,
+      },
+    },
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
