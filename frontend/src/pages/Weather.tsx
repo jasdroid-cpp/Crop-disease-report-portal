@@ -3,10 +3,10 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Search, RefreshCw, MapPin, Droplets, CloudRain, Wind, Thermometer,
-  CloudSun, Sun, Cloud, CloudLightning, CloudDrizzle, CalendarDays, Info,
+  CloudSun, Sun, Cloud, CloudLightning, CloudDrizzle, CalendarDays, Info, Sprout,
 } from 'lucide-react';
 import { PageHeader, SectionHeading, SampleDataNote, Spinner, Modal } from '@/components/ui';
-import { SOILS, type SoilInfo } from '@/data/knowledge';
+import { SOILS, CLIMATES, type SoilInfo, type ClimateZone } from '@/data/knowledge';
 
 interface CurrentWeather {
   temp: number;
@@ -122,6 +122,7 @@ export default function Weather() {
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedSoil, setSelectedSoil] = useState<SoilInfo | null>(null);
+  const [selectedClimate, setSelectedClimate] = useState<ClimateZone | null>(null);
 
   // Try live weather for a default location on first load; fall back to sample data.
   useEffect(() => {
@@ -315,6 +316,38 @@ export default function Weather() {
           </div>
         </section>
 
+        {/* Climate zones section */}
+        <section className="mt-14">
+          <SectionHeading
+            title="Climate Zones of India"
+            subtitle="Every region has its own rainfall, temperature and crop pattern. Tap a zone to see what it means for your farm."
+          />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {CLIMATES.map((zone, i) => (
+              <motion.button
+                key={zone.id}
+                initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                transition={{ delay: Math.min(i * 0.04, 0.3) }}
+                onClick={() => setSelectedClimate(zone)}
+                className="card-hoverable p-5 text-left flex flex-col group"
+              >
+                <h3 className="font-semibold text-ink">{zone.name}</h3>
+                <div className="mt-3 space-y-1.5 text-xs text-muted">
+                  <p className="flex items-start gap-1.5"><MapPin className="w-3.5 h-3.5 shrink-0 mt-0.5" /> <span className="line-clamp-2">{zone.regions.slice(0, 4).join(', ')}{zone.regions.length > 4 ? ` +${zone.regions.length - 4}` : ''}</span></p>
+                  <p className="flex items-start gap-1.5"><CloudRain className="w-3.5 h-3.5 shrink-0 mt-0.5" /> <span className="line-clamp-1">{zone.rainfall}</span></p>
+                  <p className="flex items-start gap-1.5"><Thermometer className="w-3.5 h-3.5 shrink-0 mt-0.5" /> <span className="line-clamp-1">{zone.temperature}</span></p>
+                </div>
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {zone.crops.slice(0, 3).map((c) => (
+                    <span key={c} className="badge bg-primary-50 text-primary-900">{c}</span>
+                  ))}
+                </div>
+                <span className="mt-3 inline-block text-sm font-semibold text-primary-700">View details →</span>
+              </motion.button>
+            ))}
+          </div>
+        </section>
+
         <div className="mt-14 card p-8 flex flex-col sm:flex-row items-center justify-between gap-6 bg-gradient-to-r from-primary-900 to-primary-700 border-0">
           <div className="text-center sm:text-left">
             <h3 className="text-xl font-bold text-white">Know your soil? Find what grows best.</h3>
@@ -360,6 +393,52 @@ export default function Weather() {
                 This is general guidance. Confirm your exact soil type with a local soil health card or soil test.
               </p>
             </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Climate zone detail modal */}
+      <Modal open={!!selectedClimate} onClose={() => setSelectedClimate(null)} wide>
+        {selectedClimate && (
+          <div className="p-6 sm:p-8">
+            <h3 className="text-2xl font-bold text-ink">{selectedClimate.name}</h3>
+            <p className="mt-3 text-sm text-muted leading-relaxed">{selectedClimate.note}</p>
+            <div className="mt-5 grid sm:grid-cols-2 gap-5">
+              <div className="rounded-xl bg-cream p-4">
+                <h4 className="font-semibold text-primary-900 text-sm mb-1.5 flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4" /> Regions covered
+                </h4>
+                <div className="flex flex-wrap gap-2 mt-1">
+                  {selectedClimate.regions.map((r) => (
+                    <span key={r} className="badge bg-white border border-gray-200 text-ink">{r}</span>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded-xl bg-cream p-4">
+                <h4 className="font-semibold text-primary-900 text-sm mb-1.5 flex items-center gap-1.5">
+                  <CloudRain className="w-4 h-4" /> Rainfall
+                </h4>
+                <p className="text-sm text-muted leading-relaxed">{selectedClimate.rainfall}</p>
+                <h4 className="font-semibold text-primary-900 text-sm mt-4 mb-1.5 flex items-center gap-1.5">
+                  <Thermometer className="w-4 h-4" /> Temperature
+                </h4>
+                <p className="text-sm text-muted leading-relaxed">{selectedClimate.temperature}</p>
+              </div>
+              <div className="rounded-xl bg-cream p-4 sm:col-span-2">
+                <h4 className="font-semibold text-primary-900 text-sm mb-2 flex items-center gap-1.5">
+                  <Sprout className="w-4 h-4" /> Main crops of the zone
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {selectedClimate.crops.map((c) => (
+                    <span key={c} className="badge bg-primary-50 text-primary-900">{c}</span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <p className="mt-5 text-xs text-muted flex items-start gap-1.5">
+              <Info className="w-4 h-4 shrink-0 mt-0.5" />
+              Zones are simplified regional averages. Your district can differ - confirm with your local Krishi Vigyan Kendra or agriculture office.
+            </p>
           </div>
         )}
       </Modal>

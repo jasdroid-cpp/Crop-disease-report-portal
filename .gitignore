@@ -3,9 +3,11 @@
 .env.*
 !.env.example
 
-# Local AI provider credentials (the example file stays tracked)
+# Local AI provider credentials (git-ignored)
 backend/src/main/resources/ai.properties
 backend/ai.properties
+backend/target/classes/ai.properties
+backend/target/crop-disease-backend/WEB-INF/classes/ai.properties
 
 # Local database credentials (the example file stays tracked)
 backend/src/main/resources/db.properties

@@ -1,0 +1,16 @@
+# Build output is produced inside the image.
+target/
+
+# Local credentials must never enter the build context.
+src/main/resources/db.properties
+src/main/resources/ai.properties
+db.properties
+ai.properties
+
+# Not needed to build the WAR.
+deployment-backup/
+package.json
+package-lock.json
+schema.sql
+Dockerfile
+.dockerignore

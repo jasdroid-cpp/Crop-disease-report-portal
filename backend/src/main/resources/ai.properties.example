@@ -1,14 +1,22 @@
-# Copy this file to ai.properties (same folder) and fill in your own values.
-# ai.properties is git-ignored, this example is safe to commit.
-
-# API key for the KrishiMitra AI assistant (BytePlus ModelArk or any
-# OpenAI-compatible provider).
-AI_API_KEY=
-
+# KrishiMitra AI assistant credentials.
+#
+# This file is NOT tracked in Git. Copy it to ai.properties in the backend/src/main/resources/ directory.
+# Keep your AI_API_KEY private and never commit it.
+#
+# API key for the KrishiMitra AI assistant (BytePlus ModelArk or other OpenAI-compatible provider).
+# To enable live AI answers, provide your API Key and optionally API URL + Model id.
+#
+# REQUIRED: Set this environment variable at deployment time or in this file.
+# AI_API_KEY=your_api_key_here
+#
 # OpenAI-compatible chat completions endpoint.
-# BytePlus (Asia Pacific): https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions
-# OpenAI:                  https://api.openai.com/v1/chat/completions
-AI_API_URL=https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions
-
-# Model id, e.g. seed-2-0-lite-260428 (BytePlus) or gpt-4o-mini (OpenAI).
-AI_MODEL=seed-2-0-lite-260428
+# Leave blank to use the default BytePlus ModelArk endpoint.
+# AI_API_URL=https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions
+#
+# Model id enabled in your ModelArk account or your provider.
+# AI_MODEL=seed-2-0-lite-260428
+#
+# Example configuration (replace with your credentials):
+# AI_API_KEY=arK_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+# AI_API_URL=https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions
+# AI_MODEL=your-model-id

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Production context for container deployments (see ../Dockerfile).
+
+  The frontend and this backend run on different sites in production, e.g.
+  app.example.com + api.example.com, or the platform defaults such as
+  *.vercel.app + *.up.railway.app. Those are separate *sites* (vercel.app,
+  onrender.com and up.railway.app are all on the public suffix list), so the
+  default Lax session cookie is never sent and every request comes back 401.
+
+  Two settings fix that, and both are needed:
+
+  1. CookieProcessor sameSiteCookies="none"
+     Emits "SameSite=None" so browsers send JSESSIONID on cross-site fetches.
+     Browsers reject SameSite=None unless the cookie is also Secure.
+
+  2. RemoteIpValve with protocolHeader="X-Forwarded-Proto"
+     Platforms terminate TLS at their proxy and forward plain HTTP to the
+     container. Without this valve Tomcat thinks the request is insecure, omits
+     Secure, and the browser then throws the cookie away. The valve trusts the
+     X-Forwarded-Proto header from internal proxies only.
+
+  This file is copied over Tomcat's global conf/context.xml, so it merges into
+  every deployed context. The application's own META-INF/context.xml still
+  supplies the session Manager, which is why no Manager is defined here.
+
+  Local development is unaffected: local Tomcat uses
+  src/main/webapp/META-INF/context.xml and keeps the browser default (Lax),
+  which works because localhost:5173 and localhost:8085 are the same site.
+-->
+<Context>
+
+  <Valve
+      className="org.apache.catalina.valves.RemoteIpValve"
+      remoteIpHeader="X-Forwarded-For"
+      protocolHeader="X-Forwarded-Proto"
+      protocolHeaderHttpsValue="https" />
+
+  <CookieProcessor sameSiteCookies="none" />
+
+</Context>
