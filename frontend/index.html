@@ -30,6 +30,10 @@
           var domain = parts.slice(i).join('.');
           document.cookie = 'googtrans=' + expire + '; domain=.' + domain;
         }
+
+        // A translation started from a nested page stores a second cookie on
+        // that path, which the root path cannot remove.
+        document.cookie = 'googtrans=' + expire + '; path=' + location.pathname;
       })();
     </script>
     <script type="module" src="/src/main.tsx"></script>
