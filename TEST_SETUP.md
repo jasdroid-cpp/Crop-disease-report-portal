@@ -1,9 +1,7 @@
 # 🧪 Manual  Setup 
 
 > **Simple, step-by-step guide for the KrishiMitra app manually**
-
 ---
-
 
 - ✅ JDK 25, Maven, Node.js 20.19+, MySQL 8.0+
 - ✅ Manual installation (every step explained below)
