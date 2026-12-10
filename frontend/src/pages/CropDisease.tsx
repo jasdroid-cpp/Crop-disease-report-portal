@@ -12,12 +12,21 @@ const CATEGORIES: CropCategory[] = [
   'Flowers',
   'Herbal & Organic',
 ];
-const TYPES = ['Fungal', 'Bacterial', 'Viral', 'Other Disorder'] as const;
+const TYPES = [
+  'Fungal',
+  'Bacterial',
+  'Viral',
+  'Nematode',
+  'Nutritional Disorder',
+  'Other Disorder',
+] as const;
 
 const typeColor: Record<string, string> = {
   Fungal: 'bg-amber-100 text-amber-800',
   Bacterial: 'bg-red-100 text-red-700',
   Viral: 'bg-blue-100 text-blue-800',
+  Nematode: 'bg-purple-100 text-purple-800',
+  'Nutritional Disorder': 'bg-teal-100 text-teal-800',
   'Other Disorder': 'bg-gray-100 text-gray-700',
 };
 
