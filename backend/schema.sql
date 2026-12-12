@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS `crop_reports` (
   PRIMARY KEY (`report_id`),
   UNIQUE KEY `report_code` (`report_code`),
   KEY `user_id` (`user_id`),
-  CONSTRAINT `crop_reports_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`)
+  CONSTRAINT `crop_reports_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE IF NOT EXISTS `report_media` (
@@ -78,6 +78,6 @@ CREATE TABLE IF NOT EXISTS `report_status_history` (
   PRIMARY KEY (`history_id`),
   KEY `report_id` (`report_id`),
   KEY `changed_by` (`changed_by`),
-  CONSTRAINT `report_status_history_ibfk_1` FOREIGN KEY (`report_id`) REFERENCES `crop_reports` (`report_id`),
-  CONSTRAINT `report_status_history_ibfk_2` FOREIGN KEY (`changed_by`) REFERENCES `users` (`user_id`)
+  CONSTRAINT `report_status_history_ibfk_1` FOREIGN KEY (`report_id`) REFERENCES `crop_reports` (`report_id`) ON DELETE CASCADE,
+  CONSTRAINT `report_status_history_ibfk_2` FOREIGN KEY (`changed_by`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

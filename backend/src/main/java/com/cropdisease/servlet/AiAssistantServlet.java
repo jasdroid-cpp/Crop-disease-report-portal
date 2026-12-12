@@ -19,6 +19,8 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.cropdisease.config.CorsConfig;
+import com.cropdisease.config.CsrfGuard;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -141,23 +143,7 @@ public class AiAssistantServlet extends HttpServlet {
     // ============================================================
 
     private Set<String> getAllowedOrigins() {
-
-        String configured = setting("CORS_ALLOWED_ORIGINS");
-
-        if (configured == null || configured.isBlank()) {
-            return Collections.singleton("http://localhost:5173");
-        }
-
-        Set<String> origins = new HashSet<>();
-
-        for (String origin : configured.split(",")) {
-            String trimmed = origin.trim();
-            if (!trimmed.isEmpty()) {
-                origins.add(trimmed);
-            }
-        }
-
-        return origins;
+        return CorsConfig.allowedOrigins();
     }
 
     private void setCorsHeaders(
@@ -166,7 +152,7 @@ public class AiAssistantServlet extends HttpServlet {
     ) {
         String origin = request.getHeader("Origin");
 
-        if (origin != null && getAllowedOrigins().contains(origin)) {
+        if (origin != null && getAllowedOrigins().contains(origin.trim().toLowerCase())) {
             response.setHeader("Access-Control-Allow-Origin", origin);
             response.setHeader("Vary", "Origin");
             response.setHeader("Access-Control-Allow-Credentials", "true");
@@ -198,13 +184,18 @@ public class AiAssistantServlet extends HttpServlet {
 
     private static final int MAX_REQUESTS_PER_MINUTE = 15;
 
+    // Guest accounts are created without registering, so they get a smaller
+    // share of the paid provider credits.
+    private static final int GUEST_REQUESTS_PER_MINUTE = 5;
+
     private final Map<Long, ArrayDeque<Long>> requestLog =
         new ConcurrentHashMap<>();
 
-    private boolean withinRateLimit(long userId) {
+    private boolean withinRateLimit(long userId, int limit) {
 
         long now = System.currentTimeMillis();
         long windowStart = now - 60_000L;
+        int MAX_LOG_ENTRIES = 1000;
 
         ArrayDeque<Long> timestamps =
             requestLog.computeIfAbsent(userId, id -> new ArrayDeque<>());
@@ -214,7 +205,12 @@ public class AiAssistantServlet extends HttpServlet {
                 timestamps.pollFirst();
             }
 
-            if (timestamps.size() >= MAX_REQUESTS_PER_MINUTE) {
+            // Evict oldest entries if we exceed maximum storage
+            while (timestamps.size() >= MAX_LOG_ENTRIES) {
+                timestamps.pollFirst();
+            }
+
+            if (timestamps.size() >= limit) {
                 return false;
             }
 
@@ -283,6 +279,15 @@ public class AiAssistantServlet extends HttpServlet {
         setCorsHeaders(request, response);
         request.setCharacterEncoding("UTF-8");
 
+        if (!CsrfGuard.isTrusted(request)) {
+            sendJson(
+                response,
+                HttpServletResponse.SC_FORBIDDEN,
+                "Request blocked: unexpected origin."
+            );
+            return;
+        }
+
         // The assistant spends paid provider credits, so it is only available
         // to logged-in users and is capped per user.
         HttpSession session = request.getSession(false);
@@ -298,14 +303,26 @@ public class AiAssistantServlet extends HttpServlet {
         }
 
         long userId = parseUserId(sessionUserId);
+        boolean guest = Boolean.TRUE.equals(session.getAttribute("guest"))
+            || String.valueOf(session.getAttribute("email")).startsWith("guest-");
 
-        if (!withinRateLimit(userId)) {
+        int limit = guest ? GUEST_REQUESTS_PER_MINUTE : MAX_REQUESTS_PER_MINUTE;
+
+        if (!withinRateLimit(userId, limit)) {
             response.setHeader("Retry-After", "60");
             sendJson(
                 response,
                 429, // Too Many Requests
                 "You are asking too quickly. Please wait a minute and try again."
             );
+            return;
+        }
+
+        // Limit request body size to prevent abuse
+        long contentLength = request.getContentLengthLong();
+        if (contentLength > 100_000) {  // 100 KB max
+            sendJson(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
+                "Request body too large. Maximum size is 100 KB.");
             return;
         }
 

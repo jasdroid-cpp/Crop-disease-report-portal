@@ -69,7 +69,7 @@ public class AuthService {
         User existingUser = userDAO.findByEmail(email);
 
         if (existingUser != null) {
-            throw new IllegalArgumentException(
+            throw new DuplicateEmailException(
                     "An account with this email already exists."
             );
         }
@@ -87,8 +87,20 @@ public class AuthService {
         user.setPasswordHash(hashedPassword);
         user.setRole(role);
 
-        // Save user in database
-        userDAO.createUser(user);
+        // Save user in database. The check above can race with a second
+        // request, so the unique key decides and its rejection is reported as
+        // a duplicate email, not as a server error.
+        try {
+            userDAO.createUser(user);
+        } catch (SQLException e) {
+            if (isDuplicateKey(e)) {
+                throw new DuplicateEmailException(
+                    "An account with this email already exists."
+                );
+            }
+            throw e;
+        }
+
         return user;
     }
 
@@ -144,6 +156,23 @@ public class AuthService {
         }
 
         return userDAO.deleteUser(userId);
+    }
+
+    // MySQL reports a duplicate unique key with SQLState 23000 and
+    // error code 1062.
+    private boolean isDuplicateKey(SQLException exception) {
+
+        SQLException current = exception;
+
+        while (current != null) {
+            if ("23000".equals(current.getSQLState())
+                    || current.getErrorCode() == 1062) {
+                return true;
+            }
+            current = current.getNextException();
+        }
+
+        return false;
     }
 
     // =====================================

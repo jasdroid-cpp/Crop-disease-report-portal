@@ -72,7 +72,7 @@ public class AuthServlet extends HttpServlet {
 
         String origin = request.getHeader("Origin");
 
-        if (origin != null && getAllowedOrigins().contains(origin)) {
+        if (origin != null && getAllowedOrigins().contains(origin.trim().toLowerCase())) {
             response.setHeader("Access-Control-Allow-Origin", origin);
             response.setHeader("Vary", "Origin");
             response.setHeader("Access-Control-Allow-Credentials", "true");
@@ -389,19 +389,57 @@ public class AuthServlet extends HttpServlet {
 
     private String clientAddress(HttpServletRequest request) {
 
-        // Honour the proxy header only when it carries a single address;
-        // the value is used for rate limiting, never for authorization.
-        String forwarded = request.getHeader("X-Forwarded-For");
+        // Use the real remote address for rate limiting.
+        // The X-Forwarded-For header can be spoofed, so we only trust it
+        // when the server sits behind a trusted proxy.
+        String remote = request.getRemoteAddr();
 
-        if (forwarded != null && !forwarded.isBlank()) {
-            String first = forwarded.split(",", 2)[0].trim();
-            if (!first.isEmpty() && first.length() <= 45) {
-                return first;
-            }
+        // If behind a trusted proxy, the proxy may set X-Forwarded-For.
+        // In that case the proxy should also set a trusted header.
+        // For now we always use the direct connection address.
+        return remote == null ? "unknown" : remote;
+    }
+
+    // ==================================
+    // GUEST/REGISTER RATE LIMIT
+    // Same idea as login: at most one attempt per address per window.
+    // ==================================
+
+    private static final int GUEST_REGISTER_MAX = 10;
+    private static final long GUEST_REGISTER_WINDOW_MS = 5L * 60L * 1000L;
+    private final Map<String, ArrayDeque<Long>> guestRegisterAttempts =
+        new ConcurrentHashMap<>();
+
+    private boolean allowGuestOrRegisterAttempt(HttpServletRequest request) {
+        long now = System.currentTimeMillis();
+        long windowStart = now - GUEST_REGISTER_WINDOW_MS;
+
+        if (guestRegisterAttempts.size() > 5000) {
+            guestRegisterAttempts.entrySet().removeIf(entry -> {
+                ArrayDeque<Long> times = entry.getValue();
+                synchronized (times) {
+                    return times.isEmpty() || times.peekLast() < windowStart;
+                }
+            });
         }
 
-        String remote = request.getRemoteAddr();
-        return remote == null ? "unknown" : remote;
+        ArrayDeque<Long> times = guestRegisterAttempts.computeIfAbsent(
+            clientAddress(request),
+            key -> new ArrayDeque<>()
+        );
+
+        synchronized (times) {
+            while (!times.isEmpty() && times.peekFirst() < windowStart) {
+                times.pollFirst();
+            }
+
+            if (times.size() >= GUEST_REGISTER_MAX) {
+                return false;
+            }
+
+            times.addLast(now);
+            return true;
+        }
     }
 
     // ==================================

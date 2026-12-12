@@ -24,7 +24,10 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.cropdisease.config.CorsConfig;
+import com.cropdisease.config.CsrfGuard;
 import com.cropdisease.config.DatabaseConfig;
+import com.cropdisease.config.MediaStorage;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -76,6 +79,12 @@ public class ReportServlet extends HttpServlet {
         return DatabaseConfig.getConnection();
     }
 
+    @Override
+    public void init() {
+        // Photos and videos live on disk (see MediaStorage).
+        MediaStorage.logDirectory(getServletContext());
+    }
+
     // ============================================================
     // HTTP METHOD DISPATCH
     // HttpServlet does not define doPatch(), so PATCH is dispatched
@@ -98,30 +107,11 @@ public class ReportServlet extends HttpServlet {
 
     // ============================================================
     // CORS
-    // Configure CORS_ALLOWED_ORIGINS as comma-separated exact origins.
-    // Example: http://localhost:5173,https://your-frontend.example
+    // The allowed origins live in CorsConfig, so every servlet agrees.
     // ============================================================
 
     private Set<String> getAllowedOrigins() {
-
-        String configured = System.getenv("CORS_ALLOWED_ORIGINS");
-
-        if (configured == null || configured.isBlank()) {
-            configured = System.getProperty("CORS_ALLOWED_ORIGINS");
-        }
-
-        if (configured == null || configured.isBlank()) {
-            return Collections.singleton("http://localhost:5173");
-        }
-
-        Set<String> origins = new HashSet<>();
-
-        Arrays.stream(configured.split(","))
-            .map(String::trim)
-            .filter(origin -> !origin.isEmpty())
-            .forEach(origins::add);
-
-        return origins;
+        return CorsConfig.allowedOrigins();
     }
 
     private void setCorsHeaders(
@@ -131,7 +121,7 @@ public class ReportServlet extends HttpServlet {
 
         String origin = request.getHeader("Origin");
 
-        if (origin != null && getAllowedOrigins().contains(origin)) {
+        if (origin != null && getAllowedOrigins().contains(origin.trim().toLowerCase())) {
             response.setHeader("Access-Control-Allow-Origin", origin);
             response.setHeader("Vary", "Origin");
             response.setHeader("Access-Control-Allow-Credentials", "true");
@@ -326,6 +316,16 @@ public class ReportServlet extends HttpServlet {
         setCorsHeaders(request, response);
         request.setCharacterEncoding("UTF-8");
 
+        if (!CsrfGuard.isTrusted(request)) {
+            sendJson(
+                response,
+                HttpServletResponse.SC_FORBIDDEN,
+                false,
+                "Request blocked: unexpected origin."
+            );
+            return;
+        }
+
         Long userId = getLoggedInUserId(request, response);
         if (userId == null) {
             return;
@@ -403,6 +403,16 @@ public class ReportServlet extends HttpServlet {
     ) throws IOException {
 
         setCorsHeaders(request, response);
+
+        if (!CsrfGuard.isTrusted(request)) {
+            sendJson(
+                response,
+                HttpServletResponse.SC_FORBIDDEN,
+                false,
+                "Request blocked: unexpected origin."
+            );
+            return;
+        }
 
         Long userId = getLoggedInUserId(request, response);
         if (userId == null) {
@@ -489,16 +499,38 @@ public class ReportServlet extends HttpServlet {
                     return false;
                 }
 
-                // Support installations that have the expert_responses table.
-                // If that legacy table is absent, report deletion can continue.
+                // Remember the file on disk (if any) so it is removed after
+                // the row is gone.
+                String storedName = null;
+
                 try (PreparedStatement statement = connection.prepareStatement(
-                    "DELETE FROM expert_responses WHERE report_id = ?"
+                    "SELECT photo_filename FROM crop_reports " +
+                    "WHERE report_id = ? AND user_id = ? AND photo_data IS NULL"
                 )) {
                     statement.setLong(1, reportId);
-                    statement.executeUpdate();
-                } catch (SQLException e) {
-                    if (!isMissingTable(e)) {
-                        throw e;
+                    statement.setLong(2, userId);
+
+                    try (ResultSet rs = statement.executeQuery()) {
+                        if (rs.next()) {
+                            storedName = rs.getString("photo_filename");
+                        }
+                    }
+                }
+
+                // Status history does not cascade, so it must go before the
+                // report row. Support installations that have the legacy
+                // expert_responses table too.
+                for (String sql : new String[] {
+                    "DELETE FROM report_status_history WHERE report_id = ?",
+                    "DELETE FROM expert_responses WHERE report_id = ?"
+                }) {
+                    try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                        statement.setLong(1, reportId);
+                        statement.executeUpdate();
+                    } catch (SQLException e) {
+                        if (!isMissingTable(e)) {
+                            throw e;
+                        }
                     }
                 }
 
@@ -517,6 +549,11 @@ public class ReportServlet extends HttpServlet {
                 }
 
                 connection.commit();
+
+                if (storedName != null) {
+                    MediaStorage.delete(storedName);
+                }
+
                 return true;
 
             } catch (SQLException | RuntimeException e) {
@@ -551,6 +588,16 @@ public class ReportServlet extends HttpServlet {
 
         setCorsHeaders(request, response);
         request.setCharacterEncoding("UTF-8");
+
+        if (!CsrfGuard.isTrusted(request)) {
+            sendJson(
+                response,
+                HttpServletResponse.SC_FORBIDDEN,
+                false,
+                "Request blocked: unexpected origin."
+            );
+            return;
+        }
 
         Long userId = getLoggedInUserId(request, response);
         if (userId == null) {
@@ -636,6 +683,19 @@ public class ReportServlet extends HttpServlet {
                 response,
                 HttpServletResponse.SC_OK,
                 true,
+                    // Record status change in history
+                    try (PreparedStatement hist = connection.prepareStatement(
+                        "INSERT INTO report_status_history (report_id, changed_by, old_status, new_status, note, changed_at) " +
+                        "VALUES (?, ?, (SELECT status FROM crop_reports WHERE report_id = ? AND user_id = ?), ?, ?, ?)"
+                    )) {
+                        hist.setLong(1, reportId);
+                        hist.setLong(2, userId);
+                        hist.setLong(3, reportId);
+                        hist.setLong(4, userId);
+                        hist.setString(5, "resolved");
+                        hist.setTimestamp(6, new java.sql.Timestamp(System.currentTimeMillis()));
+                        hist.executeUpdate();
+                    }
                 "Report marked as resolved."
             );
 
@@ -888,7 +948,8 @@ public class ReportServlet extends HttpServlet {
             "affected_area, description, problem_started, " +
             "previous_treatments, observations, village, " +
             "district, state, gps_location, status, created_at, " +
-            "photo_data IS NOT NULL AS has_media, " +
+            "(photo_data IS NOT NULL OR photo_filename IS NOT NULL) " +
+            "AS has_media, " +
             "photo_content_type " +
             "FROM crop_reports WHERE user_id = ? " +
             "ORDER BY created_at DESC, report_id DESC " +
@@ -933,7 +994,8 @@ public class ReportServlet extends HttpServlet {
             "affected_area, description, problem_started, " +
             "previous_treatments, observations, village, " +
             "district, state, gps_location, status, created_at, " +
-            "photo_data IS NOT NULL AS has_media, " +
+            "(photo_data IS NOT NULL OR photo_filename IS NOT NULL) " +
+            "AS has_media, " +
             "photo_content_type " +
             "FROM crop_reports WHERE report_id = ? AND user_id = ?";
 
@@ -1117,20 +1179,40 @@ public class ReportServlet extends HttpServlet {
         // Trust what the bytes say rather than the declared MIME type.
         contentType = detectedType;
 
+        // The bytes go to disk; the row keeps only the type and the file name.
+        String storedName = MediaStorage.save(mediaData, contentType);
+
         String sql =
-            "UPDATE crop_reports SET photo_data = ?, " +
+            "UPDATE crop_reports SET photo_data = NULL, " +
             "photo_content_type = ?, photo_filename = ? " +
             "WHERE report_id = ? AND user_id = ?";
+
+        String previousName = null;
+        boolean saved = false;
 
         try (
             Connection connection = getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)
         ) {
-            statement.setBytes(1, mediaData);
-            statement.setString(2, contentType);
-            statement.setString(3, filename);
-            statement.setLong(4, reportId);
-            statement.setLong(5, userId);
+            // An earlier upload for this report is replaced by the new one.
+            try (PreparedStatement previous = connection.prepareStatement(
+                "SELECT photo_filename FROM crop_reports " +
+                "WHERE report_id = ? AND user_id = ? AND photo_data IS NULL"
+            )) {
+                previous.setLong(1, reportId);
+                previous.setLong(2, userId);
+
+                try (ResultSet rs = previous.executeQuery()) {
+                    if (rs.next()) {
+                        previousName = rs.getString("photo_filename");
+                    }
+                }
+            }
+
+            statement.setString(1, contentType);
+            statement.setString(2, storedName);
+            statement.setLong(3, reportId);
+            statement.setLong(4, userId);
 
             int updated = statement.executeUpdate();
             if (updated == 0) {
@@ -1142,6 +1224,17 @@ public class ReportServlet extends HttpServlet {
                 );
                 return;
             }
+
+            saved = true;
+        } finally {
+            // The new file must not stay behind when the row was not updated.
+            if (!saved) {
+                MediaStorage.delete(storedName);
+            }
+        }
+
+        if (previousName != null && !previousName.equals(storedName)) {
+            MediaStorage.delete(previousName);
         }
 
         sendJson(
@@ -1206,6 +1299,10 @@ public class ReportServlet extends HttpServlet {
 
         if (containsFtyp(data)) {
             return isQuickTime(data) ? "video/quicktime" : "video/mp4";
+        }
+
+        if (startsWith(data, 0x21, 0xFF, 0x00)) {
+            return "image/gif";
         }
 
         return null;
@@ -1313,7 +1410,7 @@ public class ReportServlet extends HttpServlet {
                 String contentType = rs.getString("photo_content_type");
                 String filename = rs.getString("photo_filename");
 
-                if (media == null || contentType == null) {
+                if (contentType == null || (media == null && filename == null)) {
                     sendJson(
                         response,
                         HttpServletResponse.SC_NOT_FOUND,
@@ -1321,6 +1418,22 @@ public class ReportServlet extends HttpServlet {
                         "No media is attached to this report."
                     );
                     return;
+                }
+
+                // Reports saved before the move to disk still hold the bytes.
+                if (media == null) {
+                    try {
+                        media = MediaStorage.read(filename);
+                    } catch (IOException | IllegalArgumentException e) {
+                        log("Stored media file is missing for report " + reportId, e);
+                        sendJson(
+                            response,
+                            HttpServletResponse.SC_NOT_FOUND,
+                            false,
+                            "The media file for this report is missing."
+                        );
+                        return;
+                    }
                 }
 
                 String safeFilename = filename == null
@@ -1339,9 +1452,47 @@ public class ReportServlet extends HttpServlet {
                 );
                 response.setHeader("X-Content-Type-Options", "nosniff");
                 response.setHeader("Cache-Control", "private, no-store");
-                response.setHeader("Accept-Ranges", "none");
-                response.setStatus(HttpServletResponse.SC_OK);
-                response.getOutputStream().write(media);
+                long rangeStart = 0;
+        long rangeEnd = media.length - 1;
+        String rangeHeader = request.getHeader("Range");
+
+        if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+            try {
+                String rangeSpec = rangeHeader.substring("bytes=".length());
+                int dash = rangeSpec.indexOf('\\n');
+                if (dash > 0) rangeSpec = rangeSpec.substring(0, dash);
+                long dashPos = rangeSpec.indexOf('-');
+                if (dashPos > 0) {
+                    rangeStart = Long.parseLong(rangeSpec.substring(0, dashPos));
+                    if (rangeSpec.length() > dashPos + 1) {
+                        rangeEnd = Long.parseLong(rangeSpec.substring(dashPos + 1));
+                    }
+                }
+                if (rangeStart < 0) rangeStart = 0;
+                if (rangeEnd >= media.length) rangeEnd = media.length - 1;
+                if (rangeStart > rangeEnd) {
+                    response.setStatus(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE);
+                    response.setHeader("Content-Range", "*/" + media.length);
+                    response.setStatus(HttpServletResponse.SC_PARTIAL_CONTENT);
+                    response.getOutputStream().write(media, 0, 0);
+                    return;
+                }
+            } catch (NumberFormatException e) {
+                // fall through to full response
+            }
+        }
+
+        long contentLength = rangeEnd - rangeStart + 1;
+        response.setStatus(HttpServletResponse.SC_OK);
+        response.setHeader("Content-Length", String.valueOf(contentLength));
+        response.setHeader("Content-Range", "" + rangeStart + "-" + rangeEnd + "/" + media.length);
+        response.setHeader("Accept-Ranges", "bytes");
+
+        if (rangeStart > 0 || rangeEnd < media.length - 1) {
+            response.setHeader("Content-Length", String.valueOf(contentLength));
+        }
+
+        response.getOutputStream().write(media, (int) rangeStart, (int) contentLength);
             }
         }
     }

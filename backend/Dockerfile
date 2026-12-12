@@ -33,9 +33,21 @@ COPY --from=build /src/target/crop-disease-backend.war \
 # See docker/context.xml for why both settings are required.
 COPY docker/context.xml /usr/local/tomcat/conf/context.xml
 
+# The compose healthcheck probes /api/health with curl, which this image does
+# not ship. Without it every probe fails with "executable file not found" and
+# the app is reported unhealthy even when it is serving traffic.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# The database schema is mounted into MySQL by docker-compose.yml, not copied
+# here: this image never runs MySQL, so /docker-entrypoint-initdb.d is ignored.
+
 # Database and AI settings are supplied at runtime, never baked into the image:
 #   DB_URL, DB_USER, DB_PASSWORD, DB_POOL_SIZE, CORS_ALLOWED_ORIGINS,
-#   AI_API_KEY, AI_API_URL, AI_MODEL
+#   AI_API_KEY, AI_API_URL, AI_MODEL, MEDIA_DIR, GUEST_RETENTION_DAYS
+# Crop photos and videos are files, so MEDIA_DIR must point at a persistent
+# volume (docker-compose.yml maps media_data to /var/lib/krishimitra/media).
 # Without a reachable database the app still starts; /api/health reports 503.
 
 EXPOSE 8080

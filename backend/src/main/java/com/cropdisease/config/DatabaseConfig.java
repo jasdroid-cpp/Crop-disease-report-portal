@@ -24,7 +24,7 @@ import com.zaxxer.hikari.HikariDataSource;
 public class DatabaseConfig {
 
     private static final String DEFAULT_URL =
-        "jdbc:mysql://localhost:3306/krishimitra?useSSL=false&serverTimezone=UTC";
+        "jdbc:mysql://localhost:3306/krishimitra?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
 
     private static final Properties PROPS = loadProps();
 

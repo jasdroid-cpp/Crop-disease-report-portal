@@ -30,12 +30,9 @@ public class HealthServlet extends HttpServlet {
             PreparedStatement ps = con.prepareStatement("SELECT DATABASE()");
             ResultSet rs = ps.executeQuery()
         ) {
-            String database = rs.next() ? rs.getString(1) : null;
-
             response.setStatus(200);
             response.getWriter().write(
-                "{\"status\":\"success\",\"backend\":\"running\",\"database\":\"connected\",\"databaseName\":\""
-                + esc(database == null ? "" : database) + "\"}"
+                "{\"status\":\"success\",\"backend\":\"running\",\"database\":\"connected\"}"
             );
 
         } catch (Exception e) {

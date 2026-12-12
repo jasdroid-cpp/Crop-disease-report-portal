@@ -11,6 +11,5 @@ ai.properties
 deployment-backup/
 package.json
 package-lock.json
-schema.sql
 Dockerfile
 .dockerignore
