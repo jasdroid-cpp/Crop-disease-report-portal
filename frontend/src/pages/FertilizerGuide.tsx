@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { PageHeader, SectionHeading, SampleDataNote, EmptyState, Modal } from '@/components/ui';
 import { CROPS, SOILS, GROWTH_STAGES } from '@/data/knowledge';
+import { useLanguage } from '@/lib/i18n';
+import { cropLabel, CropName } from '@/lib/cropNames';
 
 const FERTILIZER_CATEGORIES = [
   {
@@ -546,6 +548,7 @@ const FERTILIZERS: FertilizerInfo[] = [
 ];
 
 export default function FertilizerGuide() {
+  const { lang } = useLanguage();
   const [crop, setCrop] = useState('');
   const [soil, setSoil] = useState('');
   const [stage, setStage] = useState('');
@@ -597,7 +600,7 @@ export default function FertilizerGuide() {
               <label htmlFor="fertCrop" className="input-label">Crop name</label>
               <select id="fertCrop" className="input-field" value={crop} onChange={(e) => setCrop(e.target.value)}>
                 <option value="">Select crop</option>
-                {CROPS.map((c) => <option key={c.id} value={c.name}>{c.name}</option>)}
+                {CROPS.map((c) => <option key={c.id} value={c.name} className="notranslate" translate="no">{cropLabel(c.name, lang)}</option>)}
               </select>
             </div>
             <div>
@@ -622,7 +625,7 @@ export default function FertilizerGuide() {
               <ul className="space-y-2 text-sm text-ink/80">
                 {cropObj && (
                   <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-primary-700 shrink-0 mt-0.5" />
-                    {cropObj.name}: {cropObj.fertilizer}
+                    <CropName name={cropObj.name} lang={lang} />: {cropObj.fertilizer}
                   </li>
                 )}
                 {soil && (
@@ -891,7 +894,7 @@ export default function FertilizerGuide() {
               <h4 className="font-semibold text-primary-900 text-sm mb-2">Best for these crops</h4>
               <div className="flex flex-wrap gap-2">
                 {selectedFert.crops.map((c) => (
-                  <span key={c} className="badge bg-white border border-primary-200 text-ink">{c}</span>
+                  <span key={c} className="badge bg-white border border-primary-200 text-ink"><CropName name={c} lang={lang} /></span>
                 ))}
               </div>
             </div>

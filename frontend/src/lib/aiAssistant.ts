@@ -681,7 +681,7 @@ const TOPICS: Array<{ keywords: string[]; answer: string }> = [
   {
     keywords: ['language', 'hindi', 'marathi', 'translate', 'bhasha'],
     answer:
-      'You can read the whole site in Hindi, Marathi and other Indian languages using the language selector in the top bar - it translates the pages instantly.\n\n' +
+      'You can read the whole site in English, Hindi or Marathi using the language selector in the top bar - it translates the pages instantly.\n\n' +
       'I can also answer in Hindi or Marathi. Just ask in your language, for example: "tamatar me patte pile kyu ho rahe hain?"',
   },
   {

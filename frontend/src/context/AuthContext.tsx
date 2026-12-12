@@ -296,7 +296,12 @@ function friendlyAuthError(err: unknown): string {
       : 'Something went wrong. Please try again.';
   }
 
-  if (err.status === 401) {
+  const lowerMessage = err.message.toLowerCase();
+
+  if (
+    err.status === 401 ||
+    lowerMessage.includes('invalid email or password')
+  ) {
     return 'Incorrect email or password. Please try again.';
   }
 

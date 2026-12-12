@@ -9,7 +9,8 @@ export default defineConfig({
     // Listen on the LAN so the site can be opened from a phone.
     host: true,
     // Send API calls through the dev server so they stay same-origin on any
-    // device. Without this, a phone would call its own localhost:8085.
+    // device. Without this, a phone would call its own localhost.
+    // Local Tomcat listens on 8085; Docker uses nginx to proxy to port 8080.
     proxy: {
       '/crop-disease-backend': {
         target: 'http://localhost:8085',

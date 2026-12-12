@@ -12,9 +12,6 @@ import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -677,25 +674,27 @@ public class ReportServlet extends HttpServlet {
                         }
                     }
                 }
+
+                // Record status change in history
+                try (PreparedStatement hist = connection.prepareStatement(
+                    "INSERT INTO report_status_history (report_id, changed_by, old_status, new_status, note, changed_at) " +
+                    "VALUES (?, ?, (SELECT status FROM crop_reports WHERE report_id = ? AND user_id = ?), ?, ?, ?)"
+                )) {
+                    hist.setLong(1, reportId);
+                    hist.setLong(2, userId);
+                    hist.setLong(3, reportId);
+                    hist.setLong(4, userId);
+                    hist.setString(5, "resolved");
+                    hist.setString(6, null);
+                    hist.setTimestamp(7, new java.sql.Timestamp(System.currentTimeMillis()));
+                    hist.executeUpdate();
+                }
             }
 
             sendJson(
                 response,
                 HttpServletResponse.SC_OK,
                 true,
-                    // Record status change in history
-                    try (PreparedStatement hist = connection.prepareStatement(
-                        "INSERT INTO report_status_history (report_id, changed_by, old_status, new_status, note, changed_at) " +
-                        "VALUES (?, ?, (SELECT status FROM crop_reports WHERE report_id = ? AND user_id = ?), ?, ?, ?)"
-                    )) {
-                        hist.setLong(1, reportId);
-                        hist.setLong(2, userId);
-                        hist.setLong(3, reportId);
-                        hist.setLong(4, userId);
-                        hist.setString(5, "resolved");
-                        hist.setTimestamp(6, new java.sql.Timestamp(System.currentTimeMillis()));
-                        hist.executeUpdate();
-                    }
                 "Report marked as resolved."
             );
 
@@ -1148,14 +1147,8 @@ public class ReportServlet extends HttpServlet {
             throw new IllegalArgumentException("The uploaded file is empty.");
         }
 
-        // The file's own bytes decide the real type. Browsers and phone
-        // cameras often report a generic MIME type (application/octet-stream)
-        // or an extension that does not match the data, and rejecting those
-        // cases silently lost perfectly good photos.
         String detectedType = detectMediaType(mediaData);
 
-        // Diagnostic output: logs only filename, MIME type, size and a short
-        // hexadecimal signature. It does not print or expose the image itself.
         logUploadDebug(filename, contentType, mediaData);
 
         if (detectedType == null) {
@@ -1267,8 +1260,6 @@ public class ReportServlet extends HttpServlet {
 
     // ============================================================
     // FILE SIGNATURE DETECTION
-    // The file contents decide the stored media type. The extension and the
-    // multipart MIME type are only hints and may disagree with the bytes.
     // ============================================================
 
     private String detectMediaType(byte[] data) {
@@ -1301,7 +1292,7 @@ public class ReportServlet extends HttpServlet {
             return isQuickTime(data) ? "video/quicktime" : "video/mp4";
         }
 
-        if (startsWith(data, 0x21, 0xFF, 0x00)) {
+        if (startsWith(data, 0x47, 0x49, 0x46)) {
             return "image/gif";
         }
 
@@ -1350,9 +1341,6 @@ public class ReportServlet extends HttpServlet {
             return false;
         }
 
-        // Most MP4/MOV files place the ftyp box at byte offset 4.
-        // A few valid files have a small leading box, so inspect a short
-        // initial region rather than assuming one exact offset.
         int lastStart = Math.min(data.length - 4, 64);
 
         for (int i = 4; i <= lastStart; i++) {
@@ -1379,9 +1367,6 @@ public class ReportServlet extends HttpServlet {
         HttpServletResponse response
     ) throws SQLException, IOException {
 
-        // Browsers load photos and videos with a cross-origin request when the
-        // frontend runs on a different port, so the media response needs the
-        // same CORS headers as the JSON responses.
         setCorsHeaders(request, response);
 
         String sql =
@@ -1445,54 +1430,66 @@ public class ReportServlet extends HttpServlet {
                 }
 
                 response.setContentType(contentType);
-                response.setContentLengthLong(media.length);
                 response.setHeader(
                     "Content-Disposition",
                     "inline; filename=\"" + safeFilename + "\""
                 );
                 response.setHeader("X-Content-Type-Options", "nosniff");
                 response.setHeader("Cache-Control", "private, no-store");
+                
+                // --- Range Request Handling (for Video/Audio streaming) ---
                 long rangeStart = 0;
-        long rangeEnd = media.length - 1;
-        String rangeHeader = request.getHeader("Range");
+                long rangeEnd = media.length - 1;
+                boolean isPartial = false;
+                String rangeHeader = request.getHeader("Range");
 
-        if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
-            try {
-                String rangeSpec = rangeHeader.substring("bytes=".length());
-                int dash = rangeSpec.indexOf('\\n');
-                if (dash > 0) rangeSpec = rangeSpec.substring(0, dash);
-                long dashPos = rangeSpec.indexOf('-');
-                if (dashPos > 0) {
-                    rangeStart = Long.parseLong(rangeSpec.substring(0, dashPos));
-                    if (rangeSpec.length() > dashPos + 1) {
-                        rangeEnd = Long.parseLong(rangeSpec.substring(dashPos + 1));
+                if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
+                    String rangeSpec = rangeHeader.substring("bytes=".length()).trim();
+                    int dashPos = rangeSpec.indexOf('-');
+                    
+                    if (dashPos != -1) {
+                        try {
+                            String startStr = rangeSpec.substring(0, dashPos).trim();
+                            String endStr = rangeSpec.substring(dashPos + 1).trim();
+
+                            if (!startStr.isEmpty()) {
+                                rangeStart = Long.parseLong(startStr);
+                            }
+                            if (!endStr.isEmpty()) {
+                                rangeEnd = Long.parseLong(endStr);
+                            }
+
+                            if (rangeStart < 0) rangeStart = 0;
+                            if (rangeEnd >= media.length) rangeEnd = media.length - 1;
+
+                            if (rangeStart > rangeEnd) {
+                                response.setStatus(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE);
+                                response.setHeader("Content-Range", "bytes */" + media.length);
+                                return;
+                            }
+                            isPartial = true;
+                        } catch (NumberFormatException e) {
+                            // Ignore malformed ranges, serve full content
+                            rangeStart = 0;
+                            rangeEnd = media.length - 1;
+                            isPartial = false;
+                        }
                     }
                 }
-                if (rangeStart < 0) rangeStart = 0;
-                if (rangeEnd >= media.length) rangeEnd = media.length - 1;
-                if (rangeStart > rangeEnd) {
-                    response.setStatus(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE);
-                    response.setHeader("Content-Range", "*/" + media.length);
+
+                long contentLength = rangeEnd - rangeStart + 1;
+
+                if (isPartial) {
                     response.setStatus(HttpServletResponse.SC_PARTIAL_CONTENT);
-                    response.getOutputStream().write(media, 0, 0);
-                    return;
+                    response.setHeader("Content-Range", "bytes " + rangeStart + "-" + rangeEnd + "/" + media.length);
+                } else {
+                    response.setStatus(HttpServletResponse.SC_OK);
                 }
-            } catch (NumberFormatException e) {
-                // fall through to full response
-            }
-        }
 
-        long contentLength = rangeEnd - rangeStart + 1;
-        response.setStatus(HttpServletResponse.SC_OK);
-        response.setHeader("Content-Length", String.valueOf(contentLength));
-        response.setHeader("Content-Range", "" + rangeStart + "-" + rangeEnd + "/" + media.length);
-        response.setHeader("Accept-Ranges", "bytes");
+                response.setHeader("Content-Length", String.valueOf(contentLength));
+                response.setHeader("Accept-Ranges", "bytes");
 
-        if (rangeStart > 0 || rangeEnd < media.length - 1) {
-            response.setHeader("Content-Length", String.valueOf(contentLength));
-        }
-
-        response.getOutputStream().write(media, (int) rangeStart, (int) contentLength);
+                response.getOutputStream().write(media, (int) rangeStart, (int) contentLength);
             }
         }
     }

@@ -5,28 +5,7 @@ import { useLanguage, type LanguageCode } from '@/lib/i18n';
 const GOOGLE_CODES: Record<LanguageCode, string> = {
   en: 'en',
   hi: 'hi',
-  bn: 'bn',
   mr: 'mr',
-  te: 'te',
-  ta: 'ta',
-  gu: 'gu',
-  kn: 'kn',
-  ml: 'ml',
-  pa: 'pa',
-  or: 'or',
-  ur: 'ur',
-  as: 'as',
-  ne: 'ne',
-  mai: 'mai',
-  kok: 'gom',
-  mni: 'mni-Mtei',
-  sat: 'sat',
-  ks: 'ks',
-  doi: 'doi',
-  brx: 'brx',
-  sa: 'sa',
-  sd: 'sd',
-  lus: 'lus',
 };
 
 const INCLUDED_LANGUAGES = Object.values(GOOGLE_CODES).join(',');
@@ -134,7 +113,8 @@ export default function GoogleTranslate() {
 
   // Load the Google Translate widget so it is visible, but wipe the stored
   // language first: the widget re-applies any saved translation as soon as it
-  // starts, which is exactly what made the portal open in Assamese.
+  // starts, which is exactly what made the portal open in a previously
+  // selected language.
   useEffect(() => {
     clearGoogleTranslateCookie();
 

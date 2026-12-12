@@ -31,6 +31,7 @@ import {
 import DiagnosisPanel from '@/components/DiagnosisPanel';
 
 import { useLanguage } from '@/lib/i18n';
+import { cropLabel } from '@/lib/cropNames';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest, ApiError } from '@/lib/api';
 
@@ -138,7 +139,7 @@ const isVideoFile = (file: File | null) =>
 export default function ReportProblem() {
 
   const { profile, loading: authLoading, refreshProfile } = useAuth();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const [step, setStep] = useState(0);
 
@@ -977,8 +978,8 @@ export default function ReportProblem() {
                         {CROPS.filter(
                           (crop) => crop.category === category
                         ).map((crop) => (
-                          <option key={crop.id} value={crop.name}>
-                            {crop.name}
+                          <option key={crop.id} value={crop.name} className="notranslate" translate="no">
+                            {cropLabel(crop.name, lang)}
                           </option>
                         ))}
                       </optgroup>

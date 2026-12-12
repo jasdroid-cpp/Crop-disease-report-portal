@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { PageHeader, SectionHeading, SampleDataNote, Spinner, Modal } from '@/components/ui';
 import { SOILS, CLIMATES, type SoilInfo, type ClimateZone } from '@/data/knowledge';
+import { useLanguage } from '@/lib/i18n';
+import { CropName } from '@/lib/cropNames';
 
 interface CurrentWeather {
   temp: number;
@@ -116,6 +118,7 @@ function WeatherCard({ icon: Icon, label, value, unit }: { icon: typeof Sun; lab
 }
 
 export default function Weather() {
+  const { lang } = useLanguage();
   const [query, setQuery] = useState('');
   const [current, setCurrent] = useState<CurrentWeather | null>(null);
   const [forecast, setForecast] = useState<ForecastDay[]>(SAMPLE_FORECAST);
@@ -339,7 +342,7 @@ export default function Weather() {
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {zone.crops.slice(0, 3).map((c) => (
-                    <span key={c} className="badge bg-primary-50 text-primary-900">{c}</span>
+                    <span key={c} className="badge bg-primary-50 text-primary-900"><CropName name={c} lang={lang} /></span>
                   ))}
                 </div>
                 <span className="mt-3 inline-block text-sm font-semibold text-primary-700">View details →</span>
@@ -379,7 +382,7 @@ export default function Weather() {
                   <h4 className="font-semibold text-primary-900 text-sm mb-1.5">Suitable crops</h4>
                   <div className="flex flex-wrap gap-2 mt-2">
                     {selectedSoil.suitableCrops.map((c) => (
-                      <span key={c} className="badge bg-primary-50 text-primary-900">{c}</span>
+                      <span key={c} className="badge bg-primary-50 text-primary-900"><CropName name={c} lang={lang} /></span>
                     ))}
                   </div>
                 </div>
@@ -430,7 +433,7 @@ export default function Weather() {
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {selectedClimate.crops.map((c) => (
-                    <span key={c} className="badge bg-primary-50 text-primary-900">{c}</span>
+                    <span key={c} className="badge bg-primary-50 text-primary-900"><CropName name={c} lang={lang} /></span>
                   ))}
                 </div>
               </div>

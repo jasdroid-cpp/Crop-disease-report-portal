@@ -4,14 +4,10 @@ import { motion } from 'framer-motion';
 import { Search, Bug, FileUp, AlertTriangle, Droplets, ShieldCheck, ArrowRight, Info, ChevronDown, Sprout, X, ThermometerSun, Wind, Leaf, FlaskConical, TrendingDown } from 'lucide-react';
 import { PageHeader, SectionHeading, Modal, EmptyState, SampleDataNote } from '@/components/ui';
 import { DISEASES, CROPS, type Disease, type CropCategory } from '@/data/knowledge';
+import { useLanguage } from '@/lib/i18n';
+import { cropLabel, CropName } from '@/lib/cropNames';
 
-const CATEGORIES: CropCategory[] = [
-  'Field Crops',
-  'Vegetables',
-  'Fruits',
-  'Flowers',
-  'Herbal & Organic',
-];
+const CATEGORIES: CropCategory[] = ['Field Crops', 'Vegetables', 'Fruits'];
 const TYPES = [
   'Fungal',
   'Bacterial',
@@ -43,6 +39,7 @@ function CropPicker({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const wrapRef = useRef<HTMLDivElement>(null);
+  const { lang } = useLanguage();
 
   useEffect(() => {
     if (!open) return;
@@ -93,7 +90,7 @@ function CropPicker({
           ) : (
             <Sprout className="h-4 w-4 shrink-0 text-primary-700" />
           )}
-          <span className="truncate">{selected ? selected.name : `All ${CROPS.length} crops and plants`}</span>
+          <span className="truncate">{selected ? <CropName name={selected.name} lang={lang} /> : `All ${CROPS.length} crops and plants`}</span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -134,7 +131,7 @@ function CropPicker({
               >
                 <img src={c.image} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium text-ink">{c.name}</span>
+                  <span className="block truncate text-sm font-medium text-ink"><CropName name={c.name} lang={lang} /></span>
                   <span className="block text-[11px] text-muted">{c.category}</span>
                 </span>
                 <span className="shrink-0 text-[11px] text-muted">{diseaseCounts[c.name] ?? 0}</span>
@@ -153,6 +150,7 @@ function CropPicker({
 }
 
 export default function CropDisease() {
+  const { lang } = useLanguage();
   const [search, setSearch] = useState('');
   const [crop, setCrop] = useState('');
   const [category, setCategory] = useState('');
@@ -287,7 +285,7 @@ export default function CropDisease() {
           <SectionHeading
             title={
               results.length > 0
-                ? `${results.length} disease${results.length !== 1 ? 's' : ''}${crop ? ` for ${crop}` : ''}`
+                ? `${results.length} disease${results.length !== 1 ? 's' : ''}${crop ? ` for ${cropLabel(crop, lang)}` : ''}`
                 : 'Search the library'
             }
           />
@@ -318,7 +316,7 @@ export default function CropDisease() {
                     <span className="badge bg-primary-50 text-primary-900">{d.category}</span>
                   </div>
                   <h3 className="mt-2.5 font-semibold text-ink">{d.name}</h3>
-                  <p className="text-xs text-muted mt-0.5">Affects: {d.crop}</p>
+                  <p className="text-xs text-muted mt-0.5">Affects: <CropName name={d.crop} lang={lang} /></p>
                   <p className="mt-2 text-sm text-muted line-clamp-2 leading-relaxed">{d.symptoms}</p>
                   <span className="mt-3 inline-block text-sm font-semibold text-primary-700">View details →</span>
                 </div>
@@ -350,7 +348,7 @@ export default function CropDisease() {
                 <span className="badge bg-primary-50 text-primary-900">{selected.category}</span>
               </div>
               <h3 className="text-2xl font-bold text-ink">{selected.name}</h3>
-              <p className="text-sm text-muted mt-1">Affected crop: <strong className="text-ink">{selected.crop}</strong></p>
+              <p className="text-sm text-muted mt-1">Affected crop: <strong className="text-ink"><CropName name={selected.crop} lang={lang} /></strong></p>
 
               <div className="mt-6 space-y-4">
                 {[
@@ -410,7 +408,7 @@ export default function CropDisease() {
                   <div className="flex flex-wrap gap-2">
                     {relatedCrops.slice(0, 6).map((c) => (
                       <Link key={c.id} to="/season-crop" className="badge bg-white border border-gray-200 text-ink hover:border-primary-600">
-                        {c.name}
+                        <CropName name={c.name} lang={lang} />
                       </Link>
                     ))}
                   </div>

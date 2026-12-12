@@ -59,6 +59,38 @@
   }
 }
 
+/*
+ * Google Translate injects its own fixed banner (the "Translated to ..."
+ * toolbar) and offsets <body> by 40px. The site already has a sticky header,
+ * so that banner overlapped the header and could not be dismissed. Keep all
+ * of Google's chrome out of the layout; translation is driven by the
+ * site's own language selector instead.
+ */
+.goog-te-banner-frame,
+.goog-te-banner-frame.skiptranslate,
+iframe.skiptranslate,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+.goog-tooltip,
+.goog-tooltip:hover {
+  display: none !important;
+  visibility: hidden !important;
+}
+
+body {
+  top: 0 !important;
+}
+
+html {
+  margin-top: 0 !important;
+}
+
+/* Google's hover highlight boxes on translated words look like glitches. */
+.goog-text-highlight {
+  background: none !important;
+  box-shadow: none !important;
+}
+
 @layer utilities {
   .animation-delay-150 {
     animation-delay: 150ms;

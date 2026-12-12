@@ -1,4 +1,4 @@
-# 🧪 Manual  Setup 
+# 🧪 Manual  Setup
 
 > **Simple, step-by-step guide for the KrishiMitra app manually**
 ---

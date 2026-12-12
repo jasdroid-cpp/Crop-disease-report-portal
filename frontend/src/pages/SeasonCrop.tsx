@@ -4,19 +4,17 @@ import { motion } from 'framer-motion';
 import { MapPin, Droplets, FlaskConical, Bug, Sprout, Wheat, CalendarClock, Info } from 'lucide-react';
 import { PageHeader, SectionHeading, Modal, EmptyState, SampleDataNote } from '@/components/ui';
 import { CROPS, MONTHS, STATES, DISTRICTS, type Crop, type Season, type CropCategory } from '@/data/knowledge';
+import { useLanguage } from '@/lib/i18n';
+import { cropLabel, CropName } from '@/lib/cropNames';
+import { monthName, shortMonthName } from '@/lib/monthNames';
 
 const SEASONS: Season[] = ['Kharif', 'Rabi', 'Summer/Zaid'];
-const CATEGORIES: CropCategory[] = [
-  'Field Crops',
-  'Vegetables',
-  'Fruits',
-  'Flowers',
-  'Herbal & Organic',
-];
+const CATEGORIES: CropCategory[] = ['Field Crops', 'Vegetables', 'Fruits'];
 
 const currentMonth = new Date().getMonth() + 1;
 
 export default function SeasonCrop() {
+  const { lang } = useLanguage();
   const [month, setMonth] = useState<number>(currentMonth);
   const [state, setState] = useState<string>('');
   const [district, setDistrict] = useState<string>('');
@@ -51,12 +49,12 @@ export default function SeasonCrop() {
         {/* Month selector */}
         <SectionHeading title="Pick a month" subtitle="Crop suggestions update for the selected month, season and region." />
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 mb-10">
-          {MONTHS.map((m, i) => {
+          {MONTHS.map((_, i) => {
             const mn = i + 1;
             const active = mn === month;
             return (
               <button
-                key={m}
+                key={mn}
                 onClick={() => setMonth(mn)}
                 aria-pressed={active}
                 className={`rounded-xl px-3 py-3 text-sm font-semibold transition-all border-2 ${
@@ -65,7 +63,7 @@ export default function SeasonCrop() {
                     : 'bg-white text-ink border-transparent hover:border-primary-200 shadow-card'
                 }`}
               >
-                {m.slice(0, 3)}
+                <span className="notranslate" translate="no">{shortMonthName(i, lang)}</span>
                 {mn === currentMonth && !active && (
                   <span className="block text-[10px] font-medium text-primary-600">This month</span>
                 )}
@@ -124,7 +122,7 @@ export default function SeasonCrop() {
         {/* Results */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="section-title">
-            Crops for {MONTHS[month - 1]}
+            Crops for <span className="notranslate" translate="no">{monthName(month - 1, lang)}</span>
             {state && <span className="text-muted text-lg font-medium"> in {state}</span>}
           </h2>
           <span className="text-sm text-muted">{results.length} result{results.length !== 1 ? 's' : ''}</span>
@@ -147,11 +145,11 @@ export default function SeasonCrop() {
                 className="card-hoverable overflow-hidden text-left group"
               >
                 <div className="h-44 overflow-hidden">
-                  <img src={crop.image} alt={crop.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={crop.image} alt={cropLabel(crop.name, lang)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 </div>
                 <div className="p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="font-semibold text-ink">{crop.name}</h3>
+                    <h3 className="font-semibold text-ink"><CropName name={crop.name} lang={lang} /></h3>
                     <span className="badge bg-primary-50 text-primary-900 shrink-0">{crop.category}</span>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -175,13 +173,13 @@ export default function SeasonCrop() {
       <Modal open={!!selected} onClose={() => setSelected(null)} wide>
         {selected && (
           <div>
-            <img src={selected.image} alt={selected.name} className="w-full h-56 object-cover rounded-t-2xl sm:rounded-t-3xl" />
+            <img src={selected.image} alt={cropLabel(selected.name, lang)} className="w-full h-56 object-cover rounded-t-2xl sm:rounded-t-3xl" />
             <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 {selected.seasons.map((s) => <span key={s} className="badge bg-accent-100 text-accent-700">{s}</span>)}
                 <span className="badge bg-primary-50 text-primary-900">{selected.category}</span>
               </div>
-              <h3 className="text-2xl font-bold text-ink">{selected.name}</h3>
+              <h3 className="text-2xl font-bold text-ink"><CropName name={selected.name} lang={lang} /></h3>
               <p className="mt-3 text-sm text-muted leading-relaxed">{selected.description}</p>
 
               <div className="mt-6 grid sm:grid-cols-2 gap-4">

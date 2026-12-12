@@ -1,0 +1,168 @@
+KRISHIMITRA PROJECT — SETUP GUIDE FOR A FRIEND
+================================================
+
+Your friend needs the whole repository, not just selected source files. For
+collaboration, they can clone it, edit their local copy, and push changes to
+GitHub for you to review or merge. Each person has their own local database;
+database contents are not shared automatically.
+
+Repository:
+https://github.com/jasdroid-cpp/Crop-disease-report-portal
+
+Keep local passwords and API keys private. Do not commit or share .env,
+db.properties, or API keys.
+
+
+OPTION 1 — MANUAL SETUP
+=======================
+
+This option is useful if the frontend should refresh while your friend codes.
+
+Required software:
+- Git
+- JDK 25
+- Maven 3.9+
+- Node.js 20+ (Node.js 22 recommended)
+- MySQL 8+
+- Apache Tomcat 11
+- A code editor such as Visual Studio Code (recommended)
+
+1. Clone the repository
+
+Open PowerShell:
+
+    git clone https://github.com/jasdroid-cpp/Crop-disease-report-portal.git
+    cd Crop-disease-report-portal
+
+2. Create the local database
+
+Make sure MySQL is running. From the repository root, run:
+
+    cmd.exe /c "mysql -u root -p < backend\schema.sql"
+
+Enter the local MySQL root password when prompted. This creates the
+krishimitra database and its tables.
+
+3. Configure the backend database password
+
+Copy:
+
+    backend\src\main\resources\db.properties.example
+
+to:
+
+    backend\src\main\resources\db.properties
+
+Edit db.properties and set db.password to the local MySQL password. Keep this
+local configuration file private; do not commit it.
+
+4. Build and deploy the backend
+
+In PowerShell:
+
+    cd backend
+    mvn package
+
+Copy the generated file:
+
+    backend\target\crop-disease-backend.war
+
+into the Tomcat 11 webapps folder. In Tomcat's conf\server.xml, set the HTTP
+Connector port to 8085. The local frontend configuration expects Tomcat on
+port 8085. Start Tomcat using:
+
+    bin\startup.bat
+
+5. Install and start the frontend
+
+Open a second PowerShell window and run this from the repository's frontend
+folder:
+
+    cd Crop-disease-report-portal\frontend
+    npm ci
+    npm run dev
+
+Open this address in a browser:
+
+    http://localhost:5173
+
+The local frontend API configuration expects Tomcat on port 8085. AI API
+configuration is optional; without an AI key, the app uses its offline
+knowledge base.
+
+
+OPTION 2 — DOCKER DESKTOP
+=========================
+
+This is the simpler option: Docker runs the frontend, backend, and MySQL
+together. Your friend needs Git and Docker Desktop. They do not need to
+separately install Java, Maven, Node.js, MySQL, or Tomcat.
+
+1. Install Docker Desktop and start it.
+
+2. Clone the repository and enter the backend folder:
+
+    git clone https://github.com/jasdroid-cpp/Crop-disease-report-portal.git
+    cd Crop-disease-report-portal\backend
+
+3. Create a local Docker environment file:
+
+    notepad .env
+
+Add a unique local database password. An AI API key is optional:
+
+    DB_PASSWORD=ChooseAUniqueLocalPassword
+    AI_API_KEY=
+
+Save and close Notepad. Do not share or commit this .env file.
+
+4. Build and start the services:
+
+    docker compose up --build -d
+    docker compose ps
+
+Open the application:
+
+    http://localhost:5174
+
+In Docker mode, port 5174 serves the frontend. Port 8080 is the backend API
+port. The frontend forwards API requests to the backend automatically.
+
+After making code changes, rebuild and restart the containers:
+
+    docker compose up --build -d
+
+Stop the app without removing its saved database volume:
+
+    docker compose down
+
+
+SHARING CODE CHANGES
+====================
+
+The friend needs permission to push changes to the GitHub repository. If the
+repository is private, grant them access first.
+
+From the repository folder, they can create a branch before editing:
+
+    git switch -c friend/my-changes
+
+After editing, they can commit and push their branch:
+
+    git add .
+    git commit -m "Describe the changes"
+    git push -u origin friend/my-changes
+
+You can then review or merge the changes on GitHub.
+
+
+REFERENCE FILES IN THIS PROJECT
+===============================
+
+- README.md: project requirements and additional configuration details
+- backend\schema.sql: database schema
+- backend\src\main\resources\db.properties.example: manual database
+  configuration template
+- backend\docker-compose.yml: Docker services, ports, and environment settings
+- frontend\vite.config.ts: local frontend development proxy
+- frontend\src\lib\api.ts: frontend API URL configuration

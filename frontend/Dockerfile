@@ -24,7 +24,11 @@ RUN npm ci
 COPY . .
 
 # Build the application
-# VITE_API_BASE_URL is set at build time
+# Vite inlines VITE_API_BASE_URL, so it must be set at build time. The default
+# "/api" goes through the same-origin nginx proxy, which keeps calls free of
+# CORS and works from any host/port the app is opened on.
+ARG VITE_API_BASE_URL=/api
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN npm run build
 
 # ---------- Stage 2: runtime ----------
