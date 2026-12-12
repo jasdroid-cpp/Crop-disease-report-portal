@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { IMG } from '@/data/knowledge';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/lib/i18n';
 
 const SERVICES = [
   {
@@ -40,6 +41,7 @@ const WHY = [
 
 export default function Home() {
   const { profile } = useAuth();
+  const { t } = useLanguage();
 
   return (
     <div>
@@ -57,7 +59,7 @@ export default function Home() {
               Trusted farming support for every season
             </span>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight">
-              Welcome to KrishiMitra
+              Welcome to {t('brandName')}
             </h1>
             <p className="mt-4 text-xl sm:text-2xl font-semibold text-accent-400">Your Farming Support Partner</p>
             <p className="mt-4 text-base sm:text-lg text-primary-50/95 leading-relaxed">
@@ -78,15 +80,15 @@ export default function Home() {
       <section className="container-page py-16 sm:py-20">
         <div className="grid lg:grid-cols-2 gap-10 items-center">
           <motion.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
-            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">About KrishiMitra</span>
+            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">About {t('brandName')}</span>
             <h2 className="section-title mt-3">Empowering Farmers with Smart Farming Solutions</h2>
             <p className="mt-4 text-muted leading-relaxed">
-              KrishiMitra brings essential farming knowledge to your fingertips. Farmers often struggle to find
+              {t('brandName')} brings essential farming knowledge to your fingertips. Farmers often struggle to find
               reliable information about weather, soil, crop selection, fertilizers and plant diseases - and
               expert help can be far away and slow to reach.
             </p>
             <p className="mt-3 text-muted leading-relaxed">
-              KrishiMitra solves this by combining live weather, a seasonal crop calendar, fertilizer and soil
+              {t('brandName')} solves this by combining live weather, a seasonal crop calendar, fertilizer and soil
               guides, a searchable disease library, and a direct reporting channel to agricultural experts.
               This helps you make better farming decisions - what to sow, when to sow, how to protect your crop,
               and where to turn when something goes wrong.
@@ -161,7 +163,7 @@ export default function Home() {
             src={IMG.riceField} alt="Farmer in a paddy field" className="rounded-3xl shadow-card w-full object-cover aspect-[4/3]"
           />
           <div>
-            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">Why Choose KrishiMitra?</span>
+            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">Why Choose {t('brandName')}?</span>
             <h2 className="section-title mt-3">Built with farmers, for farmers</h2>
             <ul className="mt-6 space-y-5">
               {WHY.map((w) => (

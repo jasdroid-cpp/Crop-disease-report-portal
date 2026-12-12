@@ -5,9 +5,11 @@ import { Eye, EyeOff, LogIn, Leaf, Sprout, UserRound } from 'lucide-react';
 
 import { PageHeader, ErrorNote } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/lib/i18n';
 
 export default function Login() {
   const { signIn, signInAsGuest } = useAuth();
+  const { t } = useLanguage();
 
   const nav = useNavigate();
   const location = useLocation();
@@ -104,7 +106,7 @@ export default function Login() {
           </div>
 
           <h2 className="text-xl font-semibold text-ink">
-            Log in to KrishiMitra
+Log in to {t('brandName')}
           </h2>
 
           <p className="text-sm text-muted mt-1">

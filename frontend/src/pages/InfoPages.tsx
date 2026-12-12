@@ -2,22 +2,25 @@ import { PageHeader, SectionHeading } from '@/components/ui';
 import { Sprout, Target, HeartHandshake, Mail, Phone, MapPin, Send } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { SuccessNote } from '@/components/ui';
+import { useLanguage } from '@/lib/i18n';
 
 export function About() {
+  const { t } = useLanguage();
+
   return (
     <div>
-      <PageHeader title="About KrishiMitra" subtitle="Your Farming Support Partner - bringing farming knowledge and expert help to every farmer." />
+      <PageHeader title="About {t('brandName')}" subtitle={t('brandTaglineLong')} />
       <div className="container-page py-12 max-w-4xl">
         <SectionHeading title="Our Purpose" />
         <div className="space-y-4 text-muted leading-relaxed">
           <p>
-            KrishiMitra is a crop disease and problem reporting portal built for Indian farmers. It brings
+            {t('brandName')} is a crop disease and problem reporting portal built for Indian farmers. It brings
             weather information, soil knowledge, seasonal crop guidance, fertilizer know-how, a disease
             library and expert consultation together in one simple, mobile-friendly place.
           </p>
           <p>
             Farmers often make costly decisions with incomplete information - what to sow, when to spray,
-            which fertilizer to use. KrishiMitra closes that gap with clear, region-aware guidance and a
+            which fertilizer to use. {t('brandName')} closes that gap with clear, region-aware guidance and a
             direct channel to agricultural experts when a problem strikes the field.
           </p>
         </div>

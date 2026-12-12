@@ -20,6 +20,9 @@ export const LANGUAGES: LanguageOption[] = [
 ];
 
 export const en = {
+  brandName: 'KrishiMitra',
+  brandTagline: 'Your Farming Support Partner',
+  brandTaglineLong: 'Farming Support Partner - accessible farming information, weather, seasonal crops, disease guidance and expert support for every farmer.',
   navHome: 'Home',
   navWeather: 'Weather, Soil & Climate',
   navSeason: 'Season Crop',
@@ -62,6 +65,9 @@ export type Translation = Record<TranslationKey, string>;
 const translations: Record<LanguageCode, Translation> = {
   en,
   hi: {
+    brandName: 'कृषिमित्रा',
+    brandTagline: 'कृषि सहायता साथी',
+    brandTaglineLong: 'कृषि सहायता साथी - हर किसान के लिए सुलभ कृषि जानकारी, मौसम, मौसमी फसल, रोग मार्गदर्शन और विशेषज्ञ सहायता।',
     navHome: 'होम', navWeather: 'मौसम, मिट्टी और जलवायु', navSeason: 'मौसमी फसल',
     navFertilizer: 'उर्वरक मार्गदर्शिका', navDisease: 'फसल रोग', navReport: 'समस्या दर्ज करें',
     login: 'लॉग इन', register: 'पंजीकरण', logout: 'लॉग आउट', dashboard: 'डैशबोर्ड', language: 'भाषा',
@@ -79,6 +85,9 @@ const translations: Record<LanguageCode, Translation> = {
     expertDisclaimer: 'यह प्रारंभिक मार्गदर्शन है, पक्का निदान नहीं। छिड़काव से पहले अपने स्थानीय कृषि अधिकारी से पुष्टि करें।',
   },
   mr: {
+    brandName: 'कृषीमित्र',
+    brandTagline: 'शेती सहाय्य स 동반자',
+    brandTaglineLong: 'शेती सहाय्य साथी - सर्व शेतकरीासाठी सुलभ शेती माहिती, हवामान, हंगामी पीक, रोग मार्गदर्शन आणि तज्ञ सहाय्य।',
     navHome: 'मुख्यपृष्ठ', navWeather: 'हवामान, माती आणि वातावरण', navSeason: 'हंगामी पीक',
     navFertilizer: 'खते मार्गदर्शक', navDisease: 'पिकांचे रोग', navReport: 'समस्या नोंदवा',
     login: 'लॉग इन', register: 'नोंदणी', logout: 'लॉग आउट', dashboard: 'डॅशबोर्ड', language: 'भाषा',

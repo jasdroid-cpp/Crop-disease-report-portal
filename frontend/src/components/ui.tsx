@@ -2,8 +2,11 @@ import { useEffect, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Sprout, ChevronRight, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useLanguage } from '@/lib/i18n';
 
 export function Logo({ light = false }: { light?: boolean }) {
+  const { t } = useLanguage();
+
   return (
     <Link to="/" className="flex items-center gap-2.5 group">
       <span className={`flex items-center justify-center w-10 h-10 rounded-xl ${light ? 'bg-white/15' : 'bg-primary-900'} transition-transform group-hover:scale-105`}>
@@ -11,10 +14,10 @@ export function Logo({ light = false }: { light?: boolean }) {
       </span>
       <span className="flex flex-col leading-none">
         <span className={`text-lg font-bold tracking-tight ${light ? 'text-white' : 'text-primary-900'}`}>
-          KrishiMitra
+          {t('brandName')}
         </span>
         <span className={`text-[11px] font-medium ${light ? 'text-primary-100' : 'text-muted'}`}>
-          Farming Support Partner
+          {t('brandTagline')}
         </span>
       </span>
     </Link>

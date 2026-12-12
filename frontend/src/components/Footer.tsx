@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { Sprout, Mail, Phone, MapPin } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
+import { useLanguage as useLang } from '@/lib/i18n';
 
 const QUICK_LINKS = [
   { to: '/', key: 'navHome' },
@@ -19,7 +20,7 @@ const INFO_LINKS = [
 ];
 
 export default function Footer() {
-  const { t } = useLanguage();
+  const { t } = useLang();
   return (
     <footer className="bg-primary-900 text-primary-100 mt-auto">
       <div className="container-page py-12 grid gap-10 md:grid-cols-2 lg:grid-cols-4">
@@ -28,11 +29,10 @@ export default function Footer() {
             <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-white/10">
               <Sprout className="w-6 h-6 text-accent-400" />
             </span>
-            <span className="text-lg font-bold text-white">KrishiMitra</span>
+            <span className="text-lg font-bold text-white">{t('brandName')}</span>
           </div>
           <p className="text-sm leading-relaxed text-primary-100/90">
-            Your Farming Support Partner - accessible farming information, weather, seasonal crops, disease
-            guidance and expert support for every farmer.
+            {t('brandTaglineLong')}
           </p>
         </div>
 
