@@ -54,6 +54,18 @@ export function apiUrl(path: string): string {
   return `${API_BASE_URL}${normalizedPath}`;
 }
 
+function friendlyHttpError(status: number): string {
+  if (status === 401) return "Please log in to continue.";
+  if (status === 403) return "You are not allowed to do this.";
+  if (status === 404) return "The server does not have this endpoint. Check that the backend is up to date.";
+  if (status >= 500) return "The server had a problem. Please try again.";
+  return `Request failed: ${status}`;
+}
+
+function looksLikeHtml(text: string): boolean {
+  return /<\s*(!doctype|html|head|body|h1|p)\b/i.test(text.trim().slice(0, 200));
+}
+
 export class ApiError extends Error {
   status: number;
 
@@ -93,14 +105,14 @@ export async function apiRequest<T = unknown>(
     try {
       data = JSON.parse(responseText);
     } catch {
-      data = { message: responseText };
+      // Error pages from Tomcat are HTML. Do not show markup to the user.
+      data = { message: looksLikeHtml(responseText) ? "" : responseText };
     }
   }
 
   if (!response.ok) {
     throw new ApiError(
-      data?.message ||
-        `Request failed: ${response.status}`,
+      data?.message || friendlyHttpError(response.status),
       response.status
     );
   }

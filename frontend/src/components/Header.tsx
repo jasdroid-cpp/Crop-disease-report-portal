@@ -50,7 +50,9 @@ export default function Header() {
         <div className="flex items-center justify-between h-16 lg:h-[72px]">
           <Logo />
 
-          <nav className="hidden xl:flex items-center gap-1" aria-label="Main navigation">
+          {/* notranslate keeps the browser translator from rewriting these
+              labels: the words are already in the chosen language. */}
+          <nav className="hidden xl:flex items-center gap-1 notranslate" aria-label="Main navigation" translate="no">
             {LINKS.map((l) => (
               <NavLink key={l.to} to={l.to} className={navClass} end={l.to === '/'}>
                 {t(l.key)}
@@ -105,7 +107,7 @@ export default function Header() {
 
       {open && (
         <div className="md:hidden border-t border-gray-100 bg-white shadow-lg">
-          <nav className="container-page py-4 flex flex-col gap-1" aria-label="Mobile navigation">
+          <nav className="container-page py-4 flex flex-col gap-1 notranslate" aria-label="Mobile navigation" translate="no">
             {LINKS.map((l, i) => {
               const Icon = ICONS[i];
               return (

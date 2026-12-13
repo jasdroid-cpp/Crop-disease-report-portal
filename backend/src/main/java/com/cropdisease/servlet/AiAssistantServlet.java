@@ -188,6 +188,10 @@ public class AiAssistantServlet extends HttpServlet {
     // share of the paid provider credits.
     private static final int GUEST_REQUESTS_PER_MINUTE = 5;
 
+    // The log is held in memory, so entries are dropped when they fall out of
+    // the window. It cannot grow into a leak.
+    private static final int MAX_TRACKED_USERS = 10_000;
+
     private final Map<Long, ArrayDeque<Long>> requestLog =
         new ConcurrentHashMap<>();
 
@@ -195,7 +199,14 @@ public class AiAssistantServlet extends HttpServlet {
 
         long now = System.currentTimeMillis();
         long windowStart = now - 60_000L;
-        int MAX_LOG_ENTRIES = 1000;
+        int MAX_LOG_ENTRIES = Math.max(limit, 1);
+
+        pruneRequestLog(windowStart, userId);
+
+        if (!requestLog.containsKey(userId)
+                && requestLog.size() >= MAX_TRACKED_USERS) {
+            return false;
+        }
 
         ArrayDeque<Long> timestamps =
             requestLog.computeIfAbsent(userId, id -> new ArrayDeque<>());
@@ -217,6 +228,28 @@ public class AiAssistantServlet extends HttpServlet {
             timestamps.addLast(now);
             return true;
         }
+    }
+
+    private void pruneRequestLog(long windowStart, long activeUserId) {
+
+        if (requestLog.isEmpty()) {
+            return;
+        }
+
+        requestLog.entrySet().removeIf(entry -> {
+            if (entry.getKey() == activeUserId) {
+                return false;
+            }
+
+            ArrayDeque<Long> times = entry.getValue();
+
+            synchronized (times) {
+                while (!times.isEmpty() && times.peekFirst() < windowStart) {
+                    times.pollFirst();
+                }
+                return times.isEmpty();
+            }
+        });
     }
 
     private long parseUserId(Object value) {

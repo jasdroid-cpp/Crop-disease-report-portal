@@ -147,15 +147,49 @@ public class AuthService {
 
     // =====================================
     // 3. PERMANENT ACCOUNT DELETION
+    // The current password must be given, so a stolen session alone cannot
+    // erase the account.
     // =====================================
 
-    public boolean deleteAccount(long userId) throws SQLException {
+    public boolean deleteAccount(long userId, String currentPassword)
+            throws SQLException {
 
         if (userId <= 0) {
             throw new IllegalArgumentException("Invalid account.");
         }
 
+        requireCurrentPassword(userId, currentPassword);
+
         return userDAO.deleteUser(userId);
+    }
+
+    // =====================================
+    // 3b. CURRENT PASSWORD CHECK
+    // =====================================
+
+    public void requireCurrentPassword(long userId, String currentPassword)
+            throws SQLException {
+
+        if (currentPassword == null || currentPassword.isEmpty()) {
+            throw new IllegalArgumentException(
+                "Enter your current password to continue."
+            );
+        }
+
+        User user = userDAO.findById(userId);
+
+        if (user == null) {
+            throw new IllegalArgumentException("This account no longer exists.");
+        }
+
+        if (!PasswordUtil.verifyPassword(
+                currentPassword,
+                user.getPasswordHash())) {
+
+            throw new IllegalArgumentException(
+                "Your current password is incorrect."
+            );
+        }
     }
 
     // MySQL reports a duplicate unique key with SQLState 23000 and

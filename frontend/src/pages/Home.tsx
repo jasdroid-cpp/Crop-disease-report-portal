@@ -56,21 +56,22 @@ export default function Home() {
           >
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/25 px-4 py-1.5 text-xs font-medium text-primary-100 mb-6 backdrop-blur">
               <CheckCircle2 className="w-3.5 h-3.5 text-accent-400" />
-              Trusted farming support for every season
+              {t('homeBadge')}
             </span>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight">
-              Welcome to {t('brandName')}
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight notranslate" translate="no">
+              {t('homeWelcome').replace('{brand}', t('brandName'))}
             </h1>
-            <p className="mt-4 text-xl sm:text-2xl font-semibold text-accent-400">Your Farming Support Partner</p>
+            <p className="mt-4 text-xl sm:text-2xl font-semibold text-accent-400 notranslate" translate="no">
+              {t('homeTagline')}
+            </p>
             <p className="mt-4 text-base sm:text-lg text-primary-50/95 leading-relaxed">
-              Get weather updates, discover seasonal crops, learn about crop diseases, improve soil health,
-              and connect with agricultural experts - all in one place.
+              {t('homeDesc')}
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link to={profile ? '/dashboard' : '/register'} className="btn-accent !px-7 !py-3 text-base">
-                Get Started <ArrowRight className="w-5 h-5" />
+                {t('homeGetStarted')} <ArrowRight className="w-5 h-5" />
               </Link>
-              <a href="#services" className="btn-ghost !px-7 !py-3 text-base backdrop-blur">Explore Services</a>
+              <a href="#services" className="btn-ghost !px-7 !py-3 text-base backdrop-blur">{t('homeExplore')}</a>
             </div>
           </motion.div>
         </div>

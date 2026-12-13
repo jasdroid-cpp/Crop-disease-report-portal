@@ -21,10 +21,12 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.cropdisease.config.ApiResponseCodes;
 import com.cropdisease.config.CorsConfig;
 import com.cropdisease.config.CsrfGuard;
 import com.cropdisease.config.DatabaseConfig;
 import com.cropdisease.config.MediaStorage;
+import com.cropdisease.service.FileUploadService;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -51,13 +53,13 @@ public class ReportServlet extends HttpServlet {
 
     private final Gson gson = new Gson();
 
-    // Phone cameras commonly produce photos well above 5 MB, so photos and
-    // videos share the same request-level limit.
-    private static final long MAX_IMAGE_SIZE = 25L * 1024 * 1024;
-    private static final long MAX_VIDEO_SIZE = 25L * 1024 * 1024;
-
     private static final int DEFAULT_PAGE_SIZE = 50;
     private static final int MAX_PAGE_SIZE = 100;
+
+    private static final long MAX_IMAGE_SIZE = 25L * 1024 * 1024;
+    private static final long MAX_VIDEO_SIZE = 25L * 1024 * 1024;
+    private static final int CONNECTION_TIMEOUT_MS = 10_000;
+    private static final int IDLE_TIMEOUT_MS = 600_000;
 
     private static final Pattern MEDIA_PATH =
         Pattern.compile("^/([0-9]{1,18})/photo$");
@@ -67,6 +69,10 @@ public class ReportServlet extends HttpServlet {
 
     private static final Pattern REPORT_STATUS_PATH =
         Pattern.compile("^/([0-9]{1,18})/status$");
+
+    private static final Pattern SAFE_FILENAME = Pattern.compile(
+        "^[a-zA-Z0-9._-]+$"
+    );
 
     // ============================================================
     // DATABASE
@@ -101,7 +107,7 @@ public class ReportServlet extends HttpServlet {
             "PRIMARY KEY (report_id)," +
             "CONSTRAINT report_diagnoses_report_fk FOREIGN KEY (report_id) " +
             "REFERENCES crop_reports (report_id) ON DELETE CASCADE" +
-            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci";
 
         try (
             Connection connection = getConnection();
@@ -109,7 +115,9 @@ public class ReportServlet extends HttpServlet {
         ) {
             statement.executeUpdate(sql);
         } catch (SQLException e) {
-            log("Could not prepare the report diagnosis table.", e);
+            // If the table already exists or some other table issue occurred,
+            // log it but don't fail the app startup
+            log("Could not prepare the report diagnosis table. Continuing anyway.");
         }
     }
 
@@ -272,10 +280,9 @@ public class ReportServlet extends HttpServlet {
         HttpSession session = request.getSession(false);
 
         if (session == null) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_UNAUTHORIZED,
-                false,
+                ApiResponseCodes.UNAUTHORIZED,
                 "Please log in first."
             );
             return null;
@@ -284,10 +291,9 @@ public class ReportServlet extends HttpServlet {
         Object sessionUserId = session.getAttribute("userId");
 
         if (sessionUserId == null) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_UNAUTHORIZED,
-                false,
+                ApiResponseCodes.UNAUTHORIZED,
                 "Your login session has expired."
             );
             return null;
@@ -296,10 +302,9 @@ public class ReportServlet extends HttpServlet {
         String value = String.valueOf(sessionUserId);
 
         if (!value.matches("[0-9]{1,18}")) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_UNAUTHORIZED,
-                false,
+                ApiResponseCodes.UNAUTHORIZED,
                 "Invalid login session."
             );
             return null;
@@ -312,10 +317,9 @@ public class ReportServlet extends HttpServlet {
             }
             return id;
         } catch (NumberFormatException e) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_UNAUTHORIZED,
-                false,
+                ApiResponseCodes.UNAUTHORIZED,
                 "Invalid login session."
             );
             return null;
@@ -389,26 +393,23 @@ public class ReportServlet extends HttpServlet {
                 return;
             }
 
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_NOT_FOUND,
-                false,
+                ApiResponseCodes.NOT_FOUND,
                 "Report endpoint not found."
             );
 
         } catch (IllegalArgumentException e) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_BAD_REQUEST,
-                false,
+                ApiResponseCodes.BAD_REQUEST,
                 e.getMessage()
             );
         } catch (SQLException e) {
             log("Error retrieving crop reports.", e);
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                false,
+                ApiResponseCodes.INTERNAL_SERVER_ERROR,
                 "Could not retrieve reports."
             );
         }
@@ -430,10 +431,9 @@ public class ReportServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
 
         if (!CsrfGuard.isTrusted(request)) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_FORBIDDEN,
-                false,
+                ApiResponseCodes.FORBIDDEN,
                 "Request blocked: unexpected origin."
             );
             return;
@@ -463,42 +463,37 @@ public class ReportServlet extends HttpServlet {
                 return;
             }
 
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_NOT_FOUND,
-                false,
+                ApiResponseCodes.NOT_FOUND,
                 "Report endpoint not found."
             );
 
         } catch (IllegalArgumentException e) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_BAD_REQUEST,
-                false,
+                ApiResponseCodes.BAD_REQUEST,
                 e.getMessage()
             );
         } catch (IllegalStateException e) {
             log("Uploaded request exceeded the configured size limit.", e);
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
-                false,
+                ApiResponseCodes.REQUEST_ENTITY_TOO_LARGE,
                 "Uploaded file exceeds the permitted request size."
             );
         } catch (ServletException e) {
             log("Media upload request error.", e);
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_BAD_REQUEST,
-                false,
+                ApiResponseCodes.BAD_REQUEST,
                 "Could not process uploaded media. Check that the request uses multipart/form-data and the file field is named 'photo'."
             );
         } catch (SQLException e) {
             log("Database error saving crop report.", e);
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                false,
+                ApiResponseCodes.INTERNAL_SERVER_ERROR,
                 "A database error occurred."
             );
         }
@@ -518,10 +513,9 @@ public class ReportServlet extends HttpServlet {
         setCorsHeaders(request, response);
 
         if (!CsrfGuard.isTrusted(request)) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_FORBIDDEN,
-                false,
+                ApiResponseCodes.FORBIDDEN,
                 "Request blocked: unexpected origin."
             );
             return;
@@ -537,10 +531,9 @@ public class ReportServlet extends HttpServlet {
             Matcher matcher = REPORT_PATH.matcher(path == null ? "" : path);
 
             if (!matcher.matches()) {
-                sendJson(
+                sendError(
                     response,
-                    HttpServletResponse.SC_NOT_FOUND,
-                    false,
+                    ApiResponseCodes.NOT_FOUND,
                     "Invalid report delete endpoint."
                 );
                 return;
@@ -550,10 +543,9 @@ public class ReportServlet extends HttpServlet {
             boolean deleted = deleteUserReport(reportId, userId);
 
             if (!deleted) {
-                sendJson(
+                sendError(
                     response,
-                    HttpServletResponse.SC_NOT_FOUND,
-                    false,
+                    ApiResponseCodes.NOT_FOUND,
                     "Report not found or you cannot delete this report."
                 );
                 return;
@@ -567,18 +559,16 @@ public class ReportServlet extends HttpServlet {
             );
 
         } catch (IllegalArgumentException e) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_BAD_REQUEST,
-                false,
+                ApiResponseCodes.BAD_REQUEST,
                 e.getMessage()
             );
         } catch (SQLException e) {
             log("Error deleting crop report.", e);
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                false,
+                ApiResponseCodes.INTERNAL_SERVER_ERROR,
                 "Could not delete the report."
             );
         }
@@ -617,7 +607,7 @@ public class ReportServlet extends HttpServlet {
                 String storedName = null;
 
                 try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT photo_filename FROM crop_reports " +
+                    "SELECT photo_filename FROMcrop_reports " +
                     "WHERE report_id = ? AND user_id = ? AND photo_data IS NULL"
                 )) {
                     statement.setLong(1, reportId);
@@ -703,10 +693,9 @@ public class ReportServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
 
         if (!CsrfGuard.isTrusted(request)) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_FORBIDDEN,
-                false,
+                ApiResponseCodes.FORBIDDEN,
                 "Request blocked: unexpected origin."
             );
             return;
@@ -722,10 +711,9 @@ public class ReportServlet extends HttpServlet {
             Matcher matcher = REPORT_STATUS_PATH.matcher(path == null ? "" : path);
 
             if (!matcher.matches()) {
-                sendJson(
+                sendError(
                     response,
-                    HttpServletResponse.SC_NOT_FOUND,
-                    false,
+                    ApiResponseCodes.NOT_FOUND,
                     "Invalid report status endpoint."
                 );
                 return;
@@ -736,10 +724,9 @@ public class ReportServlet extends HttpServlet {
             String status = getString(body, "status");
 
             if (!"resolved".equalsIgnoreCase(clean(status))) {
-                sendJson(
+                sendError(
                     response,
-                    HttpServletResponse.SC_BAD_REQUEST,
-                    false,
+                    ApiResponseCodes.BAD_REQUEST,
                     "Only the resolved status is permitted."
                 );
                 return;
@@ -769,20 +756,18 @@ public class ReportServlet extends HttpServlet {
 
                         try (ResultSet rs = statement.executeQuery()) {
                             if (!rs.next()) {
-                                sendJson(
+                                sendError(
                                     response,
-                                    HttpServletResponse.SC_NOT_FOUND,
-                                    false,
+                                    ApiResponseCodes.NOT_FOUND,
                                     "Report not found."
                                 );
                                 return;
                             }
 
                             if (!"resolved".equalsIgnoreCase(rs.getString("status"))) {
-                                sendJson(
+                                sendError(
                                     response,
-                                    HttpServletResponse.SC_CONFLICT,
-                                    false,
+                                    ApiResponseCodes.CONFLICT,
                                     "Could not update report status."
                                 );
                                 return;
@@ -815,18 +800,16 @@ public class ReportServlet extends HttpServlet {
             );
 
         } catch (IllegalArgumentException e) {
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_BAD_REQUEST,
-                false,
+                ApiResponseCodes.BAD_REQUEST,
                 e.getMessage()
             );
         } catch (SQLException e) {
             log("Error updating report status.", e);
-            sendJson(
+            sendError(
                 response,
-                HttpServletResponse.SC_INTERNAL_SERVER_ERROR,
-                false,
+                ApiResponseCodes.INTERNAL_SERVER_ERROR,
                 "Could not update report status."
             );
         }
@@ -912,6 +895,17 @@ public class ReportServlet extends HttpServlet {
         }
     }
 
+    /**
+     * Sends a JSON error response with consistent formatting.
+     */
+    private void sendError(
+        HttpServletResponse response,
+        int statusCode,
+        String message
+    ) throws IOException {
+        sendJson(response, statusCode, false, message);
+    }
+
     // ============================================================
     // CREATE REPORT
     // POST /api/reports
@@ -966,7 +960,7 @@ public class ReportServlet extends HttpServlet {
             "affected_area, description, problem_started, " +
             "previous_treatments, observations, village, " +
             "district, state, gps_location, status" +
-            ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+            ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 
         try (
             Connection connection = getConnection();
@@ -1133,10 +1127,9 @@ public class ReportServlet extends HttpServlet {
 
             try (ResultSet rs = statement.executeQuery()) {
                 if (!rs.next()) {
-                    sendJson(
+                    sendError(
                         response,
-                        HttpServletResponse.SC_NOT_FOUND,
-                        false,
+                        ApiResponseCodes.NOT_FOUND,
                         "Report not found."
                     );
                     return;
@@ -1237,73 +1230,55 @@ public class ReportServlet extends HttpServlet {
         String contentType = part.getContentType();
         String submittedName = part.getSubmittedFileName();
 
-        if (contentType == null ||
-            submittedName == null ||
-            submittedName.isBlank()) {
-            throw new IllegalArgumentException("Invalid uploaded media.");
+        // Validate multipart field
+        if (contentType == null || contentType.isBlank()) {
+            sendError(
+                response,
+                ApiResponseCodes.BAD_REQUEST,
+                "Content type is required."
+            );
+            return;
         }
 
-        contentType = contentType
-            .split(";", 2)[0]
-            .trim()
-            .toLowerCase(Locale.ROOT);
+        // Validate filename
+        validateAndCleanFilename(submittedName);
 
-        // Some Android browsers and cameras report these aliases.
-        if ("image/jpg".equals(contentType) ||
-            "image/pjpeg".equals(contentType)) {
-            contentType = "image/jpeg";
-        }
+        // Normalize content type
+        String normalizedContentType = FileUploadService.normalizeContentType(contentType);
 
-        // Remove any client-supplied directory path from the filename.
-        String filename = submittedName.replace('\\', '/');
-        filename = filename.substring(filename.lastIndexOf('/') + 1);
-        filename = filename.replaceAll("[\\r\\n\\x00]", "_");
-
-        if (filename.isBlank()) {
-            throw new IllegalArgumentException("Invalid uploaded filename.");
-        }
-
-        if (filename.length() > 255) {
-            filename = filename.substring(filename.length() - 255);
-        }
-
+        // Read file content
         byte[] mediaData;
         try (InputStream input = part.getInputStream()) {
-            mediaData = input.readAllBytes();
+            mediaData = FileUploadService.readAllBytes(input);
         }
 
         if (mediaData.length == 0) {
             throw new IllegalArgumentException("The uploaded file is empty.");
         }
 
-        String detectedType = detectMediaType(mediaData);
+        // Detect actual MIME type from file signature
+        String detectedType = FileUploadService.detectMimeType(mediaData);
 
-        logUploadDebug(filename, contentType, mediaData);
+        logUploadDebug(contentType, detectedType, mediaData.length);
 
         if (detectedType == null) {
             throw new IllegalArgumentException(
-                "Unsupported file type. Supported images: JPG, PNG and WEBP. " +
-                "Supported videos: MP4, WebM and MOV."
+                "Unsupported file type. Supported images: JPG, PNG, WEBP, GIF. " +
+                "Supported videos: MP4, WebM, MOV."
             );
         }
 
+        // Validate detected type matches declared type
+        FileUploadService.validateContentType(contentType, detectedType);
+
+        // Validate file size
         boolean isVideo = detectedType.startsWith("video/");
-        long maximumSize = isVideo ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
-
-        if (part.getSize() > maximumSize) {
-            throw new IllegalArgumentException(
-                isVideo
-                    ? "Maximum video size is 25 MB."
-                    : "Maximum photo size is 25 MB."
-            );
-        }
-
-        // Trust what the bytes say rather than the declared MIME type.
-        contentType = detectedType;
+        FileUploadService.validateSize(mediaData.length, isVideo);
 
         // The bytes go to disk; the row keeps only the type and the file name.
-        String storedName = MediaStorage.save(mediaData, contentType);
+        String storedName = MediaStorage.save(mediaData, detectedType);
 
+        // Update database
         String sql =
             "UPDATE crop_reports SET photo_data = NULL, " +
             "photo_content_type = ?, photo_filename = ? " +
@@ -1316,7 +1291,7 @@ public class ReportServlet extends HttpServlet {
             Connection connection = getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)
         ) {
-            // An earlier upload for this report is replaced by the new one.
+            // Check for existing file
             try (PreparedStatement previous = connection.prepareStatement(
                 "SELECT photo_filename FROM crop_reports " +
                 "WHERE report_id = ? AND user_id = ? AND photo_data IS NULL"
@@ -1331,17 +1306,16 @@ public class ReportServlet extends HttpServlet {
                 }
             }
 
-            statement.setString(1, contentType);
+            statement.setString(1, detectedType);
             statement.setString(2, storedName);
             statement.setLong(3, reportId);
             statement.setLong(4, userId);
 
             int updated = statement.executeUpdate();
             if (updated == 0) {
-                sendJson(
+                sendError(
                     response,
-                    HttpServletResponse.SC_NOT_FOUND,
-                    false,
+                    ApiResponseCodes.NOT_FOUND,
                     "Report not found or you cannot upload media to this report."
                 );
                 return;
@@ -1367,121 +1341,42 @@ public class ReportServlet extends HttpServlet {
         );
     }
 
+    /**
+     * Validates filename and returns a cleaned version.
+     * Validates against path separators, illegal characters, and length.
+     */
+    private String validateAndCleanFilename(String filename) throws IllegalArgumentException {
+        if (filename == null || filename.isBlank()) {
+            throw new IllegalArgumentException("Filename is required.");
+        }
+
+        // Remove any client-supplied directory path from the filename
+        String cleanName = filename.replace('\\', '/');
+        int lastSlash = cleanName.lastIndexOf('/');
+        if (lastSlash != -1) {
+            cleanName = cleanName.substring(lastSlash + 1);
+        }
+
+        // Remove any broken line/zero bytes
+        cleanName = cleanName.replaceAll("[\\r\\n\\x00]", "_");
+
+        // Validate the cleaned filename
+        FileUploadService.validateFilename(cleanName);
+
+        return cleanName;
+    }
+
     private void logUploadDebug(
-        String filename,
-        String contentType,
-        byte[] data
+        String declaredContentType,
+        String detectedContentType,
+        long fileSize
     ) {
-        StringBuilder signature = new StringBuilder();
-        int bytesToShow = Math.min(data.length, 16);
+        StringBuilder logMsg = new StringBuilder();
+        logMsg.append("UPLOAD | declaredType=").append(declaredContentType)
+              .append(" | detectedType=").append(detectedContentType)
+              .append(" | size=").append(fileSize);
 
-        for (int i = 0; i < bytesToShow; i++) {
-            signature.append(String.format("%02X ", data[i] & 0xFF));
-        }
-
-        log(
-            "UPLOAD DEBUG | filename=" + filename +
-            " | contentType=" + contentType +
-            " | size=" + data.length +
-            " | firstBytes=" + signature
-        );
-    }
-
-    // ============================================================
-    // FILE SIGNATURE DETECTION
-    // ============================================================
-
-    private String detectMediaType(byte[] data) {
-
-        if (data == null || data.length == 0) {
-            return null;
-        }
-
-        if (startsWith(data, 0xFF, 0xD8, 0xFF)) {
-            return "image/jpeg";
-        }
-
-        if (startsWith(
-            data,
-            0x89, 0x50, 0x4E, 0x47,
-            0x0D, 0x0A, 0x1A, 0x0A
-        )) {
-            return "image/png";
-        }
-
-        if (isWebp(data)) {
-            return "image/webp";
-        }
-
-        if (startsWith(data, 0x1A, 0x45, 0xDF, 0xA3)) {
-            return "video/webm";
-        }
-
-        if (containsFtyp(data)) {
-            return isQuickTime(data) ? "video/quicktime" : "video/mp4";
-        }
-
-        if (startsWith(data, 0x47, 0x49, 0x46)) {
-            return "image/gif";
-        }
-
-        return null;
-    }
-
-    private boolean isQuickTime(byte[] data) {
-        return data != null &&
-            data.length >= 12 &&
-            data[4] == 'f' && data[5] == 't' &&
-            data[6] == 'y' && data[7] == 'p' &&
-            data[8] == 'q' && data[9] == 't';
-    }
-
-    private boolean startsWith(byte[] data, int... signature) {
-
-        if (data == null || data.length < signature.length) {
-            return false;
-        }
-
-        for (int i = 0; i < signature.length; i++) {
-            if ((data[i] & 0xFF) != signature[i]) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    private boolean isWebp(byte[] data) {
-        return data != null &&
-            data.length >= 12 &&
-            data[0] == 'R' &&
-            data[1] == 'I' &&
-            data[2] == 'F' &&
-            data[3] == 'F' &&
-            data[8] == 'W' &&
-            data[9] == 'E' &&
-            data[10] == 'B' &&
-            data[11] == 'P';
-    }
-
-    private boolean containsFtyp(byte[] data) {
-
-        if (data == null || data.length < 12) {
-            return false;
-        }
-
-        int lastStart = Math.min(data.length - 4, 64);
-
-        for (int i = 4; i <= lastStart; i++) {
-            if (data[i] == 'f' &&
-                data[i + 1] == 't' &&
-                data[i + 2] == 'y' &&
-                data[i + 3] == 'p') {
-                return true;
-            }
-        }
-
-        return false;
+        log(logMsg.toString());
     }
 
     // ============================================================
@@ -1511,10 +1406,9 @@ public class ReportServlet extends HttpServlet {
 
             try (ResultSet rs = statement.executeQuery()) {
                 if (!rs.next()) {
-                    sendJson(
+                    sendError(
                         response,
-                        HttpServletResponse.SC_NOT_FOUND,
-                        false,
+                        ApiResponseCodes.NOT_FOUND,
                         "Media not found."
                     );
                     return;
@@ -1525,10 +1419,9 @@ public class ReportServlet extends HttpServlet {
                 String filename = rs.getString("photo_filename");
 
                 if (contentType == null || (media == null && filename == null)) {
-                    sendJson(
+                    sendError(
                         response,
-                        HttpServletResponse.SC_NOT_FOUND,
-                        false,
+                        ApiResponseCodes.NOT_FOUND,
                         "No media is attached to this report."
                     );
                     return;
@@ -1540,10 +1433,9 @@ public class ReportServlet extends HttpServlet {
                         media = MediaStorage.read(filename);
                     } catch (IOException | IllegalArgumentException e) {
                         log("Stored media file is missing for report " + reportId, e);
-                        sendJson(
+                        sendError(
                             response,
-                            HttpServletResponse.SC_NOT_FOUND,
-                            false,
+                            ApiResponseCodes.NOT_FOUND,
                             "The media file for this report is missing."
                         );
                         return;
@@ -1565,7 +1457,7 @@ public class ReportServlet extends HttpServlet {
                 );
                 response.setHeader("X-Content-Type-Options", "nosniff");
                 response.setHeader("Cache-Control", "private, no-store");
-                
+
                 // --- Range Request Handling (for Video/Audio streaming) ---
                 long rangeStart = 0;
                 long rangeEnd = media.length - 1;
@@ -1575,7 +1467,7 @@ public class ReportServlet extends HttpServlet {
                 if (rangeHeader != null && rangeHeader.startsWith("bytes=")) {
                     String rangeSpec = rangeHeader.substring("bytes=".length()).trim();
                     int dashPos = rangeSpec.indexOf('-');
-                    
+
                     if (dashPos != -1) {
                         try {
                             String startStr = rangeSpec.substring(0, dashPos).trim();

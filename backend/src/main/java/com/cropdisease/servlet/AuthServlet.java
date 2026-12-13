@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
+import com.cropdisease.config.ApiResponseCodes;
 import com.cropdisease.model.User;
 import com.cropdisease.service.AuthService;
 import com.google.gson.Gson;
@@ -296,7 +297,11 @@ public class AuthServlet extends HttpServlet {
                 String.valueOf(session.getAttribute("userId"))
             );
 
-            boolean deleted = authService.deleteAccount(userId);
+            // A stolen session alone must not be enough to erase the account.
+            boolean deleted = authService.deleteAccount(
+                userId,
+                currentPasswordOf(request)
+            );
 
             if (!deleted) {
                 sendResponse(
@@ -326,6 +331,16 @@ public class AuthServlet extends HttpServlet {
                 "Invalid login session."
             );
 
+        } catch (IllegalArgumentException e) {
+
+            // For example a missing or wrong current password.
+            sendResponse(
+                response,
+                HttpServletResponse.SC_BAD_REQUEST,
+                false,
+                e.getMessage()
+            );
+
         } catch (SQLException e) {
 
             log("Database error while deleting an account", e);
@@ -351,6 +366,11 @@ public class AuthServlet extends HttpServlet {
 
     private static final long LOGIN_WINDOW_MS = 5L * 60L * 1000L;
 
+    // The table is held in memory, so it is kept to a fixed maximum size.
+    // A new address is refused when the table is full, which keeps the limit
+    // working instead of silently forgetting old counters.
+    private static final int MAX_TRACKED_CLIENTS = 10_000;
+
     private final Map<String, ArrayDeque<Long>> loginAttempts =
         new ConcurrentHashMap<>();
 
@@ -359,18 +379,18 @@ public class AuthServlet extends HttpServlet {
         long now = System.currentTimeMillis();
         long windowStart = now - LOGIN_WINDOW_MS;
 
-        if (loginAttempts.size() > 5000) {
-            loginAttempts.entrySet().removeIf(entry -> {
-                ArrayDeque<Long> times = entry.getValue();
-                synchronized (times) {
-                    return times.isEmpty() || times.peekLast() < windowStart;
-                }
-            });
+        pruneExpired(loginAttempts, windowStart);
+
+        String key = clientAddress(request);
+
+        if (!loginAttempts.containsKey(key)
+                && loginAttempts.size() >= MAX_TRACKED_CLIENTS) {
+            return false;
         }
 
         ArrayDeque<Long> times = loginAttempts.computeIfAbsent(
-            clientAddress(request),
-            key -> new ArrayDeque<>()
+            key,
+            unused -> new ArrayDeque<>()
         );
 
         synchronized (times) {
@@ -384,6 +404,64 @@ public class AuthServlet extends HttpServlet {
 
             times.addLast(now);
             return true;
+        }
+    }
+
+    /**
+     * Drops counters whose last attempt is older than the window, then drops
+     * empty entries. Keeps a long run of different addresses from growing the
+     * table without limit.
+     */
+    private void pruneExpired(
+            Map<String, ArrayDeque<Long>> table,
+            long windowStart) {
+
+        if (table.isEmpty()) {
+            return;
+        }
+
+        table.entrySet().removeIf(entry -> {
+            ArrayDeque<Long> times = entry.getValue();
+            synchronized (times) {
+                while (!times.isEmpty() && times.peekFirst() < windowStart) {
+                    times.pollFirst();
+                }
+                return times.isEmpty();
+            }
+        });
+    }
+
+    /**
+     * Reads the password sent in the body of DELETE /api/auth/account.
+     * Returns null when the body is missing or not valid JSON.
+     */
+    private String currentPasswordOf(HttpServletRequest request)
+            throws IOException {
+
+        StringBuilder raw = new StringBuilder();
+        String line;
+
+        try (java.io.BufferedReader reader = request.getReader()) {
+            while ((line = reader.readLine()) != null) {
+                raw.append(line);
+            }
+        }
+
+        if (raw.toString().isBlank()) {
+            return null;
+        }
+
+        try {
+            JsonElement element = JsonParser.parseString(raw.toString());
+
+            if (element == null || !element.isJsonObject()) {
+                return null;
+            }
+
+            return getValue(element.getAsJsonObject(), "currentPassword");
+
+        } catch (JsonParseException e) {
+            return null;
         }
     }
 
@@ -414,18 +492,18 @@ public class AuthServlet extends HttpServlet {
         long now = System.currentTimeMillis();
         long windowStart = now - GUEST_REGISTER_WINDOW_MS;
 
-        if (guestRegisterAttempts.size() > 5000) {
-            guestRegisterAttempts.entrySet().removeIf(entry -> {
-                ArrayDeque<Long> times = entry.getValue();
-                synchronized (times) {
-                    return times.isEmpty() || times.peekLast() < windowStart;
-                }
-            });
+        pruneExpired(guestRegisterAttempts, windowStart);
+
+        String key = clientAddress(request);
+
+        if (!guestRegisterAttempts.containsKey(key)
+                && guestRegisterAttempts.size() >= MAX_TRACKED_CLIENTS) {
+            return false;
         }
 
         ArrayDeque<Long> times = guestRegisterAttempts.computeIfAbsent(
-            clientAddress(request),
-            key -> new ArrayDeque<>()
+            key,
+            unused -> new ArrayDeque<>()
         );
 
         synchronized (times) {

@@ -43,6 +43,9 @@ export default function Account() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleted, setDeleted] = useState(false);
+  // The current password proves it is the account owner, not just an open
+  // browser session.
+  const [deletePassword, setDeletePassword] = useState('');
 
   if (loading) {
     return (
@@ -119,10 +122,15 @@ export default function Account() {
   const confirmAccountDelete = async () => {
     if (deleting) return;
 
+    if (!deletePassword) {
+      setDeleteError('Enter your current password to delete the account.');
+      return;
+    }
+
     setDeleting(true);
     setDeleteError(null);
 
-    const result = await deleteAccount();
+    const result = await deleteAccount(deletePassword);
 
     setDeleting(false);
 
@@ -132,6 +140,7 @@ export default function Account() {
     }
 
     setConfirmDelete(false);
+    setDeletePassword('');
     setDeleted(true);
   };
 
@@ -226,13 +235,29 @@ export default function Account() {
             </div>
           )}
 
+          <label className="mt-5 block text-sm font-medium text-ink">
+            Current password
+          </label>
+          <input
+            type="password"
+            value={deletePassword}
+            onChange={(e) => {
+              setDeletePassword(e.target.value);
+              setDeleteError(null);
+            }}
+            autoComplete="current-password"
+            placeholder="Enter your current password"
+            className="mt-1 w-full max-w-sm rounded-xl border border-gray-300 px-4 py-3 text-base focus:border-red-400 focus:outline-none focus:ring-2 focus:ring-red-200"
+          />
+
           <button
             type="button"
+            disabled={!deletePassword}
             onClick={() => {
               setDeleteError(null);
               setConfirmDelete(true);
             }}
-            className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-red-300 bg-red-50 px-5 py-3 text-base font-semibold text-red-700 hover:bg-red-100 transition-colors"
+            className="mt-4 inline-flex items-center justify-center gap-2 rounded-xl border-2 border-red-300 bg-red-50 px-5 py-3 text-base font-semibold text-red-700 hover:bg-red-100 transition-colors disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Trash2 className="w-5 h-5" />
             Delete my account permanently
@@ -251,6 +276,7 @@ export default function Account() {
           if (deleting) return;
           setConfirmDelete(false);
           setDeleteError(null);
+          setDeletePassword('');
         }}
       />
     </div>

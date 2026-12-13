@@ -9,6 +9,7 @@ import { PageHeader, SectionHeading, SampleDataNote, EmptyState, Modal } from '@
 import { CROPS, SOILS, GROWTH_STAGES } from '@/data/knowledge';
 import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
+import { growthStageLabel, growthStageText } from '@/lib/growthStages';
 
 const FERTILIZER_CATEGORIES = [
   {
@@ -548,7 +549,7 @@ const FERTILIZERS: FertilizerInfo[] = [
 ];
 
 export default function FertilizerGuide() {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const [crop, setCrop] = useState('');
   const [soil, setSoil] = useState('');
   const [stage, setStage] = useState('');
@@ -573,55 +574,50 @@ export default function FertilizerGuide() {
     });
   }, [fertQuery, fertCategory]);
 
-  const stageTip = useMemo(() => {
-    switch (stage) {
-      case 'Seedling': return 'Keep doses light - young roots are sensitive. A starter dose of phosphorus helps root establishment.';
-      case 'Vegetative': return 'This is the peak nitrogen demand stage. Apply the main nitrogen top-dress now, with irrigation.';
-      case 'Flowering': return 'Avoid heavy nitrogen which delays flowering. Ensure boron and zinc are adequate for good flower set.';
-      case 'Fruiting': return 'Shift to potassium-rich feeding - it improves fruit size, sweetness and shelf life.';
-      default: return '';
-    }
-  }, [stage]);
+  const stageTip = useMemo(
+    () => (stage ? growthStageText(stage, lang).tip : ''),
+    [stage, lang]
+  );
 
   return (
     <div>
-      <PageHeader title="Fertilizer Guide" subtitle="Feed your soil. Nourish your crops. Grow better.">
+      <PageHeader title={t('fertTitle')} subtitle={t('fertSubtitle')}>
         <div className="flex flex-wrap items-center gap-3 mt-6">
-          <SampleDataNote label="General guidance - doses must follow your soil test and local advice" />
+          <SampleDataNote label={t('fertNote')} />
         </div>
       </PageHeader>
 
       <div className="container-page py-12">
         {/* Crop selection filters */}
-        <SectionHeading title="Get guidance for your crop" subtitle="Choose your crop, soil type and current growth stage to see focused fertilizer advice." />
-        <div className="card p-6 mb-6">
+        <SectionHeading title={t('fertPickTitle')} subtitle={t('fertPickSubtitle')} />
+        <div className="card p-6 mb-6 notranslate" translate="no">
           <div className="grid sm:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="fertCrop" className="input-label">Crop name</label>
+              <label htmlFor="fertCrop" className="input-label">{t('fertCrop')}</label>
               <select id="fertCrop" className="input-field" value={crop} onChange={(e) => setCrop(e.target.value)}>
-                <option value="">Select crop</option>
+                <option value="">{t('fertSelectCrop')}</option>
                 {CROPS.map((c) => <option key={c.id} value={c.name} className="notranslate" translate="no">{cropLabel(c.name, lang)}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="fertSoil" className="input-label">Soil type</label>
+              <label htmlFor="fertSoil" className="input-label">{t('fertSoil')}</label>
               <select id="fertSoil" className="input-field" value={soil} onChange={(e) => setSoil(e.target.value)}>
-                <option value="">Select soil type</option>
+                <option value="">{t('fertSelectSoil')}</option>
                 {SOILS.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="fertStage" className="input-label">Crop growth stage</label>
+              <label htmlFor="fertStage" className="input-label">{t('fertStage')}</label>
               <select id="fertStage" className="input-field" value={stage} onChange={(e) => setStage(e.target.value)}>
-                <option value="">Select stage</option>
-                {GROWTH_STAGES.map((s) => <option key={s} value={s}>{s}</option>)}
+                <option value="">{t('fertSelectStage')}</option>
+                {GROWTH_STAGES.map((s) => <option key={s} value={s}>{growthStageLabel(s, lang)}</option>)}
               </select>
             </div>
           </div>
 
           {(cropObj || stageTip || soil) && (
             <div className="mt-5 rounded-xl bg-primary-50 border border-primary-100 p-5">
-              <h3 className="font-semibold text-primary-900 text-sm mb-2">Your selection</h3>
+              <h3 className="font-semibold text-primary-900 text-sm mb-2">{t('fertYourSelection')}</h3>
               <ul className="space-y-2 text-sm text-ink/80">
                 {cropObj && (
                   <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-primary-700 shrink-0 mt-0.5" />
@@ -635,7 +631,7 @@ export default function FertilizerGuide() {
                 )}
                 {stageTip && (
                   <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-primary-700 shrink-0 mt-0.5" />
-                    {stage} stage: {stageTip}
+                    {growthStageLabel(stage, lang)} {t('fertStageWord')}: {stageTip}
                   </li>
                 )}
               </ul>
@@ -647,7 +643,7 @@ export default function FertilizerGuide() {
           <div className="mb-6">
             <EmptyState
               icon={<FlaskConical className="w-7 h-7 text-primary-600" />}
-              title="Select a crop, soil and stage above"
+              title={t('fertPickTitle')}
               message="Fertilizer needs change with crop, soil test results, growth stage and local conditions - there is no single fixed dose for all farms."
             />
           </div>

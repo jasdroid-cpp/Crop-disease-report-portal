@@ -38,7 +38,7 @@ export default function Footer() {
 
         <div>
           <h3 className="text-white font-semibold mb-4">Quick Links</h3>
-          <ul className="space-y-2.5">
+          <ul className="space-y-2.5 notranslate" translate="no">
             {QUICK_LINKS.map((l) => (
               <li key={l.to}>
                 <Link to={l.to} className="text-sm hover:text-accent-400 transition-colors">{t(l.key)}</Link>

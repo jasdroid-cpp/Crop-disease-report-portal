@@ -8,7 +8,7 @@ export function Logo({ light = false }: { light?: boolean }) {
   const { t } = useLanguage();
 
   return (
-    <Link to="/" className="flex items-center gap-2.5 group">
+    <Link to="/" className="flex items-center gap-2.5 group notranslate" translate="no">
       <span className={`flex items-center justify-center w-10 h-10 rounded-xl ${light ? 'bg-white/15' : 'bg-primary-900'} transition-transform group-hover:scale-105`}>
         <Sprout className={`w-6 h-6 ${light ? 'text-white' : 'text-accent-400'}`} />
       </span>
@@ -28,7 +28,15 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   return (
     <header className="page-header">
       <div className="container-page py-12 sm:py-16">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        {/* The title is already in the visitor's language. notranslate stops
+            the browser translator from replacing it with a wrong word. */}
+        <motion.div
+          className="notranslate"
+          translate="no"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+        >
           <h1 className="text-3xl sm:text-4xl font-bold">{title}</h1>
           <p className="mt-3 text-base sm:text-lg text-primary-100 max-w-2xl">{subtitle}</p>
           {children}
@@ -40,7 +48,7 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 
 export function SectionHeading({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
-    <div className="mb-8">
+    <div className="mb-8 notranslate" translate="no">
       <h2 className="section-title">{title}</h2>
       {subtitle && <p className="mt-2 text-muted max-w-3xl">{subtitle}</p>}
     </div>

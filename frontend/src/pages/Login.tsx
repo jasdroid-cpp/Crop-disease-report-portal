@@ -183,8 +183,8 @@ Log in to {t('brandName')}
               </div>
             </div>
 
-            {/* Remember me and forgot password */}
-            <div className="flex items-center justify-between text-sm">
+            {/* Remember me */}
+            <div className="flex items-center text-sm">
 
               <label className="flex items-center gap-2 text-muted cursor-pointer">
                 <input
@@ -197,19 +197,6 @@ Log in to {t('brandName')}
 
                 Remember me
               </label>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setError(
-                    'Password reset is not available in this demonstration. Please register a new account.'
-                  )
-                }
-                className="text-primary-700 font-medium hover:underline"
-                disabled={busy}
-              >
-                Forgot password?
-              </button>
 
             </div>
 

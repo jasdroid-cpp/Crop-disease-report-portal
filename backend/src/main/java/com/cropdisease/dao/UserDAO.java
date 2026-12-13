@@ -307,6 +307,39 @@ public class UserDAO {
         return false;
     }
 
+    // 3c. Find user using the numeric id
+    public User findById(long userId) throws SQLException {
+
+        String sql =
+            "SELECT user_id, full_name, email, mobile_number, "
+            + "password_hash, role "
+            + "FROM users WHERE user_id = ? LIMIT 1";
+
+        try (
+            Connection con = DatabaseConfig.getConnection();
+            PreparedStatement ps = con.prepareStatement(sql)
+        ) {
+            ps.setLong(1, userId);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+
+                User user = new User();
+
+                user.setUserId(rs.getLong("user_id"));
+                user.setFullName(rs.getString("full_name"));
+                user.setEmail(rs.getString("email"));
+                user.setMobileNumber(rs.getString("mobile_number"));
+                user.setPasswordHash(rs.getString("password_hash"));
+                user.setRole(rs.getString("role"));
+
+                return user;
+            }
+        }
+    }
+
     // 4. Find user using email
     public User findByEmail(String email) throws SQLException {
 
