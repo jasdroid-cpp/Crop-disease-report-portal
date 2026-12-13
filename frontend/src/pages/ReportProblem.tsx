@@ -505,6 +505,10 @@ export default function ReportProblem() {
 
         gps_location: draft.gps.trim(),
 
+        // The instant solution is saved with the report, so View Details
+        // shows the same solution on any device.
+        diagnosis: diagnosis ?? null,
+
       };
 
 

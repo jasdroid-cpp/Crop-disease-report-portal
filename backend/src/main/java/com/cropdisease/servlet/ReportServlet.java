@@ -80,6 +80,122 @@ public class ReportServlet extends HttpServlet {
     public void init() {
         // Photos and videos live on disk (see MediaStorage).
         MediaStorage.logDirectory(getServletContext());
+        ensureDiagnosisTable();
+    }
+
+    // ============================================================
+    // INSTANT DIAGNOSIS TABLE
+    // The solution that was shown when the report was uploaded is
+    // stored next to the report, so every device shows the same one.
+    // CREATE TABLE IF NOT EXISTS keeps older databases working without
+    // a manual migration.
+    // ============================================================
+
+    private void ensureDiagnosisTable() {
+
+        String sql =
+            "CREATE TABLE IF NOT EXISTS report_diagnoses (" +
+            "report_id bigint NOT NULL," +
+            "diagnosis_json longtext NOT NULL," +
+            "created_at timestamp NULL DEFAULT CURRENT_TIMESTAMP," +
+            "PRIMARY KEY (report_id)," +
+            "CONSTRAINT report_diagnoses_report_fk FOREIGN KEY (report_id) " +
+            "REFERENCES crop_reports (report_id) ON DELETE CASCADE" +
+            ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+
+        try (
+            Connection connection = getConnection();
+            Statement statement = connection.createStatement()
+        ) {
+            statement.executeUpdate(sql);
+        } catch (SQLException e) {
+            log("Could not prepare the report diagnosis table.", e);
+        }
+    }
+
+    // ============================================================
+    // SAVE THE INSTANT DIAGNOSIS OF A REPORT
+    // ============================================================
+
+    private void saveDiagnosis(
+        Connection connection,
+        long reportId,
+        String json
+    ) throws SQLException {
+
+        String sql =
+            "INSERT INTO report_diagnoses (report_id, diagnosis_json) " +
+            "VALUES (?, ?) " +
+            "ON DUPLICATE KEY UPDATE diagnosis_json = VALUES(diagnosis_json)";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, reportId);
+            statement.setString(2, json);
+            statement.executeUpdate();
+        }
+    }
+
+    // ============================================================
+    // ADD THE STORED DIAGNOSIS TO REPORT OBJECTS
+    // ============================================================
+
+    private void attachDiagnoses(
+        Connection connection,
+        List<Map<String, Object>> reports
+    ) throws SQLException {
+
+        if (reports.isEmpty()) {
+            return;
+        }
+
+        StringBuilder placeholders = new StringBuilder();
+
+        for (int i = 0; i < reports.size(); i++) {
+            if (i > 0) {
+                placeholders.append(',');
+            }
+            placeholders.append('?');
+        }
+
+        String sql =
+            "SELECT report_id, diagnosis_json FROM report_diagnoses " +
+            "WHERE report_id IN (" + placeholders + ")";
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (int i = 0; i < reports.size(); i++) {
+                statement.setLong(
+                    i + 1,
+                    Long.parseLong(String.valueOf(reports.get(i).get("id")))
+                );
+            }
+
+            try (ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    String json = rs.getString("diagnosis_json");
+
+                    if (json == null || json.isBlank()) {
+                        continue;
+                    }
+
+                    JsonElement stored;
+                    try {
+                        stored = JsonParser.parseString(json);
+                    } catch (RuntimeException e) {
+                        // A damaged row must not break the report list.
+                        continue;
+                    }
+
+                    String id = String.valueOf(rs.getLong("report_id"));
+
+                    for (Map<String, Object> report : reports) {
+                        if (id.equals(String.valueOf(report.get("id")))) {
+                            report.put("diagnosis", stored);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // ============================================================
@@ -900,6 +1016,12 @@ public class ReportServlet extends HttpServlet {
                 reportId = keys.getLong(1);
             }
 
+            // Keep the solution that was shown on the upload screen.
+            JsonElement diagnosis = body.get("diagnosis");
+            if (diagnosis != null && diagnosis.isJsonObject()) {
+                saveDiagnosis(connection, reportId, gson.toJson(diagnosis));
+            }
+
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("success", true);
             result.put("id", String.valueOf(reportId));
@@ -971,6 +1093,8 @@ public class ReportServlet extends HttpServlet {
                     );
                 }
             }
+
+            attachDiagnoses(connection, reports);
         }
 
         sendJson(response, HttpServletResponse.SC_OK, reports);
@@ -1005,6 +1129,8 @@ public class ReportServlet extends HttpServlet {
             statement.setLong(1, reportId);
             statement.setLong(2, userId);
 
+            Map<String, Object> report = null;
+
             try (ResultSet rs = statement.executeQuery()) {
                 if (!rs.next()) {
                     sendJson(
@@ -1016,14 +1142,17 @@ public class ReportServlet extends HttpServlet {
                     return;
                 }
 
-                Map<String, Object> report = mapReport(
+                report = mapReport(
                     rs,
                     userId,
                     request.getContextPath()
                 );
-
-                sendJson(response, HttpServletResponse.SC_OK, report);
             }
+
+            // The result set must be closed before the next query runs.
+            attachDiagnoses(connection, List.of(report));
+
+            sendJson(response, HttpServletResponse.SC_OK, report);
         }
     }
 

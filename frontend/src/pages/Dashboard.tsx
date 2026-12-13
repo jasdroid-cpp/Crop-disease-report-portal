@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 import DiagnosisPanel from '@/components/DiagnosisPanel';
+import ExpertSolutionCard from '@/components/ExpertSolutionCard';
 
 import {
   Spinner,
@@ -46,6 +47,8 @@ import {
   getDiagnosis,
   removeDiagnosis,
 } from '@/lib/diagnosisStore';
+
+import { generateExpertSolution } from '@/lib/expertSolution';
 
 // ==========================================
 // EXTENDED REPORT TYPE
@@ -255,9 +258,12 @@ export default function Dashboard() {
 
     for (const report of visible) {
 
+      // The diagnosis saved with the report on the server wins, so every
+      // device shows the same solution. The browser copy is a fallback for
+      // reports saved before the server stored it.
       map.set(
         String(report.id),
-        getDiagnosis(String(report.id))
+        report.diagnosis ?? getDiagnosis(String(report.id))
       );
 
     }
@@ -954,6 +960,33 @@ export default function Dashboard() {
                       String(selected.id)
                     )!
                   }
+                />
+
+              </div>
+
+            )}
+
+            {/*
+              Older reports, and reports saved in another browser, have no
+              stored instant diagnosis. Show a solution built from the crop
+              and the problem the farmer described instead of nothing.
+            */}
+
+            {!diagnosisByReport.get(String(selected.id)) && (
+
+              <div className="mt-5">
+
+                <p className="text-xs text-muted">
+                  Solution based on the crop and the problem you described:
+                </p>
+
+                <ExpertSolutionCard
+                  solution={generateExpertSolution(
+                    selected.crop_name || '',
+                    [selected.description, selected.observations]
+                      .filter(Boolean)
+                      .join('. ')
+                  )}
                 />
 
               </div>

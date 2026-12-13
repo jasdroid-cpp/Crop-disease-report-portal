@@ -67,6 +67,14 @@ CREATE TABLE IF NOT EXISTS `report_media` (
   CONSTRAINT `report_media_ibfk_1` FOREIGN KEY (`report_id`) REFERENCES `crop_reports` (`report_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE IF NOT EXISTS `report_diagnoses` (
+  `report_id` bigint NOT NULL,
+  `diagnosis_json` longtext NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`report_id`),
+  CONSTRAINT `report_diagnoses_report_fk` FOREIGN KEY (`report_id`) REFERENCES `crop_reports` (`report_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE IF NOT EXISTS `report_status_history` (
   `history_id` bigint NOT NULL AUTO_INCREMENT,
   `report_id` bigint NOT NULL,
