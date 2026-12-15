@@ -65,7 +65,7 @@ export default function SeasonCrop() {
               >
                 <span className="notranslate" translate="no">{shortMonthName(i, lang)}</span>
                 {mn === currentMonth && !active && (
-                  <span className="block text-[10px] font-medium text-primary-600">This month</span>
+                  <span className="notranslate block text-[10px] font-medium text-primary-600" translate="no">{t('thisMonth')}</span>
                 )}
               </button>
             );
@@ -122,10 +122,16 @@ export default function SeasonCrop() {
         {/* Results */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="section-title">
-            Crops for<span className="notranslate ms-1.5" translate="no">{monthName(month - 1, lang)}</span>
+            {lang === 'en' ? (
+              <>Crops for <span className="notranslate" translate="no">{monthName(month - 1, lang)}</span></>
+            ) : (
+              <span className="notranslate" translate="no">{t('cropsFor').replace('{month}', monthName(month - 1, lang))}</span>
+            )}
             {state && <span className="text-muted text-lg font-medium"> in {state}</span>}
           </h2>
-          <span className="text-sm text-muted">{results.length} result{results.length !== 1 ? 's' : ''}</span>
+          <span className="notranslate text-sm text-muted" translate="no">
+            {(results.length === 1 ? t('resultOne') : t('resultMany')).replace('{count}', String(results.length))}
+          </span>
         </div>
 
         {results.length === 0 ? (
