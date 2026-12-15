@@ -122,7 +122,7 @@ export default function SeasonCrop() {
         {/* Results */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="section-title">
-            Crops for <span className="notranslate" translate="no">{monthName(month - 1, lang)}</span>
+            Crops for<span className="notranslate ms-1.5" translate="no">{monthName(month - 1, lang)}</span>
             {state && <span className="text-muted text-lg font-medium"> in {state}</span>}
           </h2>
           <span className="text-sm text-muted">{results.length} result{results.length !== 1 ? 's' : ''}</span>
