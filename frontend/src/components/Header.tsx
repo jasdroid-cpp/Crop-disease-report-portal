@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   CloudSun, CalendarDays, FlaskConical, Bug, FileUp,
   LogOut, LayoutDashboard, UserCircle, Menu, X,
+  Bot, Bell, Sprout,
 } from 'lucide-react';
 import { Logo } from './ui';
 import LanguageSelector from './LanguageSelector';
@@ -25,6 +26,7 @@ export default function Header() {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -35,12 +37,17 @@ export default function Header() {
 
   useEffect(() => {
     setOpen(false);
+    setShowNotifications(false);
   }, [location.pathname]);
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
       isActive ? 'bg-primary-50 text-primary-900' : 'text-ink/80 hover:text-primary-900 hover:bg-primary-50/60'
     }`;
+
+  const openAi = () => {
+    window.dispatchEvent(new CustomEvent('open-ai-chat'));
+  };
 
   return (
     <header className={`sticky top-0 z-40 border-b transition-all duration-300 ${
@@ -56,10 +63,28 @@ export default function Header() {
                 {t(l.key)}
               </NavLink>
             ))}
+            <button onClick={openAi} className="px-3 py-2 rounded-lg text-sm font-medium text-ink/80 hover:text-primary-900 hover:bg-primary-50/60 transition-colors inline-flex items-center gap-1.5">
+              <Bot className="w-4 h-4" /> AI Assistant
+            </button>
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
             <LanguageSelector />
+            <div className="relative">
+              <button
+                onClick={() => setShowNotifications((v) => !v)}
+                aria-label="Notifications"
+                className="w-9 h-9 rounded-xl border border-gray-200 flex items-center justify-center text-ink/70 hover:text-primary-900 hover:bg-primary-50 transition-colors"
+              >
+                <Bell className="w-4 h-4" />
+              </button>
+              {showNotifications && (
+                <div className="absolute right-0 mt-2 w-72 rounded-xl bg-white shadow-card-hover border border-gray-100 p-4 z-50">
+                  <div className="text-sm font-semibold text-ink mb-2">Notifications</div>
+                  <p className="text-xs text-muted">No new notifications right now. Your crop reports and alerts will appear here.</p>
+                </div>
+              )}
+            </div>
             {profile ? (
               <>
                 <Link to="/dashboard" className="btn-outline !px-4 !py-2 text-xs">
@@ -124,6 +149,9 @@ export default function Header() {
                 </NavLink>
               );
             })}
+            <button onClick={openAi} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-ink/80">
+              <Bot className="w-5 h-5 text-primary-600" /> AI Assistant
+            </button>
             <div className="mt-2">
               <LanguageSelector className="w-full" />
             </div>

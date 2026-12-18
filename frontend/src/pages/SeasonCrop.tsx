@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { MapPin, Droplets, FlaskConical, Bug, Sprout, Wheat, CalendarClock, Info } from 'lucide-react';
+import { MapPin, Droplets, FlaskConical, Bug, Sprout, Wheat, CalendarClock, Info, Search, Star } from 'lucide-react';
 import { PageHeader, SectionHeading, Modal, EmptyState, SampleDataNote } from '@/components/ui';
 import { CROPS, MONTHS, STATES, DISTRICTS, type Crop, type Season, type CropCategory } from '@/data/knowledge';
 import { useLanguage } from '@/lib/i18n';
@@ -20,7 +20,26 @@ export default function SeasonCrop() {
   const [district, setDistrict] = useState<string>('');
   const [season, setSeason] = useState<string>('');
   const [category, setCategory] = useState<string>('');
+  const [search, setSearch] = useState<string>('');
+  const [favouritesOnly, setFavouritesOnly] = useState<boolean>(false);
+  const [favourites, setFavourites] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('krishimitra-fav-crops');
+      return new Set(raw ? JSON.parse(raw) : []);
+    } catch {
+      return new Set();
+    }
+  });
   const [selected, setSelected] = useState<Crop | null>(null);
+
+  const toggleFavourite = (id: string) => {
+    setFavourites((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      try { localStorage.setItem('krishimitra-fav-crops', JSON.stringify([...next])); } catch { /* ignore */ }
+      return next;
+    });
+  };
 
   const results = useMemo(() => {
     return CROPS.filter((c) => {
@@ -28,9 +47,11 @@ export default function SeasonCrop() {
       if (state && !c.states.includes(state)) return false;
       if (season && !c.seasons.includes(season as Season)) return false;
       if (category && c.category !== category) return false;
+      if (search && !c.name.toLowerCase().includes(search.toLowerCase())) return false;
+      if (favouritesOnly && !favourites.has(c.id)) return false;
       return true;
     });
-  }, [month, state, season, category]);
+  }, [month, state, season, category, search, favouritesOnly, favourites]);
 
   const districts = state ? (DISTRICTS[state] ?? []) : [];
 
@@ -108,6 +129,18 @@ export default function SeasonCrop() {
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
+            <div className="sm:col-span-2 lg:col-span-4">
+              <label htmlFor="search" className="input-label">Search crops</label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
+                <input id="search" className="input-field pl-10" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Type a crop name" />
+              </div>
+            </div>
+          </div>
+          <div className="mt-4 flex items-center gap-4">
+            <button onClick={() => setFavouritesOnly((v) => !v)} className={`text-sm font-semibold flex items-center gap-1.5 ${favouritesOnly ? 'text-accent-600' : 'text-primary-700'} hover:underline`}>
+              <Star className={`w-4 h-4 ${favouritesOnly ? 'fill-accent-500 text-accent-500' : ''}`} /> {favouritesOnly ? 'Showing favourites' : 'Show favourites only'}
+            </button>
           </div>
           {(state || season || category) && (
             <button
@@ -150,7 +183,16 @@ export default function SeasonCrop() {
                 <div className="p-5">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-semibold text-ink"><CropName name={crop.name} lang={lang} /></h3>
-                    <span className="badge bg-primary-50 text-primary-900 shrink-0">{crop.category}</span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleFavourite(crop.id); }}
+                        aria-label={favourites.has(crop.id) ? 'Remove from favourites' : 'Add to favourites'}
+                        className="p-1 rounded-lg hover:bg-primary-50"
+                      >
+                        <Star className={`w-4 h-4 ${favourites.has(crop.id) ? 'fill-accent-500 text-accent-500' : 'text-muted'}`} />
+                      </button>
+                      <span className="badge bg-primary-50 text-primary-900 shrink-0">{crop.category}</span>
+                    </div>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {crop.seasons.map((s) => (

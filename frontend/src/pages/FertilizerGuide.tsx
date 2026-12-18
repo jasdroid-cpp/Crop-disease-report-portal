@@ -556,6 +556,17 @@ export default function FertilizerGuide() {
   const [fertCategory, setFertCategory] = useState('');
   const [selectedFert, setSelectedFert] = useState<FertilizerInfo | null>(null);
 
+  // Calculator state
+  const [calcCrop, setCalcCrop] = useState('');
+  const [calcArea, setCalcArea] = useState<number>(1);
+  const [calcUnit, setCalcUnit] = useState<'acre' | 'hectare' | 'bigha'>('acre');
+  const [calcFert, setCalcFert] = useState('');
+  const [calcRate, setCalcRate] = useState<number>(50);
+
+  // Comparison state
+  const [compareA, setCompareA] = useState('');
+  const [compareB, setCompareB] = useState('');
+
   const cropObj = useMemo(() => CROPS.find((c) => c.name === crop) ?? null, [crop]);
 
   const filteredFertilizers = useMemo(() => {
@@ -824,6 +835,141 @@ export default function FertilizerGuide() {
                 <h3 className="font-semibold text-ink text-sm">{s.title}</h3>
                 <p className="mt-2 text-xs text-muted leading-relaxed">{s.desc}</p>
               </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* Fertilizer calculator */}
+        <div className="mt-14">
+          <SectionHeading title="Fertilizer calculator" subtitle="Estimate the quantity of fertilizer needed for your field." />
+          <div className="card p-6">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div>
+                <label className="input-label">Crop</label>
+                <select className="input-field" value={calcCrop} onChange={(e) => setCalcCrop(e.target.value)}>
+                  <option value="">Select crop</option>
+                  {CROPS.map((c) => <option key={c.id} value={c.name}>{cropLabel(c.name, lang)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="input-label">Field area</label>
+                <input type="number" min={0} className="input-field" value={calcArea} onChange={(e) => setCalcArea(Number(e.target.value))} />
+              </div>
+              <div>
+                <label className="input-label">Land unit</label>
+                <select className="input-field" value={calcUnit} onChange={(e) => setCalcUnit(e.target.value as 'acre' | 'hectare' | 'bigha')}>
+                  <option value="acre">Acre</option>
+                  <option value="hectare">Hectare</option>
+                  <option value="bigha">Bigha</option>
+                </select>
+              </div>
+              <div>
+                <label className="input-label">Fertilizer type</label>
+                <select className="input-field" value={calcFert} onChange={(e) => setCalcFert(e.target.value)}>
+                  <option value="">Select fertilizer</option>
+                  {FERTILIZERS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="input-label">Verified rate (kg/acre)</label>
+                <input type="number" min={0} className="input-field" value={calcRate} onChange={(e) => setCalcRate(Number(e.target.value))} />
+              </div>
+            </div>
+            <div className="mt-5 rounded-xl bg-primary-50 border border-primary-100 p-5">
+              <div className="text-sm font-semibold text-primary-900 mb-2">Estimated quantity</div>
+              {(() => {
+                const factor = calcUnit === 'hectare' ? 2.471 : calcUnit === 'bigha' ? 0.619 : 1;
+                const areaAcres = (calcArea || 0) * factor;
+                const qty = areaAcres * (calcRate || 0);
+                return (
+                  <div className="text-ink">
+                    <div className="text-2xl font-bold">{qty.toFixed(1)} kg</div>
+                    <div className="text-xs text-muted mt-1">
+                      For {calcArea} {calcUnit}(s) ({areaAcres.toFixed(2)} acres) at {calcRate} kg/acre
+                      {calcFert ? ` of ${FERTILIZERS.find((f) => f.id === calcFert)?.name}` : ''}.
+                    </div>
+                    <p className="text-xs text-muted mt-2">
+                      Application guidance: apply in 2-3 split doses with irrigation. Confirm the rate with your soil health card and local agriculture officer before buying.
+                    </p>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+
+        {/* Fertilizer comparison */}
+        <div className="mt-14">
+          <SectionHeading title="Fertilizer comparison" subtitle="Compare two fertilizers side by side." />
+          <div className="card p-6">
+            <div className="grid sm:grid-cols-2 gap-4 mb-6">
+              <div>
+                <label className="input-label">Fertilizer A</label>
+                <select className="input-field" value={compareA} onChange={(e) => setCompareA(e.target.value)}>
+                  <option value="">Select</option>
+                  {FERTILIZERS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="input-label">Fertilizer B</label>
+                <select className="input-field" value={compareB} onChange={(e) => setCompareB(e.target.value)}>
+                  <option value="">Select</option>
+                  {FERTILIZERS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+              </div>
+            </div>
+            {compareA && compareB && (() => {
+              const a = FERTILIZERS.find((f) => f.id === compareA)!;
+              const b = FERTILIZERS.find((f) => f.id === compareB)!;
+              const rows = [
+                ['Category', a.category, b.category],
+                ['Content', a.content, b.content],
+                ['Release', a.release, b.release],
+                ['Dose', a.dose, b.dose],
+                ['Application', a.application, b.application],
+                ['Precautions', a.precautions, b.precautions],
+              ];
+              return (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-gray-200">
+                        <th className="text-left py-2 pr-4 text-ink">Property</th>
+                        <th className="text-left py-2 pr-4 text-ink">{a.name}</th>
+                        <th className="text-left py-2 text-ink">{b.name}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((r) => (
+                        <tr key={r[0]} className="border-b border-gray-100 align-top">
+                          <td className="py-2 pr-4 font-semibold text-ink text-xs">{r[0]}</td>
+                          <td className="py-2 pr-4 text-muted text-xs">{r[1]}</td>
+                          <td className="py-2 text-muted text-xs">{r[2]}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+
+        {/* Educational videos */}
+        <div className="mt-14">
+          <SectionHeading title="Farming educational videos" subtitle="Learn fertilizer use and soil care." />
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[
+              { title: 'Fertilizer basics', url: 'https://www.youtube.com/embed/5gqC8k6v8vA' },
+              { title: 'Soil health', url: 'https://www.youtube.com/embed/8mP5xOg3T1k' },
+              { title: 'Organic farming', url: 'https://www.youtube.com/embed/2yJgBsZDuTo' },
+            ].map((v) => (
+              <div key={v.title} className="card overflow-hidden">
+                <div className="aspect-video bg-black">
+                  <iframe src={v.url} title={v.title} className="w-full h-full" allowFullScreen />
+                </div>
+                <div className="p-4 text-sm font-semibold text-ink">{v.title}</div>
+              </div>
             ))}
           </div>
         </div>

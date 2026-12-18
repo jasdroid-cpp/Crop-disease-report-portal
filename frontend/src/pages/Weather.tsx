@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Search, RefreshCw, MapPin, Droplets, CloudRain, Wind, Thermometer,
-  CloudSun, Sun, Cloud, CloudLightning, CloudDrizzle, CalendarDays, Info, Sprout,
+  CloudSun, Sun, Cloud, CloudLightning, CloudDrizzle, CalendarDays, Info, Sprout, AlertTriangle,
 } from 'lucide-react';
 import { PageHeader, SectionHeading, SampleDataNote, Spinner, Modal } from '@/components/ui';
 import { SOILS, CLIMATES, type SoilInfo, type ClimateZone } from '@/data/knowledge';
@@ -26,6 +26,7 @@ interface ForecastDay {
   max: number;
   min: number;
   rainChance: number;
+  rain: number;
   code: number;
 }
 
@@ -51,11 +52,13 @@ function codeInfo(code: number) {
 
 // Sample forecast shown only when the live weather service cannot be reached.
 const SAMPLE_FORECAST: ForecastDay[] = [
-  { date: 'Today', max: 31, min: 22, rainChance: 20, code: 2 },
-  { date: 'Day 2', max: 30, min: 22, rainChance: 35, code: 61 },
-  { date: 'Day 3', max: 29, min: 21, rainChance: 60, code: 63 },
-  { date: 'Day 4', max: 28, min: 21, rainChance: 45, code: 61 },
-  { date: 'Day 5', max: 30, min: 22, rainChance: 15, code: 1 },
+  { date: 'Today', max: 31, min: 22, rainChance: 20, rain: 0, code: 2 },
+  { date: 'Day 2', max: 30, min: 22, rainChance: 35, rain: 2, code: 61 },
+  { date: 'Day 3', max: 29, min: 21, rainChance: 60, rain: 8, code: 63 },
+  { date: 'Day 4', max: 28, min: 21, rainChance: 45, rain: 4, code: 61 },
+  { date: 'Day 5', max: 30, min: 22, rainChance: 15, rain: 0, code: 1 },
+  { date: 'Day 6', max: 32, min: 23, rainChance: 10, rain: 0, code: 0 },
+  { date: 'Day 7', max: 31, min: 22, rainChance: 25, rain: 1, code: 2 },
 ];
 
 function sampleCurrent(label: string): CurrentWeather {
@@ -76,7 +79,7 @@ async function fetchWeather(location: string): Promise<{ current: CurrentWeather
   const wRes = await fetch(
     `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
     `&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code` +
-    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5`
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=7`
   );
   if (!wRes.ok) throw new Error('weather failed');
   const w = await wRes.json();
@@ -93,11 +96,12 @@ async function fetchWeather(location: string): Promise<{ current: CurrentWeather
       isSample: false,
       locationLabel: label,
     },
-    forecast: w.daily.time.map((d: string, i: number) => ({
+          forecast: w.daily.time.map((d: string, i: number) => ({
       date: new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }),
       max: Math.round(w.daily.temperature_2m_max[i]),
       min: Math.round(w.daily.temperature_2m_min[i]),
       rainChance: w.daily.precipitation_probability_max?.[i] ?? 0,
+      rain: Math.round((w.daily.precipitation_sum?.[i] ?? 0) * 10) / 10,
       code: w.daily.weather_code[i],
     })),
   };
@@ -250,9 +254,9 @@ export default function Weather() {
             </motion.div>
 
             <h3 className="text-lg font-semibold text-ink mb-4 flex items-center gap-2">
-              <Thermometer className="w-5 h-5 text-primary-700" /> 5-Day Forecast
+              <Thermometer className="w-5 h-5 text-primary-700" /> 7-Day Forecast
             </h3>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 mb-4">
               {forecast.map((d, i) => {
                 const info = codeInfo(d.code);
                 return (
@@ -280,6 +284,38 @@ export default function Weather() {
           </section>
         ) : null}
 
+        {/* Weather alerts */}
+        {current && (current.temp >= 38 || current.temp <= 5 || current.rain > 20) && (
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 flex items-start gap-2" role="alert">
+            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div>
+              <strong>Weather alert:</strong>{' '}
+              {current.temp >= 38 && 'High temperature - protect crops from heat stress and irrigate in the evening. '}
+              {current.temp <= 5 && 'Low temperature - protect young plants from cold and frost. '}
+              {current.rain > 20 && 'Heavy rainfall - check drainage and avoid waterlogging.'}
+            </div>
+          </div>
+        )}
+
+        {/* Weather chart (rain probability) */}
+        {forecast.length > 0 && (
+          <div className="card p-5 mb-6">
+            <h3 className="text-sm font-semibold text-ink mb-4 flex items-center gap-2">
+              <CloudRain className="w-4 h-4 text-primary-700" /> Rain probability - 7 days
+            </h3>
+            <div className="flex items-end gap-2 h-32">
+              {forecast.map((d, i) => (
+                <div key={d.date + i} className="flex-1 flex flex-col items-center gap-1">
+                  <div className="w-full bg-primary-100 rounded-t-md relative" style={{ height: `${Math.max(4, d.rainChance)}%` }}>
+                    <div className="absolute inset-0 bg-primary-600/70 rounded-t-md" />
+                  </div>
+                  <span className="text-[10px] text-muted">{d.rainChance}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Farming tip tied to forecast */}
         {forecast.length > 0 && (
           <div className="card p-5 mb-14 flex gap-3 bg-primary-50/60 border border-primary-100">
@@ -288,6 +324,22 @@ export default function Weather() {
               <strong>Farming tip:</strong> if the forecast shows more than 50% rain probability, postpone spraying
               and fertilizer application - heavy rain washes them away. Plan irrigation on dry days only.
             </p>
+          </div>
+        )}
+
+        {/* Weather-based farming suggestions */}
+        {current && (
+          <div className="card p-5 mb-14 bg-amber-50/60 border border-amber-100">
+            <h3 className="text-sm font-semibold text-ink mb-2 flex items-center gap-2">
+              <Sprout className="w-4 h-4 text-primary-700" /> Weather-based farming suggestions
+            </h3>
+            <ul className="text-sm text-muted space-y-1.5 list-disc pl-5">
+              {current.humidity > 80 && <li>High humidity - watch for fungal diseases; ensure good air flow.</li>}
+              {current.temp > 32 && <li>Hot weather - irrigate in the evening and mulch to save moisture.</li>}
+              {current.rain > 5 && <li>Recent rain - delay fertilizer and pesticide spraying.</li>}
+              {current.rain === 0 && current.temp > 28 && <li>Dry and warm - plan irrigation for moisture-stressed crops.</li>}
+              <li>Always confirm spray and fertilizer plans with your local agriculture officer.</li>
+            </ul>
           </div>
         )}
 

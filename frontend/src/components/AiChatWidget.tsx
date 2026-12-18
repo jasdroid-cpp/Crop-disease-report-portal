@@ -6,6 +6,12 @@ import { localAiAnswer, AI_SUGGESTIONS, type AiMessage } from '@/lib/aiAssistant
 
 export default function AiChatWidget() {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const handler = () => setOpen(true);
+    window.addEventListener('open-ai-chat', handler);
+    return () => window.removeEventListener('open-ai-chat', handler);
+  }, []);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<AiMessage[]>([
