@@ -10,21 +10,44 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 
 /**
- * MySQL access through a shared connection pool.
+ * MySQL access through a shared connection pool with TLS encryption.
  *
  * Configuration is read from environment variables first, then from an
  * optional db.properties on the classpath (see db.properties.example), then
  * from the local-development defaults.
  *
- *   DB_URL        jdbc:mysql://localhost:3306/krishimitra?...
- *   DB_USER       MySQL user
+ * SECURITY IMPORTANT: Do NOT use 'root' in production.
+ *
+ * For production deployment, create a dedicated database user with minimal privileges:
+ *
+ * CREATE USER 'krishimitra_user'@'localhost' IDENTIFIED BY 'YOUR_STRONG_PASSWORD';
+ * GRANT SELECT, INSERT, UPDATE, DELETE ON krishimitra.* TO 'krishimitra_user'@'localhost';
+ * FLUSH PRIVILEGES;
+ *
+ * Recommended environment variables:
+ *   DB_USER=krishimitra_user
+ *   DB_PASSWORD=YOUR_STRONG_PASSWORD
+ *
+ * Then configure in db.properties (optional):
+ *   db.user=krishimitra_user
+ *   db.password=YOUR_STRONG_PASSWORD
+ *
+ * Environment Variables:
+ *   DB_URL        jdbc:mysql://localhost:3306/krishimitra?useTLS=true&requireTLS=true (DB_URL, default URL below)
+ *   DB_USER       MySQL user (for production, use dedicated user NOT root)
  *   DB_PASSWORD   MySQL password
  *   DB_POOL_SIZE  maximum pooled connections (default 10)
  */
 public class DatabaseConfig {
 
+    /**
+     * useTLS=true&requireTLS=true: Encrypt database connections with TLS.
+     * - requireTLS=true: REQUIRES connection to use TLS; will be rejected without encryption
+     * - prevents plaintext transmission of credentials and data over network
+     * - This is CRITICAL for production security
+     */
     private static final String DEFAULT_URL =
-        "jdbc:mysql://localhost:3306/krishimitra?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+        "jdbc:mysql://localhost:3306/krishimitra?useTLS=true&requireTLS=true&sslMode=REQUIRED&allowPublicKeyRetrieval=true&serverTimezone=UTC";
 
     private static final Properties PROPS = loadProps();
 
@@ -32,7 +55,7 @@ public class DatabaseConfig {
         setting("DB_URL", "db.url", DEFAULT_URL);
 
     private static final String USER =
-        setting("DB_USER", "db.user", "root");
+        setting("DB_USER", "db.user", "root");  // WARNING: Use dedicated user in production!
 
     private static final String PASSWORD =
         setting("DB_PASSWORD", "db.password", null);

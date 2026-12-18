@@ -607,7 +607,7 @@ public class ReportServlet extends HttpServlet {
                 String storedName = null;
 
                 try (PreparedStatement statement = connection.prepareStatement(
-                    "SELECT photo_filename FROMcrop_reports " +
+                    "SELECT photo_filename FROM crop_reports " +
                     "WHERE report_id = ? AND user_id = ? AND photo_data IS NULL"
                 )) {
                     statement.setLong(1, reportId);

@@ -199,7 +199,6 @@ public class AiAssistantServlet extends HttpServlet {
 
         long now = System.currentTimeMillis();
         long windowStart = now - 60_000L;
-        int MAX_LOG_ENTRIES = Math.max(limit, 1);
 
         pruneRequestLog(windowStart, userId);
 
@@ -213,11 +212,6 @@ public class AiAssistantServlet extends HttpServlet {
 
         synchronized (timestamps) {
             while (!timestamps.isEmpty() && timestamps.peekFirst() < windowStart) {
-                timestamps.pollFirst();
-            }
-
-            // Evict oldest entries if we exceed maximum storage
-            while (timestamps.size() >= MAX_LOG_ENTRIES) {
                 timestamps.pollFirst();
             }
 
