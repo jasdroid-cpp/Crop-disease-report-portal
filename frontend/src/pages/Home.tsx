@@ -53,6 +53,7 @@ export default function Home() {
   const { t } = useLanguage();
   const [slide, setSlide] = useState(0);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  const bgVideoRefs = useRef<(HTMLVideoElement | null)[]>([]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -62,15 +63,19 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    videoRefs.current.forEach((video, index) => {
-      if (!video) return;
-      if (index === slide) {
-        video.currentTime = 0;
-        void video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-    });
+    const syncVideos = (refs: (HTMLVideoElement | null)[]) => {
+      refs.forEach((video, index) => {
+        if (!video) return;
+        if (index === slide) {
+          video.currentTime = 0;
+          void video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      });
+    };
+    syncVideos(videoRefs.current);
+    syncVideos(bgVideoRefs.current);
   }, [slide]);
 
   return (
@@ -78,6 +83,24 @@ export default function Home() {
       {/* Hero */}
       <section className="relative overflow-hidden bg-primary-900">
         <img src={IMG.hero} alt="Indian farmer in a green wheat field" className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl" />
+        {/* Blurred video backdrop, covers the whole hero */}
+        <div className="absolute inset-0">
+          {HERO_SLIDES.map((item, index) => (
+            <video
+              key={`bg-${item.src}`}
+              ref={(el) => { bgVideoRefs.current[index] = el; }}
+              src={item.src}
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              tabIndex={-1}
+              className={`absolute inset-0 w-full h-full object-cover scale-110 blur-2xl transition-opacity duration-1000 ${index === slide ? 'opacity-100' : 'opacity-0'}`}
+            />
+          ))}
+        </div>
+        {/* Full, uncropped video */}
         <div className="absolute inset-0">
           {HERO_SLIDES.map((item, index) => (
             <video
@@ -91,7 +114,7 @@ export default function Home() {
               preload="auto"
               aria-hidden="true"
               tabIndex={-1}
-              className={`absolute inset-0 w-full h-full object-contain object-center lg:object-right transition-opacity duration-1000 ${index === slide ? 'opacity-100' : 'opacity-0'}`}
+              className={`absolute inset-0 w-full h-full object-contain object-center transition-opacity duration-1000 ${index === slide ? 'opacity-100' : 'opacity-0'}`}
             />
           ))}
         </div>
