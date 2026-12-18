@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/lib/i18n';
@@ -39,39 +39,64 @@ function NotFound() {
 }
 
 export default function App() {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('km-sidebar-collapsed') === '1';
+    } catch {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('km-sidebar-collapsed', sidebarCollapsed ? '1' : '0');
+    } catch {
+      // Ignore storage errors (private mode, blocked storage).
+    }
+  }, [sidebarCollapsed]);
+
   return (
     <LanguageProvider>
       <AuthProvider>
         <BrowserRouter>
         <ScrollToTop />
-        <div className="min-h-screen flex flex-col">
-          <Header />
-          <main className="flex-1">
-            <ErrorBoundary>
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/weather" element={<Weather />} />
-              <Route path="/season-crop" element={<SeasonCrop />} />
-              <Route path="/fertilizer" element={<FertilizerGuide />} />
-              <Route path="/disease" element={<CropDisease />} />
-              <Route path="/report" element={<ReportProblem />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/account" element={<Account />} />
-              <Route path="/expert-dashboard" element={<Dashboard />} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
-              <Route path="/about" element={<About />} />
-              <Route path="/contact" element={<Contact />} />
-              <Route path="/privacy" element={<Privacy />} />
-              <Route path="/terms" element={<Terms />} />
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-            </ErrorBoundary>
-          </main>
-          <Footer />
-          <GoogleTranslate />
-          <AiChatWidget />
+        <div className="min-h-screen bg-cream">
+          <Header
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((v) => !v)}
+          />
+          <div
+            className={`min-h-screen flex flex-col transition-[padding] duration-300 ease-out ${
+              sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'
+            }`}
+          >
+            <main className="flex-1">
+              <ErrorBoundary>
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/weather" element={<Weather />} />
+                <Route path="/season-crop" element={<SeasonCrop />} />
+                <Route path="/fertilizer" element={<FertilizerGuide />} />
+                <Route path="/disease" element={<CropDisease />} />
+                <Route path="/report" element={<ReportProblem />} />
+                <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/account" element={<Account />} />
+                <Route path="/expert-dashboard" element={<Dashboard />} />
+                <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} />
+                <Route path="/about" element={<About />} />
+                <Route path="/contact" element={<Contact />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/terms" element={<Terms />} />
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+              </ErrorBoundary>
+            </main>
+            <Footer />
+            <GoogleTranslate />
+            <AiChatWidget />
           </div>
+        </div>
         </BrowserRouter>
       </AuthProvider>
     </LanguageProvider>

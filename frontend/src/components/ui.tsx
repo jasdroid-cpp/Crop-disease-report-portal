@@ -4,22 +4,24 @@ import { Sprout, ChevronRight, ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLanguage } from '@/lib/i18n';
 
-export function Logo({ light = false }: { light?: boolean }) {
+export function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   const { t } = useLanguage();
 
   return (
-    <Link to="/" className="flex items-center gap-2.5 group notranslate" translate="no">
-      <span className={`flex items-center justify-center w-10 h-10 rounded-xl ${light ? 'bg-white/15' : 'bg-primary-900'} transition-transform group-hover:scale-105`}>
+    <Link to="/" className={`flex items-center gap-2.5 group notranslate ${compact ? 'justify-center' : ''}`} translate="no">
+      <span className={`flex items-center justify-center w-10 h-10 rounded-xl shrink-0 ${light ? 'bg-white/15' : 'bg-primary-900'} transition-transform group-hover:scale-105`}>
         <Sprout className={`w-6 h-6 ${light ? 'text-white' : 'text-accent-400'}`} />
       </span>
-      <span className="flex flex-col leading-none">
-        <span className={`text-lg font-bold tracking-tight ${light ? 'text-white' : 'text-primary-900'}`}>
-          {t('brandName')}
+      {!compact && (
+        <span className="flex flex-col leading-none">
+          <span className={`text-lg font-bold tracking-tight ${light ? 'text-white' : 'text-primary-900'}`}>
+            {t('brandName')}
+          </span>
+          <span className={`text-[11px] font-medium ${light ? 'text-primary-100' : 'text-muted'}`}>
+            {t('brandTagline')}
+          </span>
         </span>
-        <span className={`text-[11px] font-medium ${light ? 'text-primary-100' : 'text-muted'}`}>
-          {t('brandTagline')}
-        </span>
-      </span>
+      )}
     </Link>
   );
 }
