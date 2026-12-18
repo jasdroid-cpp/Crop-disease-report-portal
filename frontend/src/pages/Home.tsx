@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -31,6 +32,14 @@ const SERVICES = [
   },
 ];
 
+const HERO_SLIDES = [
+  { src: 'videos/video1.mp4', poster: '/crops/wheat.jpg' },
+  { src: 'videos/video2.mp4', poster: '/crops/rice.jpg' },
+  { src: 'videos/video3.mp4', poster: '/crops/tomato.jpg' },
+];
+
+const SLIDE_INTERVAL_MS = 9000;
+
 const WHY = [
   { icon: BookOpen, title: 'Easy farming information', desc: 'Simple language, clear guides - designed for every farmer.' },
   { icon: CloudRainWind, title: 'Crop-specific guidance', desc: 'Advice filtered by your crop, season, soil and region.' },
@@ -42,12 +51,50 @@ const WHY = [
 export default function Home() {
   const { profile } = useAuth();
   const { t } = useLanguage();
+  const [slide, setSlide] = useState(0);
+  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setSlide((prev) => (prev + 1) % HERO_SLIDES.length);
+    }, SLIDE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    videoRefs.current.forEach((video, index) => {
+      if (!video) return;
+      if (index === slide) {
+        video.currentTime = 0;
+        void video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    });
+  }, [slide]);
 
   return (
     <div>
       {/* Hero */}
-      <section className="relative overflow-hidden">
+      <section className="relative overflow-hidden bg-primary-900">
         <img src={IMG.hero} alt="Indian farmer in a green wheat field" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0">
+          {HERO_SLIDES.map((item, index) => (
+            <video
+              key={item.src}
+              ref={(el) => { videoRefs.current[index] = el; }}
+              src={item.src}
+              poster={item.poster}
+              muted
+              loop
+              playsInline
+              preload="auto"
+              aria-hidden="true"
+              tabIndex={-1}
+              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${index === slide ? 'opacity-100' : 'opacity-0'}`}
+            />
+          ))}
+        </div>
         <div className="absolute inset-0 bg-gradient-to-r from-primary-900/90 via-primary-900/70 to-primary-900/30" />
         <div className="container-page relative py-24 sm:py-32 lg:py-40">
           <motion.div

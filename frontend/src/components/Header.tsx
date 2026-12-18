@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   CloudSun, CalendarDays, FlaskConical, Bug, FileUp,
   LogOut, LayoutDashboard, UserCircle, Menu, X,
-  Bot, Bell, Sprout, Video,
+  Bell, Sprout,
 } from 'lucide-react';
 import { Logo } from './ui';
 import LanguageSelector from './LanguageSelector';
@@ -17,10 +17,9 @@ const LINKS = [
   { to: '/fertilizer', key: 'navFertilizer' },
   { to: '/disease', key: 'navDisease' },
   { to: '/report', key: 'navReport' },
-  { to: '/video-gallery', key: 'navVideoGallery' },
 ] as const;
 
-const ICONS = [null, CloudSun, CalendarDays, FlaskConical, Bug, FileUp, Video];
+const ICONS = [null, CloudSun, CalendarDays, FlaskConical, Bug, FileUp];
 
 export default function Header() {
   const { user, profile, signOut } = useAuth();
@@ -46,10 +45,6 @@ export default function Header() {
       isActive ? 'bg-primary-50 text-primary-900' : 'text-ink/80 hover:text-primary-900 hover:bg-primary-50/60'
     }`;
 
-  const openAi = () => {
-    window.dispatchEvent(new CustomEvent('open-ai-chat'));
-  };
-
   return (
     <header className={`sticky top-0 z-40 border-b transition-all duration-300 ${
       scrolled ? 'bg-white/95 backdrop-blur shadow-sm border-gray-100' : 'bg-white border-transparent'
@@ -66,9 +61,6 @@ export default function Header() {
                 {t(l.key)}
               </NavLink>
             ))}
-            <button onClick={openAi} className="px-3 py-2 rounded-lg text-sm font-medium text-ink/80 hover:text-primary-900 hover:bg-primary-50/60 transition-colors inline-flex items-center gap-1.5">
-              <Bot className="w-4 h-4" /> AI Assistant
-            </button>
           </nav>
 
           <div className="hidden md:flex items-center gap-3">
@@ -152,9 +144,6 @@ export default function Header() {
                 </NavLink>
               );
             })}
-            <button onClick={openAi} className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-ink/80">
-              <Bot className="w-5 h-5 text-primary-600" /> AI Assistant
-            </button>
             <div className="mt-2">
               <LanguageSelector className="w-full" />
             </div>

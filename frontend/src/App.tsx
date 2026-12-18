@@ -4,10 +4,8 @@ import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/lib/i18n';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import AiChatWidget from '@/components/AiChatWidget';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import GoogleTranslate from '@/components/GoogleTranslate';
-import VideoGallery from '@/pages/VideoGallery';
 import Home from '@/pages/Home';
 import Weather from '@/pages/Weather';
 import SeasonCrop from '@/pages/SeasonCrop';
@@ -56,7 +54,6 @@ export default function App() {
               <Route path="/fertilizer" element={<FertilizerGuide />} />
               <Route path="/disease" element={<CropDisease />} />
               <Route path="/report" element={<ReportProblem />} />
-              <Route path="/video-gallery" element={<VideoGallery />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/account" element={<Account />} />
               <Route path="/expert-dashboard" element={<Dashboard />} />
@@ -71,7 +68,6 @@ export default function App() {
             </ErrorBoundary>
           </main>
           <Footer />
-          <AiChatWidget />
           <GoogleTranslate />
           </div>
         </BrowserRouter>
