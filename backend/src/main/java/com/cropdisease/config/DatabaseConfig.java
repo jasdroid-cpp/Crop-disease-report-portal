@@ -16,7 +16,10 @@ import com.zaxxer.hikari.HikariDataSource;
  * optional db.properties on the classpath (see db.properties.example), then
  * from the local-development defaults.
  *
- * SECURITY IMPORTANT: Do NOT use 'root' in production.
+ * IMPORTANT SECURITY:
+ * - Do NOT use 'root' in production
+ * - Always use TLS encryption (requireTLS=true)
+ * - Use dedicated database user with minimal privileges
  *
  * For production deployment, create a dedicated database user with minimal privileges:
  *

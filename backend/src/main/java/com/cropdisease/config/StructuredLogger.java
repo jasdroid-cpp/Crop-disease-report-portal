@@ -3,6 +3,7 @@ package com.cropdisease.config;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.Map;
+import java.util.StringJoiner;
 
 /**
  * Structured logging utility for production-quality logging.
@@ -119,32 +120,16 @@ public final class StructuredLogger {
      * Internal logging implementation.
      * For production, integrate this with a framework like SLF4J + Logback.
      * For now, we use simple formatting with fallback to System.err.
+     *
+     * SECURITY: Logging must not expose sensitive data such as passwords,
+     * API keys, user credentials, or PII. Filter data before logging.
      */
     private static void log(
             Level level,
             String message,
             Throwable throwable
     ) {
-        if (!level.isAtLeast(getMinLevel())) {
-            return; // Below minimum log level
-        }
-
-        String timestamp = DateTimeFormatter.ISO_INSTANT.format(Instant.now());
-        String levelStr = level.name();
-        String formattedMessage;
-
-        // In production, log to proper logging framework
-        // For now, use structured JSON format when data exists
-        if (throwable != null) {
-            formattedMessage = String.format("[%s] %s: %s - %s",
-                timestamp, levelStr, message, throwable.getMessage());
-            System.err.println(formattedMessage);
-            throwable.printStackTrace(System.err);
-        } else {
-            formattedMessage = String.format("[%s] %s: %s",
-                timestamp, levelStr, message);
-            System.err.println(formattedMessage);
-        }
+        log(level, message, throwable, null);
     }
 
     /**
@@ -155,32 +140,14 @@ public final class StructuredLogger {
             String message,
             Map<String, Object> data
     ) {
-        if (!level.isAtLeast(getMinLevel())) {
-            return;
-        }
-
-        String timestamp = DateTimeFormatter.ISO_INSTANT.format(Instant.now());
-        String levelStr = level.name();
-
-        // Build structured log entry
-        StringBuilder logBuilder = new StringBuilder();
-        logBuilder.append(String.format("[%s] %s: %s", timestamp, levelStr, message));
-
-        if (data != null && !data.isEmpty()) {
-            logBuilder.append(" | Data: ");
-            data.forEach((key, value) -> {
-                if (logBuilder.length() > 0) {
-                    logBuilder.append(", ");
-                }
-                logBuilder.append(key).append("=").append(value);
-            });
-        }
-
-        System.err.println(logBuilder.toString());
+        log(level, message, null, data);
     }
 
     /**
      * Internal logging implementation with exception and data.
+     *
+     * SECURITY: line breaks in messages and values are escaped so a user
+     * controlled value cannot forge extra log lines.
      */
     private static void log(
             Level level,
@@ -195,25 +162,37 @@ public final class StructuredLogger {
         String timestamp = DateTimeFormatter.ISO_INSTANT.format(Instant.now());
         String levelStr = level.name();
 
-        // Build structured log entry with data
         StringBuilder logBuilder = new StringBuilder();
-        logBuilder.append(String.format("[%s] %s: %s", timestamp, levelStr, message));
+        logBuilder.append(String.format("[%s] %s: %s",
+            timestamp, levelStr, sanitize(message)));
+
+        if (throwable != null && throwable.getMessage() != null) {
+            logBuilder.append(" - ").append(sanitize(throwable.getMessage()));
+        }
 
         if (data != null && !data.isEmpty()) {
             logBuilder.append(" | Data: ");
-            data.forEach((key, value) -> {
-                if (logBuilder.length() > 0) {
-                    logBuilder.append(", ");
-                }
-                logBuilder.append(key).append("=").append(value);
-            });
+            StringJoiner joiner = new StringJoiner(", ");
+            data.forEach((key, value) ->
+                joiner.add(sanitize(key) + "=" + sanitize(String.valueOf(value)))
+            );
+            logBuilder.append(joiner);
         }
 
-        System.err.println(logBuilder.toString());
+        System.err.println(logBuilder);
 
         if (throwable != null) {
             throwable.printStackTrace(System.err);
         }
+    }
+
+    private static String sanitize(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value
+            .replace("\r", "\\r")
+            .replace("\n", "\\n");
     }
 
     /**

@@ -21,6 +21,11 @@ public class AuthService {
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
 
+    // Column limits in the `users` table.
+    private static final int MAX_FULL_NAME_LENGTH = 120;
+    private static final int MAX_EMAIL_LENGTH = 255;
+    private static final int MAX_MOBILE_LENGTH = 20;
+
     // =====================================
     // 1. USER REGISTRATION
     // =====================================
@@ -38,12 +43,30 @@ public class AuthService {
             throw new IllegalArgumentException("Full name is required.");
         }
 
-        if (email == null || !EMAIL_PATTERN.matcher(email.trim()).matches()) {
+        if (fullName.trim().length() > MAX_FULL_NAME_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Full name must be " + MAX_FULL_NAME_LENGTH + " characters or fewer."
+            );
+        }
+
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("Enter a valid email address.");
+        }
+
+        if (email.trim().length() > MAX_EMAIL_LENGTH) {
+            throw new IllegalArgumentException("Email address is too long.");
+        }
+
+        if (!EMAIL_PATTERN.matcher(email.trim()).matches()) {
             throw new IllegalArgumentException("Enter a valid email address.");
         }
 
         if (mobileNumber == null || mobileNumber.trim().isEmpty()) {
             throw new IllegalArgumentException("Mobile number is required.");
+        }
+
+        if (mobileNumber.trim().length() > MAX_MOBILE_LENGTH) {
+            throw new IllegalArgumentException("Mobile number is too long.");
         }
 
         if (password == null || password.length() < 8) {

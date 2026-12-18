@@ -1,18 +1,23 @@
 package com.cropdisease.config;
 
 import java.io.IOException;
-import java.io.FileWriter;
-import java.io.PrintWriter;
-import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -46,10 +51,6 @@ import jakarta.servlet.http.HttpServletRequest;
  */
 public final class AuditLogger {
 
-    // Allowed storage modes: file, memory_only (development/debug only)
-    private static final String STORAGE_MODE =
-        System.getenv().getOrDefault("AUDIT_LOG_STORAGE", "file");
-
     /**
      * Directory where audit logs are stored. Can be overridden via AUDIT_LOG_DIR env var.
      */
@@ -72,16 +73,26 @@ public final class AuditLogger {
      * Prevents audit failures from slowing down HTTP request processing.
      */
     private static final ExecutorService auditExecutor =
-        Executors.newFixedThreadPool(4, r -> {
-            Thread thread = new Thread(r, "audit-log-worker");
-            thread.setDaemon(true);
-            return thread;
-        });
+        new ThreadPoolExecutor(4, 4, 0L, TimeUnit.MILLISECONDS,
+            new ArrayBlockingQueue<>(1000),
+            r -> {
+                Thread thread = new Thread(r, "audit-log-worker");
+                thread.setDaemon(true);
+                return thread;
+            },
+            new ThreadPoolExecutor.CallerRunsPolicy());
 
     /**
      * Concurrent counter to track number of pending operations.
      */
     private static final AtomicInteger pendingOperations = new AtomicInteger(0);
+
+    /** Number of entries added since the last retention pass. */
+    private static final AtomicInteger entriesSinceArchive = new AtomicInteger(0);
+
+    private static final Pattern TIMESTAMP_FIELD = Pattern.compile(
+        "\"timestamp\":\"([^\"]+)\""
+    );
 
     private AuditLogger() {
         // Prevent object creation
@@ -106,13 +117,33 @@ public final class AuditLogger {
             Long resourceId,
             String details
     ) {
-        // Increment pending operations counter
+        // SECURITY: read the request fields on the request thread. The
+        // container may recycle the request object as soon as the response is
+        // sent, before the async worker runs.
+        long resolvedUserId = -1L;
+        String resolvedIp = "unknown";
+        String resolvedUserAgent = "";
+        try {
+            resolvedUserId = getUserIdFromRequest(request);
+            resolvedIp = request != null ? request.getRemoteAddr() : "unknown";
+            resolvedUserAgent = truncateString(
+                request != null ? request.getHeader("User-Agent") : null, 255);
+        } catch (RuntimeException e) {
+            // Never let audit metadata collection break the caller's action.
+        }
+
+        final long userId = resolvedUserId;
+        final String ipAddress = resolvedIp;
+        final String userAgent = resolvedUserAgent;
+
+        // A fixed-size queue with CallerRunsPolicy keeps memory bounded and
+        // still writes the entry instead of silently dropping it.
         pendingOperations.incrementAndGet();
 
-        // Submit as asynchronous task
         auditExecutor.submit(() -> {
             try {
-                logInternal(request, action, resourceType, resourceId, details);
+                logInternal(userId, ipAddress, userAgent,
+                    action, resourceType, resourceId, details);
             } finally {
                 pendingOperations.decrementAndGet();
             }
@@ -124,22 +155,19 @@ public final class AuditLogger {
      * This method is synchronized to prevent race conditions during writing.
      */
     private static synchronized void logInternal(
-            HttpServletRequest request,
+            long userId,
+            String ipAddress,
+            String userAgent,
             String action,
             String resourceType,
             Long resourceId,
             String details
     ) {
         try {
-            long userId = getUserIdFromRequest(request);
             long reportOrResourceId = resourceId != null ? resourceId : -1L;
-            String ipAddress = request != null ? request.getRemoteAddr() : "unknown";
-            String userAgent = truncateString(request != null ?
-                request.getHeader("User-Agent") : null, 255);
 
             String timestamp = DateTimeFormatter.ISO_INSTANT.format(Instant.now());
-            String detailedDetails = details != null ?
-                escapeJson(details).replace("\n", "\\n").replace("\r", "\\r") : "";
+            String detailedDetails = escapeJson(details);
 
             String jsonLine = String.format(
                 "{\"userId\":%d,\"action\":\"%s\",\"resourceType\":\"%s\",\"resourceId\":%d," +
@@ -159,18 +187,29 @@ public final class AuditLogger {
             if (logFile.getParent() != null) {
                 Files.createDirectories(logFile.getParent());
             }
-            Files.write(logFile, (jsonLine + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                java.nio.file.StandardOpenOption.CREATE,
-                java.nio.file.StandardOpenOption.APPEND);
+            Files.write(logFile, (jsonLine + "\n").getBytes(StandardCharsets.UTF_8),
+                StandardOpenOption.CREATE,
+                StandardOpenOption.APPEND);
 
-            // Periodic cleanup task (run every 100 operations to avoid overhead)
-            if (pendingOperations.get() % 100 == 0) {
+            // Run retention cleanup every 1000 entries instead of on every
+            // write, so the log file is not re-read on each request.
+            if (entriesSinceArchive.incrementAndGet() >= 1000) {
+                entriesSinceArchive.set(0);
                 archiveOldLogs();
             }
 
         } catch (IOException | RuntimeException e) {
-            // Log could not be written - cannot throw exception as this would slow down business operations
-            StructuredLogger.error("Failed to write audit log", e);
+            // SECURITY: Audit logs are critical for compliance.
+            // Log the exception and continue to prevent business disruption,
+            // but include detailed error info for forensic analysis.
+            String errorMsg = String.format(
+                "Critical audit log failure: path=%s, error=%s",
+                auditLogPath(),
+                e.getMessage()
+            );
+            StructuredLogger.error(errorMsg, e);
+            // For production systems, consider sending alerts or dropping logs to a
+            // dead letter queue for manual review if this happens repeatedly.
         }
     }
 
@@ -219,7 +258,7 @@ public final class AuditLogger {
             // Session access failed - user not authenticated
         }
 
-        // If no session, try to get user from Basic Auth header
+        // If no session, try the authenticated principal.
         try {
             if (request != null) {
                 var principal = request.getUserPrincipal();
@@ -249,11 +288,25 @@ public final class AuditLogger {
         if (input == null) {
             return "";
         }
-        return input.replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\n", "\\n")
-            .replace("\r", "\\r")
-            .replace("\t", "\\t");
+        StringBuilder escaped = new StringBuilder(input.length() + 16);
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            switch (c) {
+                case '\\' -> escaped.append("\\\\");
+                case '"' -> escaped.append("\\\"");
+                case '\n' -> escaped.append("\\n");
+                case '\r' -> escaped.append("\\r");
+                case '\t' -> escaped.append("\\t");
+                default -> {
+                    if (c < 0x20) {
+                        escaped.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        escaped.append(c);
+                    }
+                }
+            }
+        }
+        return escaped.toString();
     }
 
     /**
@@ -275,29 +328,57 @@ public final class AuditLogger {
      */
     private static void archiveOldLogs() {
         try {
-            java.nio.file.Path logFile = Paths.get(auditLogPath());
+            Path logFile = Paths.get(auditLogPath());
             if (!Files.exists(logFile)) {
                 return;
             }
 
-            Instant cutoffDate = Instant.now().minusSeconds(RETENTION_DAYS * 24 * 60 * 60);
+            Instant cutoffDate = Instant.now().minusSeconds(RETENTION_DAYS * 24L * 60L * 60L);
+            List<String> kept = new ArrayList<>();
+            boolean removed = false;
 
-            try (var stream = Files.lines(logFile, java.nio.charset.StandardCharsets.UTF_8)) {
-                stream
-                    .filter(line -> !line.trim().isEmpty())
-                    .forEach(line -> {
-                        // Simple heuristic: parse timestamp and archive if too old
-                        // This is a basic implementation - consider adding structured parsing for production
-                        if (!line.startsWith("{") || line.endsWith("}")) {
-                            return; // Not a valid JSON line, skip
-                        }
-                    });
+            for (String line : Files.readAllLines(logFile, StandardCharsets.UTF_8)) {
+                if (line.isBlank()) {
+                    continue;
+                }
+
+                Instant timestamp = timestampOf(line);
+
+                if (timestamp != null && timestamp.isBefore(cutoffDate)) {
+                    removed = true;
+                } else {
+                    kept.add(line);
+                }
+            }
+
+            if (!removed) {
+                return;
+            }
+
+            Path temp = logFile.resolveSibling(logFile.getFileName() + ".tmp");
+            Files.write(temp, kept, StandardCharsets.UTF_8);
+
+            try {
+                Files.move(temp, logFile,
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
             } catch (IOException e) {
-                // Log rotation failed - not critical enough to prevent audit logging
-                StructuredLogger.warn("Audit log rotation skipped: " + e.getMessage());
+                Files.move(temp, logFile, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (Exception e) {
             StructuredLogger.error("Could not archive old audit logs", e);
+        }
+    }
+
+    private static Instant timestampOf(String line) {
+        Matcher matcher = TIMESTAMP_FIELD.matcher(line);
+        if (!matcher.find()) {
+            return null;
+        }
+        try {
+            return Instant.parse(matcher.group(1));
+        } catch (RuntimeException e) {
+            return null;
         }
     }
 

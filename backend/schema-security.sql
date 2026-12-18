@@ -101,11 +101,11 @@ CREATE TABLE IF NOT EXISTS audit_log (
   `ip_address` varchar(45) DEFAULT NULL,
   `user_agent` varchar(255) DEFAULT NULL,
   `details` text,
-  `timestamp` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`audit_id`),
   KEY `idx_audit_user_id` (`user_id`),
   KEY `idx_audit_resource` (`resource_type`, `resource_id`),
-  KEY `idx_audit_timestamp` (`timestamp`)
+  KEY `idx_audit_created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ======================================================================

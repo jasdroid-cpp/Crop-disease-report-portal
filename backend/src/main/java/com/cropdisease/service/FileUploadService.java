@@ -234,6 +234,6 @@ public final class FileUploadService {
             unitIndex++;
         }
 
-        return String.format("%.2f %s", size, units[unitIndex]);
+        return String.format(Locale.ROOT, "%.2f %s", size, units[unitIndex]);
     }
 }
