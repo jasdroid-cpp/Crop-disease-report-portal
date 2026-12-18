@@ -9,6 +9,7 @@ const QUICK_LINKS = [
   { to: '/fertilizer', key: 'navFertilizer' },
   { to: '/disease', key: 'navDisease' },
   { to: '/report', key: 'navReport' },
+  { to: '/video-gallery', key: 'navVideoGallery' },
 ] as const;
 
 const INFO_LINKS = [

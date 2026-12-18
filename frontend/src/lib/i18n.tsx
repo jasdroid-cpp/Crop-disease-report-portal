@@ -26,6 +26,7 @@ export const en = {
   navFertilizer: 'Fertilizer Guide',
   navDisease: 'Crop Disease',
   navReport: 'Report a Problem',
+  navVideoGallery: 'Video Gallery',
   login: 'Login',
   register: 'Register',
   logout: 'Logout',
@@ -63,7 +64,7 @@ const translations: Record<LanguageCode, Translation> = {
   en,
   hi: {
     navHome: 'होम', navWeather: 'मौसम, मिट्टी और जलवायु', navSeason: 'मौसमी फसल',
-    navFertilizer: 'उर्वरक मार्गदर्शिका', navDisease: 'फसल रोग', navReport: 'समस्या दर्ज करें',
+    navFertilizer: 'उर्वरक मार्गदर्शिका', navDisease: 'फसल रोग', navReport: 'समस्या दर्ज करें', navVideoGallery: 'वीडियो गैलरी',
     login: 'लॉग इन', register: 'पंजीकरण', logout: 'लॉग आउट', dashboard: 'डैशबोर्ड', language: 'भाषा',
     reportTitle: 'फसल की समस्या दर्ज करें',
     reportSubtitle: 'अपनी फसल की समस्या बताएं और कृषि विशेषज्ञों से मार्गदर्शन पाएं।',
@@ -80,7 +81,7 @@ const translations: Record<LanguageCode, Translation> = {
   },
   mr: {
     navHome: 'मुख्यपृष्ठ', navWeather: 'हवामान, माती आणि वातावरण', navSeason: 'हंगामी पीक',
-    navFertilizer: 'खते मार्गदर्शक', navDisease: 'पिकांचे रोग', navReport: 'समस्या नोंदवा',
+    navFertilizer: 'खते मार्गदर्शक', navDisease: 'पिकांचे रोग', navReport: 'समस्या नोंदवा', navVideoGallery: 'व्हिडिओ गॅलरी',
     login: 'लॉग इन', register: 'नोंदणी', logout: 'लॉग आउट', dashboard: 'डॅशबोर्ड', language: 'भाषा',
     reportTitle: 'पिकाची समस्या नोंदवा',
     reportSubtitle: 'तुमच्या पिकाची समस्या सांगा आणि कृषी तज्ञांकडून मार्गदर्शन मिळवा.',

@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   CloudSun, CalendarDays, FlaskConical, Bug, FileUp,
   LogOut, LayoutDashboard, UserCircle, Menu, X,
-  Bot, Bell, Sprout,
+  Bot, Bell, Sprout, Video,
 } from 'lucide-react';
 import { Logo } from './ui';
 import LanguageSelector from './LanguageSelector';
@@ -17,9 +17,10 @@ const LINKS = [
   { to: '/fertilizer', key: 'navFertilizer' },
   { to: '/disease', key: 'navDisease' },
   { to: '/report', key: 'navReport' },
+  { to: '/video-gallery', key: 'navVideoGallery' },
 ] as const;
 
-const ICONS = [null, CloudSun, CalendarDays, FlaskConical, Bug, FileUp];
+const ICONS = [null, CloudSun, CalendarDays, FlaskConical, Bug, FileUp, Video];
 
 export default function Header() {
   const { user, profile, signOut } = useAuth();
