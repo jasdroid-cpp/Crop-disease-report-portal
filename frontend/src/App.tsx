@@ -6,6 +6,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import GoogleTranslate from '@/components/GoogleTranslate';
+import AiChatWidget from '@/components/AiChatWidget';
 import Home from '@/pages/Home';
 import Weather from '@/pages/Weather';
 import SeasonCrop from '@/pages/SeasonCrop';
@@ -69,6 +70,7 @@ export default function App() {
           </main>
           <Footer />
           <GoogleTranslate />
+          <AiChatWidget />
           </div>
         </BrowserRouter>
       </AuthProvider>
