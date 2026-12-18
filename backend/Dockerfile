@@ -29,6 +29,12 @@ RUN rm -rf /usr/local/tomcat/webapps/*
 COPY --from=build /src/target/crop-disease-backend.war \
      /usr/local/tomcat/webapps/crop-disease-backend.war
 
+# Create audit log directory with proper permissions
+# This directory is documented in AuditLogger.java for production deployment
+RUN mkdir -p /var/log/krishimitra && \
+    chown -R tomcat:tomcat /var/log/krishimitra && \
+    chmod 775 /var/log/krishimitra
+
 # Cross-site session cookies: SameSite=None plus proxy-aware Secure.
 # See docker/context.xml for why both settings are required.
 COPY docker/context.xml /usr/local/tomcat/conf/context.xml

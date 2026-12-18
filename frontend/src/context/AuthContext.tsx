@@ -53,7 +53,7 @@ interface AuthContextValue {
   ) => Promise<{ error: string | null }>;
   signInAsGuest: () => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
-  deleteAccount: () => Promise<{ error: string | null }>;
+  deleteAccount: (currentPassword: string) => Promise<{ error: string | null }>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -230,29 +230,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // Logout.
+  //
+  // The login page is opened with a full page load on purpose:
+  // 1. The session is gone, so every page state tied to the old user is
+  //    thrown away at once.
+  // 2. The old page is never re-rendered after logout. The translation
+  //    widget changes the page outside React, and a re-render of that
+  //    changed page could break it (the blank page some users saw).
   const signOut = async () => {
-    const revision = ++authRevision.current;
+    ++authRevision.current;
 
     try {
       await apiRequest('/auth/logout', {
         method: 'POST',
       });
     } catch {
-      // Clear the local session even if the logout request fails.
-    } finally {
-      if (revision === authRevision.current) {
-        applySession(null);
-      }
+      // Continue to the login page even if the logout request fails.
     }
+
+    window.location.assign('/login');
   };
 
   // Permanently delete the logged-in account and everything saved with it.
-  const deleteAccount = async () => {
+  const deleteAccount = async (currentPassword: string) => {
     const revision = ++authRevision.current;
 
     try {
       await apiRequest('/auth/account', {
         method: 'DELETE',
+        body: JSON.stringify({ currentPassword }),
       });
 
       if (revision === authRevision.current) {

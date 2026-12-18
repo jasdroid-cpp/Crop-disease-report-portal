@@ -1,6 +1,8 @@
 // Shared domain types for the KrishiMitra app. These mirror the tables
 // exposed by the Java (MySQL) backend REST API.
 
+import type { CropDiagnosis } from './cropDoctor';
+
 export interface UserProfile {
   id: string;
   full_name: string;
@@ -33,6 +35,9 @@ export interface CropReport {
   gps_location: string;
   status: ReportStatus;
   created_at: string;
+  // Solution that was shown when the report was uploaded. The backend
+  // returns it when it was saved with the report.
+  diagnosis?: CropDiagnosis | null;
 }
 
 export interface ExpertResponse {

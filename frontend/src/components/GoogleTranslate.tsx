@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage, type LanguageCode } from '@/lib/i18n';
 
 // Google Translate language codes.
@@ -59,6 +59,7 @@ export default function GoogleTranslate() {
 
   const initialized = useRef(false);
   const applyRef = useRef<() => void>(() => {});
+  const [widgetError, setWidgetError] = useState(false);
 
   // Apply the selected language only when it actually changes.
   const applyLanguage = useCallback(() => {
@@ -68,8 +69,7 @@ export default function GoogleTranslate() {
 
     const googleCode = GOOGLE_CODES[lang];
 
-    // English is the original page language: drop any saved translation so
-    // Google cannot re-translate the site into an earlier language.
+    // Only drop saved translation when switching back to English.
     if (googleCode === 'en') {
       clearGoogleTranslateCookie();
     }
@@ -85,13 +85,6 @@ export default function GoogleTranslate() {
   }, [lang]);
 
   applyRef.current = applyLanguage;
-
-  // A fresh visit must always open in English. Google Translate remembers the
-  // last translated language in its "googtrans" cookie and would otherwise
-  // re-apply it the moment its script loads.
-  useEffect(() => {
-    clearGoogleTranslateCookie();
-  }, []);
 
   // Keep the app language in step when the visitor uses Google's own
   // dropdown instead of the site's selector.
@@ -111,12 +104,17 @@ export default function GoogleTranslate() {
     return () => document.removeEventListener('change', onChange, true);
   }, [setLang]);
 
-  // Load the Google Translate widget so it is visible, but wipe the stored
-  // language first: the widget re-applies any saved translation as soon as it
-  // starts, which is exactly what made the portal open in a previously
-  // selected language.
+  // Load the Google Translate widget. Do not clear the saved translation on
+  // every language switch: that is what made the portal re-apply a stale
+  // translation and look broken when switching between English and the
+  // Indian languages. Clear it only once on the initial page load.
   useEffect(() => {
     clearGoogleTranslateCookie();
+  }, []);
+
+  // Initialize the widget once.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
 
     let cancelled = false;
     let retryTimer: number | undefined;
@@ -175,6 +173,7 @@ export default function GoogleTranslate() {
       script.async = true;
 
       script.onerror = () => {
+        setWidgetError(true);
         console.error('Could not load Google Translate.');
       };
 
@@ -192,11 +191,12 @@ export default function GoogleTranslate() {
         window.clearInterval(retryTimer);
       }
     };
-  }, [lang]);
+  }, []);
 
-  // Apply language changes without repeatedly translating on every route.
+  // When the user picks a language from the site selector, re-apply it
+  // through the widget only after the widget is ready.
   useEffect(() => {
-    if (lang === 'en' && !getCombo()) return;
+    if (lang === 'en') return;
 
     let attempts = 0;
 
@@ -215,9 +215,15 @@ export default function GoogleTranslate() {
   return (
     <div
       id="google_translate_element"
-      className="notranslate hidden"
+      className="notranslate"
       translate="no"
-      aria-hidden="true"
-    />
+      aria-live="polite"
+    >
+      {widgetError && (
+        <p className="text-sm text-muted">
+          The automatic translator did not load. Try refreshing the page.
+        </p>
+      )}
+    </div>
   );
 }

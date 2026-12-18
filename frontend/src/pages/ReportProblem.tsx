@@ -31,6 +31,7 @@ import {
 import DiagnosisPanel from '@/components/DiagnosisPanel';
 
 import { useLanguage } from '@/lib/i18n';
+import { growthStageLabel } from '@/lib/growthStages';
 import { cropLabel } from '@/lib/cropNames';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest, ApiError } from '@/lib/api';
@@ -504,6 +505,10 @@ export default function ReportProblem() {
         state: draft.state.trim(),
 
         gps_location: draft.gps.trim(),
+
+        // The instant solution is saved with the report, so View Details
+        // shows the same solution on any device.
+        diagnosis: diagnosis ?? null,
 
       };
 
@@ -1279,13 +1284,13 @@ export default function ReportProblem() {
                   >
 
                     <option value="">
-                      Select stage
+                      {t('fertSelectStage')}
                     </option>
 
                     {GROWTH_STAGES.map((stage) => (
 
                       <option key={stage} value={stage}>
-                        {stage}
+                        {growthStageLabel(stage, lang)}
                       </option>
 
                     ))}
@@ -1665,7 +1670,10 @@ export default function ReportProblem() {
                         .filter(Boolean)
                         .join(' - ') || '-',
                     ],
-                    ['Growth stage', draft.stage || '-'],
+                    [
+                      'Growth stage',
+                      draft.stage ? growthStageLabel(draft.stage, lang) : '-',
+                    ],
                     ['Sowing date', draft.sowingDate || '-'],
                     ['Affected area', draft.affectedArea || '-'],
                     ['Problem', draft.description || '-'],

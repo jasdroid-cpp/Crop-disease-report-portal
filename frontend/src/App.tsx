@@ -5,6 +5,7 @@ import { LanguageProvider } from '@/lib/i18n';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import AiChatWidget from '@/components/AiChatWidget';
+import ErrorBoundary from '@/components/ErrorBoundary';
 import GoogleTranslate from '@/components/GoogleTranslate';
 import VideoGallery from '@/pages/VideoGallery';
 import Home from '@/pages/Home';
@@ -47,6 +48,7 @@ export default function App() {
         <div className="min-h-screen flex flex-col">
           <Header />
           <main className="flex-1">
+            <ErrorBoundary>
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/weather" element={<Weather />} />
@@ -66,6 +68,7 @@ export default function App() {
               <Route path="/terms" element={<Terms />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </ErrorBoundary>
           </main>
           <Footer />
           <AiChatWidget />

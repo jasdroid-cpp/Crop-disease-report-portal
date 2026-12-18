@@ -14,7 +14,7 @@ const CATEGORIES: CropCategory[] = ['Field Crops', 'Vegetables', 'Fruits'];
 const currentMonth = new Date().getMonth() + 1;
 
 export default function SeasonCrop() {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const [month, setMonth] = useState<number>(currentMonth);
   const [state, setState] = useState<string>('');
   const [district, setDistrict] = useState<string>('');
@@ -57,18 +57,18 @@ export default function SeasonCrop() {
 
   return (
     <div>
-      <PageHeader title="Seasonal Crop Calendar" subtitle="Find the right crops for your season and region.">
+      <PageHeader title={t('seasonTitle')} subtitle={t('seasonSubtitle')}>
         <div className="flex flex-wrap items-center gap-3 mt-6">
-          <SampleDataNote label="Crop calendar uses sample reference data for demonstration" />
+          <SampleDataNote label={t('seasonNote')} />
           <Link to="/fertilizer" className="text-sm text-accent-400 font-semibold hover:underline flex items-center gap-1">
-            <FlaskConical className="w-4 h-4" /> Open Fertilizer Guide
+            <FlaskConical className="w-4 h-4" /> {t('fertTitle')}
           </Link>
         </div>
       </PageHeader>
 
       <div className="container-page py-12">
         {/* Month selector */}
-        <SectionHeading title="Pick a month" subtitle="Crop suggestions update for the selected month, season and region." />
+        <SectionHeading title={t('seasonPick')} subtitle={t('seasonPickSub')} />
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 mb-10">
           {MONTHS.map((_, i) => {
             const mn = i + 1;
@@ -86,7 +86,7 @@ export default function SeasonCrop() {
               >
                 <span className="notranslate" translate="no">{shortMonthName(i, lang)}</span>
                 {mn === currentMonth && !active && (
-                  <span className="block text-[10px] font-medium text-primary-600">This month</span>
+                  <span className="notranslate block text-[10px] font-medium text-primary-600" translate="no">{t('thisMonth')}</span>
                 )}
               </button>
             );
@@ -155,10 +155,16 @@ export default function SeasonCrop() {
         {/* Results */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="section-title">
-            Crops for <span className="notranslate" translate="no">{monthName(month - 1, lang)}</span>
+            {lang === 'en' ? (
+              <>Crops for <span className="notranslate" translate="no">{monthName(month - 1, lang)}</span></>
+            ) : (
+              <span className="notranslate" translate="no">{t('cropsFor').replace('{month}', monthName(month - 1, lang))}</span>
+            )}
             {state && <span className="text-muted text-lg font-medium"> in {state}</span>}
           </h2>
-          <span className="text-sm text-muted">{results.length} result{results.length !== 1 ? 's' : ''}</span>
+          <span className="notranslate text-sm text-muted" translate="no">
+            {(results.length === 1 ? t('resultOne') : t('resultMany')).replace('{count}', String(results.length))}
+          </span>
         </div>
 
         {results.length === 0 ? (

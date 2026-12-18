@@ -8,6 +8,17 @@
   servers: running more than one instance needs a shared JDBC store.
 -->
 <Context>
+  <!--
+    Cookie flags for the login session. Tomcat already adds HttpOnly, and it
+    adds Secure by itself when the request comes over HTTPS. SameSite=Lax
+    stops another site from sending the session cookie with its own POST.
+    (A servlet filter cannot change this cookie: the container writes it
+    directly, so the setting lives here.)
+  -->
+  <CookieProcessor
+      className="org.apache.tomcat.util.http.Rfc6265CookieProcessor"
+      sameSiteCookies="lax" />
+
   <Manager
       className="org.apache.catalina.session.PersistentManager"
       saveOnRestart="true"

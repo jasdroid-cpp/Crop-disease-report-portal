@@ -5,9 +5,11 @@ import { Eye, EyeOff, LogIn, Leaf, Sprout, UserRound } from 'lucide-react';
 
 import { PageHeader, ErrorNote } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
+import { useLanguage } from '@/lib/i18n';
 
 export default function Login() {
   const { signIn, signInAsGuest } = useAuth();
+  const { t } = useLanguage();
 
   const nav = useNavigate();
   const location = useLocation();
@@ -104,7 +106,7 @@ export default function Login() {
           </div>
 
           <h2 className="text-xl font-semibold text-ink">
-            Log in to KrishiMitra
+Log in to {t('brandName')}
           </h2>
 
           <p className="text-sm text-muted mt-1">
@@ -181,8 +183,8 @@ export default function Login() {
               </div>
             </div>
 
-            {/* Remember me and forgot password */}
-            <div className="flex items-center justify-between text-sm">
+            {/* Remember me */}
+            <div className="flex items-center text-sm">
 
               <label className="flex items-center gap-2 text-muted cursor-pointer">
                 <input
@@ -195,19 +197,6 @@ export default function Login() {
 
                 Remember me
               </label>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setError(
-                    'Password reset is not available in this demonstration. Please register a new account.'
-                  )
-                }
-                className="text-primary-700 font-medium hover:underline"
-                disabled={busy}
-              >
-                Forgot password?
-              </button>
 
             </div>
 

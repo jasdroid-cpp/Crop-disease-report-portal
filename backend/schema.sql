@@ -67,6 +67,14 @@ CREATE TABLE IF NOT EXISTS `report_media` (
   CONSTRAINT `report_media_ibfk_1` FOREIGN KEY (`report_id`) REFERENCES `crop_reports` (`report_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE IF NOT EXISTS `report_diagnoses` (
+  `report_id` bigint NOT NULL,
+  `diagnosis_json` longtext NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`report_id`),
+  CONSTRAINT `report_diagnoses_report_fk` FOREIGN KEY (`report_id`) REFERENCES `crop_reports` (`report_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE IF NOT EXISTS `report_status_history` (
   `history_id` bigint NOT NULL AUTO_INCREMENT,
   `report_id` bigint NOT NULL,
@@ -81,3 +89,25 @@ CREATE TABLE IF NOT EXISTS `report_status_history` (
   CONSTRAINT `report_status_history_ibfk_1` FOREIGN KEY (`report_id`) REFERENCES `crop_reports` (`report_id`) ON DELETE CASCADE,
   CONSTRAINT `report_status_history_ibfk_2` FOREIGN KEY (`changed_by`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Audit log for tracking sensitive operations
+CREATE TABLE IF NOT EXISTS audit_log (
+  `audit_id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `action` varchar(50) NOT NULL,
+  `resource_type` varchar(50) NOT NULL,
+  `resource_id` bigint NOT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` varchar(255) DEFAULT NULL,
+  `details` text,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`audit_id`),
+  KEY `user_id` (`user_id`),
+  KEY `action` (`action`),
+  KEY `created_at` (`created_at`),
+  KEY `resource_type_resource_id` (`resource_type`, `resource_id`),
+  CONSTRAINT `audit_log_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Index to improve query performance for recent audit entries
+CREATE INDEX `idx_audit_recent` ON `audit_log` (`created_at` DESC);
