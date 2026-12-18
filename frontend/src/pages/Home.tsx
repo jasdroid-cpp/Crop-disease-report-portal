@@ -77,7 +77,7 @@ export default function Home() {
     <div>
       {/* Hero */}
       <section className="relative overflow-hidden bg-primary-900">
-        <img src={IMG.hero} alt="Indian farmer in a green wheat field" className="absolute inset-0 w-full h-full object-cover" />
+        <img src={IMG.hero} alt="Indian farmer in a green wheat field" className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl" />
         <div className="absolute inset-0">
           {HERO_SLIDES.map((item, index) => (
             <video
@@ -91,11 +91,11 @@ export default function Home() {
               preload="auto"
               aria-hidden="true"
               tabIndex={-1}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${index === slide ? 'opacity-100' : 'opacity-0'}`}
+              className={`absolute inset-0 w-full h-full object-contain object-center lg:object-right transition-opacity duration-1000 ${index === slide ? 'opacity-100' : 'opacity-0'}`}
             />
           ))}
         </div>
-        <div className="absolute inset-0 bg-gradient-to-r from-primary-900/90 via-primary-900/70 to-primary-900/30" />
+        <div className="absolute inset-0 bg-gradient-to-r from-primary-900/90 via-primary-900/65 to-primary-900/15" />
         <div className="container-page relative py-24 sm:py-32 lg:py-40">
           <motion.div
             initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
