@@ -23,6 +23,9 @@ dist/
 # Dependencies
 node_modules/
 
+# TypeScript build cache
+*.tsbuildinfo
+
 # IDE files
 .vscode/
 .idea/

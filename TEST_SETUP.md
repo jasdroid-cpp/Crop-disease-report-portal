@@ -149,7 +149,7 @@ If this fails, check:
 4. Save it somewhere easy to find
 
 **API Key format:** `ark-xxxxxxxxxxxxxxxx...`
-(Example in README: `ark-275e89ee-2fde-4f6f-83e0-980cfbc52a0f-5e2c0b`)
+(Example in README: `your-key-here`)
 
 ### Option B: Skip for now
 

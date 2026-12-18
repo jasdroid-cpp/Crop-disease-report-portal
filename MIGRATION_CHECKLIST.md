@@ -127,7 +127,7 @@ Edit `backend/src/main/resources/ai.properties` and remove the key:
 
 ```properties
 # Delete this:
-AI_API_KEY=ark-275e89ee-2fde-4f6f-83e0-980cfbc52a0f-5e2c0b
+AI_API_KEY=your-key-here
 
 # Keep these (optional if you have env vars anyway)
 AI_API_URL=https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions
@@ -143,7 +143,7 @@ The backend code (`AiAssistantServlet.java`) will read from these env vars:
 ```bash
 docker run -d --name krishimitra-backend \
   -p 8080:8080 \
-  -e AI_API_KEY=ark-275e89ee-2fde-4f6f-83e0-980cfbc52a0f-5e2c0b \
+  -e AI_API_KEY=your-key-here \
   -e AI_API_URL=https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions \
   -e AI_MODEL=seed-2-0-lite-260428 \
   -e AI_CREDENTIALS_STORAGE=file \
@@ -152,7 +152,7 @@ docker run -d --name krishimitra-backend \
 
 #### 3.3 Set environment variable (Railway/Cloud)
 If deploying to Railway.app through app settings, add these environment variables:
-- **AI_API_KEY**: `ark-275e89ee-2fde-4f6f-83e0-980cfbc52a0f-5e2c0b`
+- **AI_API_KEY**: `your-key-here`
 - **AI_API_URL**: `https://ark.ap-southeast.bytepluses.com/api/v3/chat/completions`
 - **AI_MODEL**: `seed-2-0-lite-260428`
 
