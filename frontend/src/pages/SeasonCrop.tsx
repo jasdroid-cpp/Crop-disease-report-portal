@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, Droplets, FlaskConical, Bug, Sprout, Wheat, CalendarClock, Info, Search, Star } from 'lucide-react';
 import { PageHeader, SectionHeading, Modal, EmptyState, SampleDataNote } from '@/components/ui';
+import SeasonalCalendar from '@/components/SeasonalCalendar';
 import { CROPS, MONTHS, STATES, DISTRICTS, type Crop, type Season, type CropCategory } from '@/data/knowledge';
 import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
@@ -65,6 +66,8 @@ export default function SeasonCrop() {
           </Link>
         </div>
       </PageHeader>
+
+      <SeasonalCalendar />
 
       <div className="container-page py-12">
         {/* Month selector */}

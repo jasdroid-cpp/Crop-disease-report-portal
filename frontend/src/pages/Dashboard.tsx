@@ -1345,7 +1345,7 @@ export default function Dashboard() {
                   <img src={c.image} alt={c.name} className="w-10 h-10 rounded-lg object-cover" />
                   <div className="min-w-0">
                     <div className="text-sm font-semibold text-ink truncate"><CropName name={c.name} lang={lang} /></div>
-                    <div className="text-[11px] text-muted truncate">{c.sowingPeriod}</div>
+                    <div className="text-[11px] text-muted truncate">Harvest: {c.harvestPeriod}</div>
                   </div>
                 </div>
               ))}
