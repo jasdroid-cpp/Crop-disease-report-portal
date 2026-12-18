@@ -11,7 +11,7 @@ import java.util.function.Function;
 /**
  * Simple in-memory caching system for frequently accessed data.
  *
- * WARNING: This is a basic cache for demonstration and development.
+ * SECURITY WARNING: This is an in-memory cache with limited persistence.
  * For production deployment, consider using a distributed cache like Redis.
  *
  * FEATURES:
@@ -26,6 +26,11 @@ import java.util.function.Function;
  * - AI conversation history
  * - Configuration cache
  *
+ * LIMITATIONS:
+ * - Data is lost on application restart
+ * - No persistence guarantees
+ * - Limited to a single JVM instance (not distributed)
+ *
  * EXAMPLES:
  *   String report = cache.get("reports:123", () -> fetchData(123), Duration.ofMinutes(5));
  *   cache.put("counter", 42);
@@ -39,6 +44,8 @@ public final class CacheManager {
 
     /**
      * Maximum number of entries before eviction.
+     * SECURITY: Large values could exhaust memory under high load.
+     * Recommended: 1000-5000 for production depending on available memory.
      */
     private static final int MAX_SIZE = 1000;
 
@@ -94,6 +101,7 @@ public final class CacheManager {
      * @param ttl Time-to-live for cached value
      * @return Cached value or computed value
      */
+    @SuppressWarnings("unchecked")
     public static <V> V get(String key, Function<String, V> supplier, Duration ttl) {
         CacheEntry<V> entry = (CacheEntry<V>) cache.get(key);
 
@@ -106,7 +114,7 @@ public final class CacheManager {
         V value = supplier.apply(key);
 
         if (value != null) {
-            cache.put(key, new CacheEntry<>(value, ttl));
+            putEntry(key, new CacheEntry<>(value, ttl));
         }
 
         return value;
@@ -133,8 +141,27 @@ public final class CacheManager {
      */
     public static <V> void put(String key, V value, Duration ttl) {
         if (value != null) {
-            cache.put(key, new CacheEntry<>(value, ttl));
+            putEntry(key, new CacheEntry<>(value, ttl));
         }
+    }
+
+    /**
+     * Stores an entry without letting the cache grow past MAX_SIZE.
+     * Expired entries are removed first; if the cache is still full, the
+     * entry that expires first is evicted.
+     */
+    private static void putEntry(String key, CacheEntry<?> entry) {
+        if (!cache.containsKey(key) && cache.size() >= MAX_SIZE) {
+            cleanupExpiredEntries();
+            if (cache.size() >= MAX_SIZE) {
+                cache.entrySet().stream()
+                    .min((a, b) -> Long.compare(
+                        a.getValue().expirationTime,
+                        b.getValue().expirationTime))
+                    .ifPresent(oldest -> cache.remove(oldest.getKey(), oldest.getValue()));
+            }
+        }
+        cache.put(key, entry);
     }
 
     /**

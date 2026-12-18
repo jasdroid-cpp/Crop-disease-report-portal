@@ -16,12 +16,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.cropdisease.config.ApiResponseCodes;
+import com.cropdisease.config.AuditLogger;
 import com.cropdisease.config.CorsConfig;
 import com.cropdisease.config.CsrfGuard;
 import com.cropdisease.config.DatabaseConfig;
@@ -55,11 +55,7 @@ public class ReportServlet extends HttpServlet {
 
     private static final int DEFAULT_PAGE_SIZE = 50;
     private static final int MAX_PAGE_SIZE = 100;
-
-    private static final long MAX_IMAGE_SIZE = 25L * 1024 * 1024;
-    private static final long MAX_VIDEO_SIZE = 25L * 1024 * 1024;
-    private static final int CONNECTION_TIMEOUT_MS = 10_000;
-    private static final int IDLE_TIMEOUT_MS = 600_000;
+    private static final int MAX_JSON_BODY_CHARS = 64 * 1024;
 
     private static final Pattern MEDIA_PATH =
         Pattern.compile("^/([0-9]{1,18})/photo$");
@@ -69,10 +65,6 @@ public class ReportServlet extends HttpServlet {
 
     private static final Pattern REPORT_STATUS_PATH =
         Pattern.compile("^/([0-9]{1,18})/status$");
-
-    private static final Pattern SAFE_FILENAME = Pattern.compile(
-        "^[a-zA-Z0-9._-]+$"
-    );
 
     // ============================================================
     // DATABASE
@@ -117,7 +109,7 @@ public class ReportServlet extends HttpServlet {
         } catch (SQLException e) {
             // If the table already exists or some other table issue occurred,
             // log it but don't fail the app startup
-            log("Could not prepare the report diagnosis table. Continuing anyway.");
+            log("Could not prepare the report diagnosis table. Continuing anyway.", e);
         }
     }
 
@@ -231,31 +223,15 @@ public class ReportServlet extends HttpServlet {
     // The allowed origins live in CorsConfig, so every servlet agrees.
     // ============================================================
 
-    private Set<String> getAllowedOrigins() {
-        return CorsConfig.allowedOrigins();
-    }
-
     private void setCorsHeaders(
         HttpServletRequest request,
         HttpServletResponse response
     ) {
-
-        String origin = request.getHeader("Origin");
-
-        if (origin != null && getAllowedOrigins().contains(origin.trim().toLowerCase())) {
-            response.setHeader("Access-Control-Allow-Origin", origin);
-            response.setHeader("Vary", "Origin");
-            response.setHeader("Access-Control-Allow-Credentials", "true");
-            response.setHeader(
-                "Access-Control-Allow-Methods",
-                "GET, POST, PATCH, DELETE, OPTIONS"
-            );
-            response.setHeader(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Accept, X-Requested-With"
-            );
-            response.setHeader("Access-Control-Max-Age", "600");
-        }
+        CorsConfig.applyHeaders(
+            request,
+            response,
+            "GET, POST, PATCH, DELETE, OPTIONS"
+        );
     }
 
     @Override
@@ -732,30 +708,22 @@ public class ReportServlet extends HttpServlet {
                 return;
             }
 
-            String sql =
-                "UPDATE crop_reports SET status = ? " +
-                "WHERE report_id = ? AND user_id = ?";
+            String oldStatus;
 
             try (Connection connection = getConnection()) {
-                int updated;
+                connection.setAutoCommit(false);
 
-                try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                    statement.setString(1, "resolved");
-                    statement.setLong(2, reportId);
-                    statement.setLong(3, userId);
-                    updated = statement.executeUpdate();
-                }
-
-                if (updated == 0) {
-                    try (PreparedStatement statement = connection.prepareStatement(
+                try {
+                    try (PreparedStatement select = connection.prepareStatement(
                         "SELECT status FROM crop_reports " +
-                        "WHERE report_id = ? AND user_id = ?"
+                        "WHERE report_id = ? AND user_id = ? FOR UPDATE"
                     )) {
-                        statement.setLong(1, reportId);
-                        statement.setLong(2, userId);
+                        select.setLong(1, reportId);
+                        select.setLong(2, userId);
 
-                        try (ResultSet rs = statement.executeQuery()) {
+                        try (ResultSet rs = select.executeQuery()) {
                             if (!rs.next()) {
+                                connection.rollback();
                                 sendError(
                                     response,
                                     ApiResponseCodes.NOT_FOUND,
@@ -763,33 +731,48 @@ public class ReportServlet extends HttpServlet {
                                 );
                                 return;
                             }
-
-                            if (!"resolved".equalsIgnoreCase(rs.getString("status"))) {
-                                sendError(
-                                    response,
-                                    ApiResponseCodes.CONFLICT,
-                                    "Could not update report status."
-                                );
-                                return;
-                            }
+                            oldStatus = rs.getString("status");
                         }
                     }
-                }
 
-                // Record status change in history
-                try (PreparedStatement hist = connection.prepareStatement(
-                    "INSERT INTO report_status_history (report_id, changed_by, old_status, new_status, note, changed_at) " +
-                    "VALUES (?, ?, (SELECT status FROM crop_reports WHERE report_id = ? AND user_id = ?), ?, ?, ?)"
-                )) {
-                    hist.setLong(1, reportId);
-                    hist.setLong(2, userId);
-                    hist.setLong(3, reportId);
-                    hist.setLong(4, userId);
-                    hist.setString(5, "resolved");
-                    hist.setString(6, null);
-                    hist.setTimestamp(7, new java.sql.Timestamp(System.currentTimeMillis()));
-                    hist.executeUpdate();
+                    if (!"resolved".equalsIgnoreCase(oldStatus)) {
+                        try (PreparedStatement statement = connection.prepareStatement(
+                            "UPDATE crop_reports SET status = ? " +
+                            "WHERE report_id = ? AND user_id = ?"
+                        )) {
+                            statement.setString(1, "resolved");
+                            statement.setLong(2, reportId);
+                            statement.setLong(3, userId);
+                            statement.executeUpdate();
+                        }
+
+                        // Record the real previous status in history.
+                        try (PreparedStatement hist = connection.prepareStatement(
+                            "INSERT INTO report_status_history " +
+                            "(report_id, changed_by, old_status, new_status, note, changed_at) " +
+                            "VALUES (?, ?, ?, ?, ?, ?)"
+                        )) {
+                            hist.setLong(1, reportId);
+                            hist.setLong(2, userId);
+                            hist.setString(3, oldStatus);
+                            hist.setString(4, "resolved");
+                            hist.setString(5, null);
+                            hist.setTimestamp(6, new Timestamp(System.currentTimeMillis()));
+                            hist.executeUpdate();
+                        }
+                    }
+
+                    connection.commit();
+                } catch (SQLException | RuntimeException e) {
+                    connection.rollback();
+                    throw e;
                 }
+            }
+
+            if (!"resolved".equalsIgnoreCase(oldStatus)) {
+                AuditLogger.logReportStatusChange(
+                    request, userId, reportId, oldStatus, "resolved", null
+                );
             }
 
             sendJson(
@@ -823,8 +806,28 @@ public class ReportServlet extends HttpServlet {
         HttpServletRequest request
     ) throws IOException {
 
+        long declared = request.getContentLengthLong();
+        if (declared > MAX_JSON_BODY_CHARS) {
+            throw new IllegalArgumentException("Request body is too large.");
+        }
+
+        StringBuilder raw = new StringBuilder();
+        int total = 0;
+        char[] buffer = new char[2048];
+
+        try (java.io.BufferedReader reader = request.getReader()) {
+            int read;
+            while ((read = reader.read(buffer)) != -1) {
+                total += read;
+                if (total > MAX_JSON_BODY_CHARS) {
+                    throw new IllegalArgumentException("Request body is too large.");
+                }
+                raw.append(buffer, 0, read);
+            }
+        }
+
         try {
-            JsonElement element = JsonParser.parseReader(request.getReader());
+            JsonElement element = JsonParser.parseString(raw.toString());
 
             if (element == null || !element.isJsonObject()) {
                 throw new IllegalArgumentException(
@@ -1243,7 +1246,7 @@ public class ReportServlet extends HttpServlet {
         // Validate filename
         validateAndCleanFilename(submittedName);
 
-        // Normalize content type
+        // Normalize content type (image/jpg -> image/jpeg, drop parameters)
         String normalizedContentType = FileUploadService.normalizeContentType(contentType);
 
         // Read file content
@@ -1269,7 +1272,7 @@ public class ReportServlet extends HttpServlet {
         }
 
         // Validate detected type matches declared type
-        FileUploadService.validateContentType(contentType, detectedType);
+        FileUploadService.validateContentType(normalizedContentType, detectedType);
 
         // Validate file size
         boolean isVideo = detectedType.startsWith("video/");
@@ -1473,17 +1476,28 @@ public class ReportServlet extends HttpServlet {
                             String startStr = rangeSpec.substring(0, dashPos).trim();
                             String endStr = rangeSpec.substring(dashPos + 1).trim();
 
-                            if (!startStr.isEmpty()) {
-                                rangeStart = Long.parseLong(startStr);
-                            }
-                            if (!endStr.isEmpty()) {
-                                rangeEnd = Long.parseLong(endStr);
+                            if (startStr.isEmpty() && !endStr.isEmpty()) {
+                                // Suffix range: bytes=-N means the last N bytes.
+                                long suffixLength = Long.parseLong(endStr);
+                                if (suffixLength <= 0) {
+                                    rangeStart = media.length;
+                                } else {
+                                    rangeStart = Math.max(0, media.length - suffixLength);
+                                }
+                                rangeEnd = media.length - 1;
+                            } else {
+                                if (!startStr.isEmpty()) {
+                                    rangeStart = Long.parseLong(startStr);
+                                }
+                                if (!endStr.isEmpty()) {
+                                    rangeEnd = Long.parseLong(endStr);
+                                }
                             }
 
                             if (rangeStart < 0) rangeStart = 0;
                             if (rangeEnd >= media.length) rangeEnd = media.length - 1;
 
-                            if (rangeStart > rangeEnd) {
+                            if (rangeStart > rangeEnd || rangeStart >= media.length) {
                                 response.setStatus(HttpServletResponse.SC_REQUESTED_RANGE_NOT_SATISFIABLE);
                                 response.setHeader("Content-Range", "bytes */" + media.length);
                                 return;

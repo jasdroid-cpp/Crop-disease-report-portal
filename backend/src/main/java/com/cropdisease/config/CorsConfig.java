@@ -7,6 +7,9 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.logging.Logger;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 /**
  * The browser origins that may call this API with cookies.
  *
@@ -46,6 +49,32 @@ public final class CorsConfig {
 
     public static boolean isAllowed(String origin) {
         return origin != null && ORIGINS.contains(normalize(origin));
+    }
+
+    /**
+     * Adds the CORS response headers when the request Origin is allowed.
+     * Every servlet calls this so the rules cannot drift apart.
+     */
+    public static void applyHeaders(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            String allowedMethods) {
+
+        String origin = request.getHeader("Origin");
+
+        if (!isAllowed(origin)) {
+            return;
+        }
+
+        response.setHeader("Access-Control-Allow-Origin", origin.trim());
+        response.setHeader("Vary", "Origin");
+        response.setHeader("Access-Control-Allow-Credentials", "true");
+        response.setHeader("Access-Control-Allow-Methods", allowedMethods);
+        response.setHeader(
+            "Access-Control-Allow-Headers",
+            "Content-Type, Accept, X-Requested-With"
+        );
+        response.setHeader("Access-Control-Max-Age", "600");
     }
 
     private static Set<String> load() {

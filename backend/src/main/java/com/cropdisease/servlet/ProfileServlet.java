@@ -1,15 +1,20 @@
 package com.cropdisease.servlet;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Timestamp;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import com.cropdisease.config.ApiResponseCodes;
+import com.cropdisease.config.CorsConfig;
+import com.cropdisease.config.CsrfGuard;
 import com.cropdisease.config.DatabaseConfig;
 import com.cropdisease.service.PasswordUtil;
 import com.google.gson.Gson;
@@ -33,6 +38,11 @@ import jakarta.servlet.http.HttpSession;
 public class ProfileServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
+
+    private static final int MAX_BODY_CHARS = 16 * 1024;
+    private static final int MAX_FULL_NAME_LENGTH = 120;
+    private static final int MAX_MOBILE_LENGTH = 20;
+    private static final int MIN_PASSWORD_LENGTH = 8;
 
     private final Gson gson = new Gson();
 
@@ -77,6 +87,15 @@ public class ProfileServlet extends HttpServlet {
     }
 
     @Override
+    protected void doOptions(
+            HttpServletRequest request,
+            HttpServletResponse response) {
+
+        CorsConfig.applyHeaders(request, response, "GET, PUT, OPTIONS");
+        response.setStatus(HttpServletResponse.SC_NO_CONTENT);
+    }
+
+    @Override
     protected void doGet(
             HttpServletRequest request,
             HttpServletResponse response)
@@ -84,16 +103,15 @@ public class ProfileServlet extends HttpServlet {
 
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        CorsConfig.applyHeaders(request, response, "GET, PUT, OPTIONS");
 
-        // Get authenticated user from session
-        HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("userId") == null) {
-            sendError(response, ApiResponseCodes.UNAUTHORIZED, "Please log in first.");
+        Long userId = getLoggedInUserId(request, response);
+        if (userId == null) {
             return;
         }
 
         try {
-            long userId = Long.parseLong(String.valueOf(session.getAttribute("userId")));
             Map<String, Object> profile = getUserProfile(userId);
 
             if (profile == null) {
@@ -102,8 +120,6 @@ public class ProfileServlet extends HttpServlet {
             }
 
             sendJson(response, HttpServletResponse.SC_OK, profile);
-        } catch (NumberFormatException e) {
-            sendError(response, ApiResponseCodes.UNAUTHORIZED, "Invalid login session.");
         } catch (SQLException e) {
             log("Error retrieving user profile", e);
             sendError(response, ApiResponseCodes.INTERNAL_SERVER_ERROR, "Could not retrieve profile.");
@@ -116,17 +132,25 @@ public class ProfileServlet extends HttpServlet {
             HttpServletResponse response)
             throws ServletException, IOException {
 
+        request.setCharacterEncoding("UTF-8");
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
+        response.setHeader("X-Content-Type-Options", "nosniff");
+        CorsConfig.applyHeaders(request, response, "GET, PUT, OPTIONS");
+
+        if (!CsrfGuard.isTrusted(request)) {
+            sendError(response, ApiResponseCodes.FORBIDDEN, "Request blocked: unexpected origin.");
+            return;
+        }
 
         HttpSession session = request.getSession(false);
-        if (session == null || session.getAttribute("userId") == null) {
-            sendError(response, ApiResponseCodes.UNAUTHORIZED, "Please log in first.");
+        Long userId = getLoggedInUserId(request, response);
+        if (userId == null || session == null) {
             return;
         }
 
         try {
-            updateProfile(request, response);
+            updateProfile(request, response, session, userId);
         } catch (IllegalArgumentException e) {
             sendError(response, ApiResponseCodes.BAD_REQUEST, e.getMessage());
         } catch (SQLException e) {
@@ -135,31 +159,85 @@ public class ProfileServlet extends HttpServlet {
         }
     }
 
+    private Long getLoggedInUserId(
+            HttpServletRequest request,
+            HttpServletResponse response) throws IOException {
+
+        HttpSession session = request.getSession(false);
+        Object value = session == null ? null : session.getAttribute("userId");
+
+        if (value == null) {
+            sendError(response, ApiResponseCodes.UNAUTHORIZED, "Please log in first.");
+            return null;
+        }
+
+        try {
+            long userId = Long.parseLong(String.valueOf(value).trim());
+            if (userId <= 0) {
+                throw new NumberFormatException("User ID must be positive.");
+            }
+            return userId;
+        } catch (NumberFormatException e) {
+            sendError(response, ApiResponseCodes.UNAUTHORIZED, "Invalid login session.");
+            return null;
+        }
+    }
+
     /**
      * Updates user profile (name, mobile number) and optional password
      */
     private void updateProfile(
             HttpServletRequest request,
-            HttpServletResponse response)
+            HttpServletResponse response,
+            HttpSession session,
+            long userId)
             throws IOException, SQLException {
 
         JsonObject body = readJsonBody(request);
 
-        long userId = Long.parseLong(String.valueOf(request.getSession(false).getAttribute("userId")));
-
-        String fullName = body.has("fullName") ? body.get("fullName").getAsString() : null;
-        String mobileNumber = body.has("mobileNumber") ? body.get("mobileNumber").getAsString() : null;
-        String password = body.has("password") ? body.get("password").getAsString() : null;
-        String currentPassword = body.has("currentPassword")
-            ? body.get("currentPassword").getAsString()
-            : null;
+        String fullName = optionalString(body, "fullName");
+        String mobileNumber = optionalString(body, "mobileNumber");
+        String password = optionalString(body, "password");
+        String currentPassword = optionalString(body, "currentPassword");
 
         if (fullName == null && mobileNumber == null && password == null) {
             throw new IllegalArgumentException("No fields to update.");
         }
 
-        // A stolen session alone must not be enough to change the password.
+        String trimmedName = null;
+        if (fullName != null) {
+            trimmedName = fullName.trim();
+            if (trimmedName.isEmpty()) {
+                throw new IllegalArgumentException("Full name is required.");
+            }
+            if (trimmedName.length() > MAX_FULL_NAME_LENGTH) {
+                throw new IllegalArgumentException(
+                    "Full name must be " + MAX_FULL_NAME_LENGTH + " characters or fewer."
+                );
+            }
+        }
+
+        String trimmedMobile = null;
+        if (mobileNumber != null) {
+            trimmedMobile = mobileNumber.trim();
+            if (trimmedMobile.isEmpty()) {
+                throw new IllegalArgumentException("Mobile number is required.");
+            }
+            if (trimmedMobile.length() > MAX_MOBILE_LENGTH) {
+                throw new IllegalArgumentException("Mobile number is too long.");
+            }
+        }
+
         if (password != null) {
+            if (password.length() < MIN_PASSWORD_LENGTH) {
+                throw new IllegalArgumentException(
+                    "Password must be at least " + MIN_PASSWORD_LENGTH + " characters long."
+                );
+            }
+            if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+                throw new IllegalArgumentException("Password must not exceed 72 UTF-8 bytes.");
+            }
+            // A stolen session alone must not be enough to change the password.
             requireCurrentPassword(userId, currentPassword);
         }
 
@@ -167,24 +245,31 @@ public class ProfileServlet extends HttpServlet {
             connection.setAutoCommit(false);
 
             try {
-                // Update user fields
-                if (fullName != null) {
-                    updateFullName(connection, userId, fullName.trim());
+                if (trimmedName != null) {
+                    updateFullName(connection, userId, trimmedName);
                 }
-                if (mobileNumber != null) {
-                    updateMobileNumber(connection, userId, mobileNumber.trim());
+                if (trimmedMobile != null) {
+                    updateMobileNumber(connection, userId, trimmedMobile);
                 }
                 if (password != null) {
                     updatePassword(connection, userId, password);
                 }
 
                 connection.commit();
-                sendJson(response, HttpServletResponse.SC_OK, true, "Profile updated successfully.");
-            } catch (SQLException e) {
+            } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
             }
         }
+
+        if (trimmedName != null) {
+            session.setAttribute("fullName", trimmedName);
+        }
+        if (trimmedMobile != null) {
+            session.setAttribute("mobileNumber", trimmedMobile);
+        }
+
+        sendJson(response, HttpServletResponse.SC_OK, true, "Profile updated successfully.");
     }
 
     private void updateFullName(Connection connection, long userId, String fullName)
@@ -257,10 +342,6 @@ public class ProfileServlet extends HttpServlet {
     private void updatePassword(Connection connection, long userId, String password)
             throws SQLException {
 
-        if (password == null || password.length() < 8) {
-            throw new IllegalArgumentException("Password must be at least 8 characters long.");
-        }
-
         String hash = PasswordUtil.hashPassword(password);
 
         String sql = "UPDATE users SET password_hash = ? WHERE user_id = ?";
@@ -293,16 +374,45 @@ public class ProfileServlet extends HttpServlet {
                 profile.put("email", rs.getString("email"));
                 profile.put("mobileNumber", rs.getString("mobile_number"));
                 profile.put("role", rs.getString("role"));
-                profile.put("createdAt", rs.getTimestamp("created_at").toInstant().toString());
+
+                Timestamp createdAt = rs.getTimestamp("created_at");
+                profile.put("createdAt", createdAt == null ? null : createdAt.toInstant().toString());
 
                 return profile;
             }
         }
     }
 
+    private String readBody(HttpServletRequest request) throws IOException {
+
+        long declared = request.getContentLengthLong();
+        if (declared > MAX_BODY_CHARS) {
+            throw new IllegalArgumentException("Request body is too large.");
+        }
+
+        StringBuilder raw = new StringBuilder();
+        int total = 0;
+        char[] buffer = new char[2048];
+
+        try (BufferedReader reader = request.getReader()) {
+            int read;
+            while ((read = reader.read(buffer)) != -1) {
+                total += read;
+                if (total > MAX_BODY_CHARS) {
+                    throw new IllegalArgumentException("Request body is too large.");
+                }
+                raw.append(buffer, 0, read);
+            }
+        }
+
+        return raw.toString();
+    }
+
     private JsonObject readJsonBody(HttpServletRequest request) throws IOException {
+        String raw = readBody(request);
+
         try {
-            JsonElement element = JsonParser.parseReader(request.getReader());
+            JsonElement element = JsonParser.parseString(raw);
             if (element == null || !element.isJsonObject()) {
                 throw new IllegalArgumentException("A valid JSON object is required.");
             }
@@ -312,28 +422,39 @@ public class ProfileServlet extends HttpServlet {
         }
     }
 
+    private String optionalString(JsonObject body, String key) {
+        JsonElement element = body.get(key);
+
+        if (element == null || element.isJsonNull()) {
+            return null;
+        }
+
+        if (!element.isJsonPrimitive()) {
+            throw new IllegalArgumentException("Invalid value for field: " + key);
+        }
+
+        return element.getAsString();
+    }
+
     private void sendError(HttpServletResponse response, int status, String message) throws IOException {
-        response.setStatus(status);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("success", false);
         result.put("message", message);
-        response.getWriter().write(gson.toJson(result));
+        sendJson(response, status, result);
     }
 
     private void sendJson(HttpServletResponse response, int status, Object data) throws IOException {
         response.setContentType("application/json");
         response.setCharacterEncoding("UTF-8");
+        response.setHeader("X-Content-Type-Options", "nosniff");
         response.setStatus(status);
         response.getWriter().write(gson.toJson(data));
     }
 
     private void sendJson(HttpServletResponse response, int status, boolean success, String message) throws IOException {
-        response.setContentType("application/json");
-        response.setCharacterEncoding("UTF-8");
-        response.setStatus(status);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("success", success);
         result.put("message", message);
-        response.getWriter().write(gson.toJson(result));
+        sendJson(response, status, result);
     }
 }

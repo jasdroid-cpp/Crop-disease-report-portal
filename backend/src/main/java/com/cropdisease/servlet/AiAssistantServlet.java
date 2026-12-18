@@ -10,17 +10,15 @@ import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.cropdisease.config.CorsConfig;
 import com.cropdisease.config.CsrfGuard;
+import com.cropdisease.config.StructuredLogger;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -142,30 +140,11 @@ public class AiAssistantServlet extends HttpServlet {
     // CORS
     // ============================================================
 
-    private Set<String> getAllowedOrigins() {
-        return CorsConfig.allowedOrigins();
-    }
-
     private void setCorsHeaders(
         HttpServletRequest request,
         HttpServletResponse response
     ) {
-        String origin = request.getHeader("Origin");
-
-        if (origin != null && getAllowedOrigins().contains(origin.trim().toLowerCase())) {
-            response.setHeader("Access-Control-Allow-Origin", origin);
-            response.setHeader("Vary", "Origin");
-            response.setHeader("Access-Control-Allow-Credentials", "true");
-            response.setHeader(
-                "Access-Control-Allow-Methods",
-                "POST, GET, OPTIONS"
-            );
-            response.setHeader(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Accept, X-Requested-With"
-            );
-            response.setHeader("Access-Control-Max-Age", "600");
-        }
+        CorsConfig.applyHeaders(request, response, "POST, GET, OPTIONS");
     }
 
     @Override
@@ -200,12 +179,16 @@ public class AiAssistantServlet extends HttpServlet {
         long now = System.currentTimeMillis();
         long windowStart = now - 60_000L;
 
-        pruneRequestLog(windowStart, userId);
-
-        if (!requestLog.containsKey(userId)
-                && requestLog.size() >= MAX_TRACKED_USERS) {
-            return false;
+        // SECURITY: Prevent untracked users from exceeding capacity
+        // Evict old entries if we're at capacity to make room for new users
+        if (requestLog.size() >= MAX_TRACKED_USERS) {
+            pruneRequestLog(windowStart, Long.MIN_VALUE);  // Clean up old timestamps
+            if (requestLog.size() >= MAX_TRACKED_USERS) {
+                return false;  // Still full after cleanup
+            }
         }
+
+        pruneRequestLog(windowStart, userId);
 
         ArrayDeque<Long> timestamps =
             requestLog.computeIfAbsent(userId, id -> new ArrayDeque<>());
@@ -330,8 +313,9 @@ public class AiAssistantServlet extends HttpServlet {
         }
 
         long userId = parseUserId(sessionUserId);
+        String email = String.valueOf(session.getAttribute("email"));
         boolean guest = Boolean.TRUE.equals(session.getAttribute("guest"))
-            || String.valueOf(session.getAttribute("email")).startsWith("guest-");
+            || (email != null && !email.isBlank() && email.startsWith("guest-"));
 
         int limit = guest ? GUEST_REQUESTS_PER_MINUTE : MAX_REQUESTS_PER_MINUTE;
 
@@ -345,11 +329,19 @@ public class AiAssistantServlet extends HttpServlet {
             return;
         }
 
-        // Limit request body size to prevent abuse
+        // SECURITY: Limit request body size to prevent resource exhaustion
+        // 100 KB max - prevents abuse via large payloads
         long contentLength = request.getContentLengthLong();
-        if (contentLength > 100_000) {  // 100 KB max
+        if (contentLength > 100_000) {
             sendJson(response, HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE,
                 "Request body too large. Maximum size is 100 KB.");
+            return;
+        }
+
+        // SECURITY: Min content length check - empty requests are not useful
+        if (contentLength <= 0) {
+            sendJson(response, HttpServletResponse.SC_BAD_REQUEST,
+                "Request body is empty.");
             return;
         }
 
@@ -370,11 +362,23 @@ public class AiAssistantServlet extends HttpServlet {
         try {
             messages = readMessages(request);
         } catch (IllegalArgumentException e) {
+            // SECURITY: Log suspicious pattern in invalid JSON
+            String ip = request.getRemoteAddr();
+            StructuredLogger.warn("Invalid AI request from " + ip +
+                ": " + e.getMessage(), Map.of(
+                    "ipAddress", ip,
+                    "endpoint", "/api/ai-assistant"
+            ));
             sendJson(response, HttpServletResponse.SC_BAD_REQUEST, e.getMessage());
             return;
         }
 
         if (messages.isEmpty()) {
+            // SECURITY: Log suspicious pattern for empty requests
+            String ip = request.getRemoteAddr();
+            StructuredLogger.warn("Empty AI request from " + ip,
+                Map.of("ipAddress", ip, "endpoint", "/api/ai-assistant")
+            );
             sendJson(
                 response,
                 HttpServletResponse.SC_BAD_REQUEST,
@@ -400,8 +404,8 @@ public class AiAssistantServlet extends HttpServlet {
 
         for (Map<String, String> message : messages) {
             JsonObject item = new JsonObject();
-            item.addProperty("role", message.get("role"));
-            item.addProperty("content", message.get("content"));
+            item.addProperty("role", message.getOrDefault("role", "user"));
+            item.addProperty("content", message.getOrDefault("content", ""));
             jsonMessages.add(item);
         }
 
@@ -518,18 +522,28 @@ public class AiAssistantServlet extends HttpServlet {
                 continue;
             }
 
-            String role = roleElement == null || roleElement.isJsonNull()
-                ? "user"
-                : roleElement.getAsString();
+            if (!contentElement.isJsonPrimitive()) {
+                continue;
+            }
+
+            String role = roleElement != null && roleElement.isJsonPrimitive()
+                ? roleElement.getAsString()
+                : "user";
 
             if (!"user".equals(role) && !"assistant".equals(role)) {
                 role = "user";
             }
 
-            String content = shorten(contentElement.getAsString(), MAX_MESSAGE_LENGTH);
+            String content = contentElement.getAsString().trim();
 
             if (content.isBlank()) {
                 continue;
+            }
+
+            if (content.length() > MAX_MESSAGE_LENGTH) {
+                throw new IllegalArgumentException(
+                    "Message exceeds maximum allowed length."
+                );
             }
 
             Map<String, String> message = new LinkedHashMap<>();

@@ -1,22 +1,22 @@
 
 package com.cropdisease.servlet;
 
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.util.ArrayDeque;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-import com.cropdisease.config.ApiResponseCodes;
+import com.cropdisease.config.AuditLogger;
+import com.cropdisease.config.CorsConfig;
+import com.cropdisease.config.CsrfGuard;
 import com.cropdisease.model.User;
 import com.cropdisease.service.AuthService;
+import com.cropdisease.service.DuplicateEmailException;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -40,54 +40,14 @@ public class AuthServlet extends HttpServlet {
 
     // ============================================================
     // CORS
-    // Configure CORS_ALLOWED_ORIGINS as comma-separated exact origins.
-    // Example: http://localhost:5173,https://your-frontend.example
-    // Falls back to the local Vite dev server when unset.
+    // The allowed origins live in CorsConfig, so every servlet agrees.
     // ============================================================
-
-    private Set<String> getAllowedOrigins() {
-
-        String configured = System.getenv("CORS_ALLOWED_ORIGINS");
-
-        if (configured == null || configured.isBlank()) {
-            configured = System.getProperty("CORS_ALLOWED_ORIGINS");
-        }
-
-        if (configured == null || configured.isBlank()) {
-            return Collections.singleton("http://localhost:5173");
-        }
-
-        Set<String> origins = new HashSet<>();
-
-        Arrays.stream(configured.split(","))
-            .map(String::trim)
-            .filter(origin -> !origin.isEmpty())
-            .forEach(origins::add);
-
-        return origins;
-    }
 
     private void setCorsHeaders(
             HttpServletRequest request,
             HttpServletResponse response) {
 
-        String origin = request.getHeader("Origin");
-
-        if (origin != null && getAllowedOrigins().contains(origin.trim().toLowerCase())) {
-            response.setHeader("Access-Control-Allow-Origin", origin);
-            response.setHeader("Vary", "Origin");
-            response.setHeader("Access-Control-Allow-Credentials", "true");
-
-            response.setHeader(
-                "Access-Control-Allow-Methods",
-                "GET, POST, DELETE, OPTIONS"
-            );
-
-            response.setHeader(
-                "Access-Control-Allow-Headers",
-                "Content-Type"
-            );
-        }
+        CorsConfig.applyHeaders(request, response, "GET, POST, DELETE, OPTIONS");
     }
 
     // Handle browser CORS preflight requests
@@ -178,11 +138,33 @@ public class AuthServlet extends HttpServlet {
 
         setCorsHeaders(request, response);
 
+        if (!CsrfGuard.isTrusted(request)) {
+            sendResponse(
+                response,
+                HttpServletResponse.SC_FORBIDDEN,
+                false,
+                "Request blocked: unexpected origin."
+            );
+            return;
+        }
+
         String path = request.getPathInfo();
 
         try {
 
             if ("/register".equals(path)) {
+
+                if (!allowGuestOrRegisterAttempt(request)) {
+                    response.setHeader("Retry-After", "300");
+                    sendResponse(
+                        response,
+                        TOO_MANY_REQUESTS,
+                        false,
+                        "Too many attempts. Please wait a few minutes and try again."
+                    );
+                    return;
+                }
+
                 register(request, response);
 
             } else if ("/login".equals(path)) {
@@ -201,6 +183,18 @@ public class AuthServlet extends HttpServlet {
                 login(request, response);
 
             } else if ("/guest".equals(path)) {
+
+                if (!allowGuestOrRegisterAttempt(request)) {
+                    response.setHeader("Retry-After", "300");
+                    sendResponse(
+                        response,
+                        TOO_MANY_REQUESTS,
+                        false,
+                        "Too many attempts. Please wait a few minutes and try again."
+                    );
+                    return;
+                }
+
                 guest(request, response);
 
             } else if ("/logout".equals(path)) {
@@ -214,6 +208,15 @@ public class AuthServlet extends HttpServlet {
                     "Invalid authentication endpoint."
                 );
             }
+
+        } catch (DuplicateEmailException e) {
+
+            sendResponse(
+                response,
+                HttpServletResponse.SC_CONFLICT,
+                false,
+                e.getMessage()
+            );
 
         } catch (IllegalArgumentException e) {
 
@@ -267,6 +270,16 @@ public class AuthServlet extends HttpServlet {
 
         setCorsHeaders(request, response);
 
+        if (!CsrfGuard.isTrusted(request)) {
+            sendResponse(
+                response,
+                HttpServletResponse.SC_FORBIDDEN,
+                false,
+                "Request blocked: unexpected origin."
+            );
+            return;
+        }
+
         String path = request.getPathInfo();
 
         if (!"/account".equals(path)) {
@@ -312,6 +325,8 @@ public class AuthServlet extends HttpServlet {
                 );
                 return;
             }
+
+            AuditLogger.logAccountDeletion(request, userId);
 
             session.invalidate();
 
@@ -375,20 +390,27 @@ public class AuthServlet extends HttpServlet {
         new ConcurrentHashMap<>();
 
     private boolean allowLoginAttempt(HttpServletRequest request) {
+        return allowAttempt(loginAttempts, request, MAX_LOGIN_ATTEMPTS, LOGIN_WINDOW_MS);
+    }
+
+    private boolean allowAttempt(
+            Map<String, ArrayDeque<Long>> table,
+            HttpServletRequest request,
+            int maximum,
+            long windowMs) {
 
         long now = System.currentTimeMillis();
-        long windowStart = now - LOGIN_WINDOW_MS;
+        long windowStart = now - windowMs;
 
-        pruneExpired(loginAttempts, windowStart);
+        pruneExpired(table, windowStart);
 
         String key = clientAddress(request);
 
-        if (!loginAttempts.containsKey(key)
-                && loginAttempts.size() >= MAX_TRACKED_CLIENTS) {
+        if (!table.containsKey(key) && table.size() >= MAX_TRACKED_CLIENTS) {
             return false;
         }
 
-        ArrayDeque<Long> times = loginAttempts.computeIfAbsent(
+        ArrayDeque<Long> times = table.computeIfAbsent(
             key,
             unused -> new ArrayDeque<>()
         );
@@ -398,7 +420,7 @@ public class AuthServlet extends HttpServlet {
                 times.pollFirst();
             }
 
-            if (times.size() >= MAX_LOGIN_ATTEMPTS) {
+            if (times.size() >= maximum) {
                 return false;
             }
 
@@ -438,21 +460,14 @@ public class AuthServlet extends HttpServlet {
     private String currentPasswordOf(HttpServletRequest request)
             throws IOException {
 
-        StringBuilder raw = new StringBuilder();
-        String line;
+        String raw = readBody(request);
 
-        try (java.io.BufferedReader reader = request.getReader()) {
-            while ((line = reader.readLine()) != null) {
-                raw.append(line);
-            }
-        }
-
-        if (raw.toString().isBlank()) {
+        if (raw.isBlank()) {
             return null;
         }
 
         try {
-            JsonElement element = JsonParser.parseString(raw.toString());
+            JsonElement element = JsonParser.parseString(raw);
 
             if (element == null || !element.isJsonObject()) {
                 return null;
@@ -467,14 +482,9 @@ public class AuthServlet extends HttpServlet {
 
     private String clientAddress(HttpServletRequest request) {
 
-        // Use the real remote address for rate limiting.
-        // The X-Forwarded-For header can be spoofed, so we only trust it
-        // when the server sits behind a trusted proxy.
+        // Use the direct connection address. X-Forwarded-For can be spoofed,
+        // so it is only read when a trusted proxy is in front of the server.
         String remote = request.getRemoteAddr();
-
-        // If behind a trusted proxy, the proxy may set X-Forwarded-For.
-        // In that case the proxy should also set a trusted header.
-        // For now we always use the direct connection address.
         return remote == null ? "unknown" : remote;
     }
 
@@ -489,48 +499,56 @@ public class AuthServlet extends HttpServlet {
         new ConcurrentHashMap<>();
 
     private boolean allowGuestOrRegisterAttempt(HttpServletRequest request) {
-        long now = System.currentTimeMillis();
-        long windowStart = now - GUEST_REGISTER_WINDOW_MS;
-
-        pruneExpired(guestRegisterAttempts, windowStart);
-
-        String key = clientAddress(request);
-
-        if (!guestRegisterAttempts.containsKey(key)
-                && guestRegisterAttempts.size() >= MAX_TRACKED_CLIENTS) {
-            return false;
-        }
-
-        ArrayDeque<Long> times = guestRegisterAttempts.computeIfAbsent(
-            key,
-            unused -> new ArrayDeque<>()
+        return allowAttempt(
+            guestRegisterAttempts,
+            request,
+            GUEST_REGISTER_MAX,
+            GUEST_REGISTER_WINDOW_MS
         );
-
-        synchronized (times) {
-            while (!times.isEmpty() && times.peekFirst() < windowStart) {
-                times.pollFirst();
-            }
-
-            if (times.size() >= GUEST_REGISTER_MAX) {
-                return false;
-            }
-
-            times.addLast(now);
-            return true;
-        }
     }
 
     // ==================================
     // READ JSON REQUEST BODY
     // ==================================
 
+    private static final int MAX_AUTH_BODY_CHARS = 16 * 1024;
+
+    /**
+     * Reads the request body with a hard size limit, so a very large body
+     * cannot exhaust server memory.
+     */
+    private String readBody(HttpServletRequest request) throws IOException {
+        long declared = request.getContentLengthLong();
+
+        if (declared > MAX_AUTH_BODY_CHARS) {
+            throw new IllegalArgumentException("Request body is too large.");
+        }
+
+        StringBuilder raw = new StringBuilder();
+        int total = 0;
+        char[] buffer = new char[2048];
+
+        try (BufferedReader reader = request.getReader()) {
+            int read;
+            while ((read = reader.read(buffer)) != -1) {
+                total += read;
+                if (total > MAX_AUTH_BODY_CHARS) {
+                    throw new IllegalArgumentException("Request body is too large.");
+                }
+                raw.append(buffer, 0, read);
+            }
+        }
+
+        return raw.toString();
+    }
+
     private JsonObject readJsonBody(HttpServletRequest request)
             throws IOException {
 
+        String raw = readBody(request);
+
         try {
-            JsonElement element = JsonParser.parseReader(
-                request.getReader()
-            );
+            JsonElement element = JsonParser.parseString(raw);
 
             if (element == null || !element.isJsonObject()) {
                 throw new IllegalArgumentException(
@@ -553,6 +571,12 @@ public class AuthServlet extends HttpServlet {
 
         if (element == null || element.isJsonNull()) {
             return null;
+        }
+
+        if (!element.isJsonPrimitive()) {
+            throw new IllegalArgumentException(
+                "Invalid value for field: " + key
+            );
         }
 
         return element.getAsString();
