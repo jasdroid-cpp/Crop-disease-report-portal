@@ -809,7 +809,7 @@ export default function FertilizerGuide() {
 
         {/* Fertilizer categories */}
         <div className="mt-12">
-          <SectionHeading title="Types of fertilizers" subtitle="Four main groups, each with a different role in feeding your crop." />
+          <SectionHeading title={t('fertTypesTitle')} subtitle={t('fertTypesSubtitle')} />
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {FERTILIZER_CATEGORIES.map((f, i) => (
               <motion.div
@@ -847,8 +847,8 @@ export default function FertilizerGuide() {
         {/* Detailed fertilizer profiles */}
         <div className="mt-14">
           <SectionHeading
-            title="Fertilizer profiles"
-            subtitle="Composition, general dose, application method, precautions and mixing rules for each common fertilizer, manure and biofertilizer."
+            title={t('fertProfilesTitle')}
+            subtitle={t('fertProfilesSubtitle')}
           />
           <div className="card p-5 mb-8">
             <div className="flex flex-col lg:flex-row gap-4 lg:items-center lg:justify-between">
@@ -920,7 +920,7 @@ export default function FertilizerGuide() {
         {/* NPK infographic */}
         <div className="mt-14 grid lg:grid-cols-2 gap-8 items-start">
           <div>
-            <SectionHeading title="Know your nutrients" subtitle="What each major nutrient does for your crop." />
+            <SectionHeading title={t('fertNutrientsTitle')} subtitle={t('fertNutrientsSubtitle')} />
             <div className="card p-6 space-y-5">
               {NPK_DATA.map((n) => (
                 <div key={n.sym}>
@@ -963,7 +963,7 @@ export default function FertilizerGuide() {
 
         {/* 4-step application */}
         <div className="mt-14">
-          <SectionHeading title="How to apply fertilizer - 4 simple steps" />
+          <SectionHeading title={t('fertStepsTitle')} />
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {STEPS.map((s, i) => (
               <motion.div
@@ -985,7 +985,7 @@ export default function FertilizerGuide() {
 
         {/* Fertilizer calculator */}
         <div className="mt-14">
-          <SectionHeading title="Fertilizer calculator" subtitle="Estimate the quantity of fertilizer needed for your field." />
+          <SectionHeading title={t('fertCalcTitle')} subtitle={t('fertCalcSubtitle')} />
           <div className="card p-6">
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
               <div>
@@ -1044,7 +1044,7 @@ export default function FertilizerGuide() {
 
         {/* Fertilizer comparison */}
         <div className="mt-14">
-          <SectionHeading title="Fertilizer comparison" subtitle="Compare two fertilizers side by side." />
+          <SectionHeading title={t('fertCompareTitle')} subtitle={t('fertCompareSubtitle')} />
           <div className="card p-6">
             <div className="grid sm:grid-cols-2 gap-4 mb-6">
               <div>
@@ -1101,7 +1101,7 @@ export default function FertilizerGuide() {
 
         {/* Educational videos */}
         <div className="mt-14">
-          <SectionHeading title="Farming educational videos" subtitle="Learn fertilizer use and soil care." />
+          <SectionHeading title={t('fertVideosTitle')} subtitle={t('fertVideosSubtitle')} />
           {/* Featured fertilizer video with local narration */}
           <div className="card overflow-hidden mb-6">
             <div className="aspect-video bg-black">
@@ -1127,7 +1127,7 @@ export default function FertilizerGuide() {
 
         {/* Soil health */}
         <div className="mt-14">
-          <SectionHeading title="Soil Health & Natural Soil Care" subtitle="Healthy soil grows healthy crops. These practices build fertility year after year." />
+          <SectionHeading title={t('fertSoilCareTitle')} subtitle={t('fertSoilCareSubtitle')} />
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {SOIL_CARE.map((s, i) => (
               <motion.div
