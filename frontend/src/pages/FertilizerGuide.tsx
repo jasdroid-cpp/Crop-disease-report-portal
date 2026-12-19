@@ -975,20 +975,6 @@ export default function FertilizerGuide() {
               </p>
             </div>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[
-              { title: 'Fertilizer basics', url: 'https://www.youtube.com/embed/5gqC8k6v8vA' },
-              { title: 'Soil health', url: 'https://www.youtube.com/embed/8mP5xOg3T1k' },
-              { title: 'Organic farming', url: 'https://www.youtube.com/embed/2yJgBsZDuTo' },
-            ].map((v) => (
-              <div key={v.title} className="card overflow-hidden">
-                <div className="aspect-video bg-black">
-                  <iframe src={v.url} title={v.title} className="w-full h-full" allowFullScreen />
-                </div>
-                <div className="p-4 text-sm font-semibold text-ink">{v.title}</div>
-              </div>
-            ))}
-          </div>
         </div>
 
         {/* Soil health */}
