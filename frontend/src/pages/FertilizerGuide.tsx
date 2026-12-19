@@ -6,7 +6,9 @@ import {
   Sprout, Layers, Beaker, Package, CheckCircle2, Info, Search,
 } from 'lucide-react';
 import { PageHeader, SectionHeading, SampleDataNote, EmptyState, Modal } from '@/components/ui';
-import { CROPS, SOILS, GROWTH_STAGES } from '@/data/knowledge';
+import { CROPS, SOILS, GROWTH_STAGES, type Crop } from '@/data/knowledge';
+import { useLocationContext } from '@/context/LocationContext';
+import LocationControl from '@/components/LocationControl';
 import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
 import { growthStageLabel, growthStageText } from '@/lib/growthStages';
@@ -16,6 +18,7 @@ const FERTILIZER_CATEGORIES = [
     id: 'chemical', icon: FlaskConical, name: 'Chemical Fertilizers',
     image: 'https://images.pexels.com/photos/12940879/pexels-photo-12940879.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
     desc: 'Concentrated, fast-acting nutrient sources used to quickly meet crop demand.',
+    whenToUse: 'When a soil test shows a clear N, P or K shortage, or the crop needs a quick nutrient boost at sowing and during active growth.',
     items: ['Urea (46% N)', 'DAP (18-46-0)', 'SSP (16% P)', 'MOP (60% K)', 'SOP (50% K)', 'NPK complexes', 'CAN (26% N)'],
     nutrients: 'High N / P / K content in concentrated form',
     uses: 'Basal dose at sowing and split top-dressing during growth, based on soil test.',
@@ -24,6 +27,7 @@ const FERTILIZER_CATEGORIES = [
     id: 'organic', icon: Leaf, name: 'Organic Fertilizers',
     image: 'https://images.pexels.com/photos/37091858/pexels-photo-37091858.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
     desc: 'Natural materials that feed crops slowly while building long-term soil health.',
+    whenToUse: 'Before sowing or planting, especially for vegetables, fruits and any soil that is low in organic carbon or dries out quickly.',
     items: ['Farmyard manure (FYM)', 'Vermicompost', 'Compost', 'Green manure crops', 'Neem cake', 'Poultry manure', 'Bone meal', 'Mustard cake'],
     nutrients: 'Low but balanced nutrients plus organic carbon and microbes',
     uses: 'Mixed into soil 2-3 weeks before sowing; ideal for vegetables and fruits.',
@@ -32,6 +36,7 @@ const FERTILIZER_CATEGORIES = [
     id: 'bio', icon: Bug, name: 'Biofertilizers',
     image: 'https://images.pexels.com/photos/15376974/pexels-photo-15376974.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
     desc: 'Beneficial living microorganisms that naturally fix or unlock nutrients.',
+    whenToUse: 'At sowing as seed treatment or in the nursery, and with compost for pulses, oilseeds and transplanted crops.',
     items: ['Rhizobium (pulses)', 'Azotobacter', 'Azospirillum', 'Phosphate-solubilizing bacteria (PSB)', 'Mycorrhiza (VAM)', 'Trichoderma', 'Azolla'],
     nutrients: 'Not nutrients themselves - they fix N, solubilize P or protect roots',
     uses: 'Seed treatment or soil application; reduces need for chemical nitrogen.',
@@ -40,6 +45,7 @@ const FERTILIZER_CATEGORIES = [
     id: 'micro', icon: Beaker, name: 'Micronutrient Fertilizers',
     image: 'https://images.pexels.com/photos/7543111/pexels-photo-7543111.jpeg?auto=compress&cs=tinysrgb&h=650&w=940',
     desc: 'Small-quantity elements that prevent hidden deficiencies limiting yield.',
+    whenToUse: 'When yellowing, leaf spots or poor fruit set points to a micronutrient gap, or when a soil test shows low zinc, boron or iron.',
     items: ['Zinc sulphate', 'Ferrous sulphate', 'Borax', 'Copper sulphate', 'Manganese sulphate', 'Ammonium molybdate'],
     nutrients: 'Zn, Fe, B, Mn, Cu, Mo in tiny but essential amounts',
     uses: 'Soil application or foliar spray when deficiency symptoms appear or tests show gaps.',
@@ -78,6 +84,67 @@ const SOIL_CARE = [
 ];
 
 type FertilizerCategory = 'Chemical' | 'Organic' | 'Biofertilizer' | 'Micronutrient';
+
+interface CropRecommendation {
+  n: number; // kg per acre per season
+  p: number; // kg P2O5 per acre per season
+  k: number; // kg K2O per acre per season
+  timing: string;
+  note: string;
+}
+
+// Simple general NPK suggestions by crop group. Local soil test values always come first.
+function cropRecommendation(crop: Crop): CropRecommendation {
+  const name = crop.name.toLowerCase();
+
+  if (/\b(chickpea|lentil|pea|pigeon|red gram|green gram|moong|cowpea|beans|pulses|gram)\b/.test(name)) {
+    return {
+      n: 15, p: 45, k: 20,
+      timing: 'Apply the full P and K and a small starter N as a basal dose at sowing. Treat seed with Rhizobium before sowing.',
+      note: 'Pulses fix their own nitrogen. Extra nitrogen makes leafy growth and reduces pod set.',
+    };
+  }
+  if (/rice|paddy|wheat|maize|jowar|sorghum|bajra|millet|barley/.test(name)) {
+    return {
+      n: 55, p: 30, k: 25,
+      timing: 'Apply all P and K with about half the N at sowing or transplanting. Apply the remaining N in two splits at tillering and at flowering or grain filling.',
+      note: 'Split nitrogen with irrigation so it is not lost as gas or washed away by rain.',
+    };
+  }
+  if (/cotton|soybean|groundnut|mustard|sesame|sunflower|safflower|castor|oilseed/.test(name)) {
+    return {
+      n: 30, p: 30, k: 30,
+      timing: 'Apply full P and K with half the N as basal at sowing. Top-dress the remaining N 25-30 days after sowing with irrigation.',
+      note: 'Oilseeds also respond to sulphur and zinc. Add them if the soil test shows low levels.',
+    };
+  }
+  if (/sugarcane/.test(name)) {
+    return {
+      n: 110, p: 45, k: 45,
+      timing: 'Apply 40% N with full P and K at planting. Split the remaining N into two or three doses with irrigation at 30, 60 and 90 days.',
+      note: 'Use neem-coated urea and place fertilizer near the root zone to reduce loss.',
+    };
+  }
+  if (crop.category === 'Fruits' || /mango|banana|grape|citrus|orange|guava|papaya|pomegranate|jackfruit|sapota|chikoo/.test(name)) {
+    return {
+      n: 50, p: 25, k: 50,
+      timing: 'Split into two or three doses per year: once before monsoon or flowering, and again after fruit set. Apply in a ring around the drip line.',
+      note: 'Add farmyard manure or vermicompost with each dose and irrigate after application.',
+    };
+  }
+  if (crop.category === 'Vegetables' || /tomato|brinjal|chilli|cabbage|cauliflower|onion|potato|carrot|radish|spinach|okra|lady/.test(name)) {
+    return {
+      n: 50, p: 30, k: 30,
+      timing: 'Apply half the N with full P and K as basal at transplanting or sowing. Top-dress the remaining N at 30 and 60 days.',
+      note: 'Vegetables respond well to compost or vermicompost plus a balanced fertilizer.',
+    };
+  }
+  return {
+    n: 35, p: 25, k: 25,
+    timing: 'Apply P and K with half the N as basal at sowing. Top-dress the remaining N 30-40 days after sowing with irrigation.',
+    note: 'Adjust the dose to the crop stage and the soil test report.',
+  };
+}
 
 interface FertilizerInfo {
   id: string;
@@ -550,6 +617,10 @@ const FERTILIZERS: FertilizerInfo[] = [
 
 export default function FertilizerGuide() {
   const { lang, t } = useLanguage();
+  const { location } = useLocationContext();
+  const [recCrop, setRecCrop] = useState('');
+  const [recArea, setRecArea] = useState<number>(1);
+  const [recUnit, setRecUnit] = useState<'acre' | 'hectare' | 'bigha'>('acre');
   const [crop, setCrop] = useState('');
   const [soil, setSoil] = useState('');
   const [stage, setStage] = useState('');
@@ -595,6 +666,7 @@ export default function FertilizerGuide() {
       <PageHeader title={t('fertTitle')} subtitle={t('fertSubtitle')}>
         <div className="flex flex-wrap items-center gap-3 mt-6">
           <SampleDataNote label={t('fertNote')} />
+          <LocationControl light />
         </div>
       </PageHeader>
 
@@ -660,6 +732,81 @@ export default function FertilizerGuide() {
           </div>
         )}
 
+        {/* Crop-based fertilizer recommendation tool */}
+        <div className="mt-12">
+          <SectionHeading
+            title="Crop-based fertilizer recommendation"
+            subtitle={`Select a crop and area to see a suggested NPK dose and timing for ${location.city}, ${location.state}.`}
+          />
+          <div className="card p-6">
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div>
+                <label htmlFor="recCrop" className="input-label">Crop</label>
+                <select id="recCrop" className="input-field" value={recCrop} onChange={(e) => setRecCrop(e.target.value)}>
+                  <option value="">Select crop</option>
+                  {CROPS.map((c) => <option key={c.id} value={c.name}>{cropLabel(c.name, lang)}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="recArea" className="input-label">Area</label>
+                <input id="recArea" type="number" min={0} step={0.25} className="input-field" value={recArea} onChange={(e) => setRecArea(Number(e.target.value))} />
+              </div>
+              <div>
+                <label htmlFor="recUnit" className="input-label">Unit</label>
+                <select id="recUnit" className="input-field" value={recUnit} onChange={(e) => setRecUnit(e.target.value as 'acre' | 'hectare' | 'bigha')}>
+                  <option value="acre">Acre</option>
+                  <option value="hectare">Hectare</option>
+                  <option value="bigha">Bigha</option>
+                </select>
+              </div>
+            </div>
+            {(() => {
+              const selectedCrop = CROPS.find((c) => c.name === recCrop);
+              if (!selectedCrop) {
+                return (
+                  <p className="mt-5 text-sm text-muted">
+                    Pick a crop and enter your area to see a general NPK suggestion and application timing.
+                  </p>
+                );
+              }
+              const rec = cropRecommendation(selectedCrop);
+              const factor = recUnit === 'hectare' ? 2.471 : recUnit === 'bigha' ? 0.619 : 1;
+              const acres = Math.max(0, recArea || 0) * factor;
+              return (
+                <div className="mt-5 rounded-xl bg-primary-50 border border-primary-100 p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-semibold text-primary-900">
+                      Suggested dose for <CropName name={selectedCrop.name} lang={lang} />
+                    </h3>
+                    <span className="text-xs text-muted">{acres.toFixed(2)} acres</span>
+                  </div>
+                  <div className="mt-4 grid sm:grid-cols-3 gap-3">
+                    {[
+                      { label: 'Nitrogen (N)', perAcre: rec.n },
+                      { label: 'Phosphorus (P₂O₅)', perAcre: rec.p },
+                      { label: 'Potassium (K₂O)', perAcre: rec.k },
+                    ].map((item) => (
+                      <div key={item.label} className="rounded-xl bg-white border border-primary-100 p-4">
+                        <div className="text-xs text-muted">{item.label}</div>
+                        <div className="text-xl font-bold text-ink">{(item.perAcre * acres).toFixed(1)} kg</div>
+                        <div className="text-xs text-muted">for your area · {item.perAcre} kg/acre</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-4 text-sm text-ink/80">
+                    <p><strong className="text-ink">Timing:</strong> {rec.timing}</p>
+                    <p className="mt-1.5"><strong className="text-ink">Note:</strong> {rec.note}</p>
+                  </div>
+                </div>
+              );
+            })()}
+            <p className="mt-4 text-xs text-muted flex items-start gap-1.5">
+              <Info className="w-4 h-4 shrink-0 mt-0.5" />
+              Disclaimer: these are general starter doses. Always follow your local soil test report and advice from your agriculture officer or Krishi Vigyan Kendra before buying or applying fertilizer.
+            </p>
+          </div>
+        </div>
+
         {/* Fertilizer categories */}
         <div className="mt-12">
           <SectionHeading title="Types of fertilizers" subtitle="Four main groups, each with a different role in feeding your crop." />
@@ -672,7 +819,7 @@ export default function FertilizerGuide() {
                 className="card-hoverable overflow-hidden"
               >
                 <div className="h-36 overflow-hidden">
-                  <img src={f.image} alt={f.name} className="w-full h-full object-cover" />
+                  <img src={f.image} alt={f.name} width={400} height={144} loading="lazy" className="w-full h-full object-cover" />
                 </div>
                 <div className="p-5">
                   <div className="flex items-center gap-2 mb-2">
@@ -680,6 +827,7 @@ export default function FertilizerGuide() {
                     <h3 className="font-semibold text-ink text-sm">{f.name}</h3>
                   </div>
                   <p className="text-xs text-muted leading-relaxed">{f.desc}</p>
+                  <p className="mt-2 text-xs text-ink/80 leading-relaxed"><strong className="text-ink">When to use:</strong> {f.whenToUse}</p>
                   <div className="mt-3">
                     <div className="text-[11px] font-semibold text-primary-900 uppercase tracking-wide">Common products</div>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
@@ -989,7 +1137,7 @@ export default function FertilizerGuide() {
                 className="card p-5 flex gap-4"
               >
                 <span className="shrink-0 w-11 h-11 rounded-xl bg-accent-100 flex items-center justify-center">
-                  <s.icon className="w-5 h-5 text-accent-700" />
+                  <s.icon className="w-5 h-5 text-accent-800" />
                 </span>
                 <div>
                   <h3 className="font-semibold text-ink text-sm">{s.title}</h3>

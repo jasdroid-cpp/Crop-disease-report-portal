@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, Link } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
+import { LocationProvider } from '@/context/LocationContext';
 import { LanguageProvider } from '@/lib/i18n';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -67,6 +68,7 @@ export default function App() {
   return (
     <LanguageProvider>
       <AuthProvider>
+        <LocationProvider>
         <BrowserRouter>
         <ScrollToTop />
         <div className="min-h-screen bg-cream">
@@ -79,7 +81,7 @@ export default function App() {
               sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'
             }`}
           >
-            <main className="flex-1">
+            <main className="flex-1 pb-28 sm:pb-24">
               <ErrorBoundary>
               <Suspense fallback={<Spinner />}>
               <Routes>
@@ -109,6 +111,7 @@ export default function App() {
           </div>
         </div>
         </BrowserRouter>
+        </LocationProvider>
       </AuthProvider>
     </LanguageProvider>
   );

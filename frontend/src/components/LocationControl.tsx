@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { MapPin, LocateFixed, Check } from 'lucide-react';
+import { useLocationContext } from '@/context/LocationContext';
+import { STATES } from '@/data/knowledge';
+
+/**
+ * Small "Change location" control. Stores city and state in the shared
+ * location context so Weather, Season Crop and Fertilizer agree.
+ */
+export default function LocationControl({ light = false }: { light?: boolean }) {
+  const { location, source, detecting, setLocation, detectLocation } = useLocationContext();
+  const [open, setOpen] = useState(false);
+  const [city, setCity] = useState(location.city);
+  const [state, setState] = useState(location.state);
+
+  const label = `${location.city}, ${location.state}`;
+
+  const openPanel = () => {
+    setCity(location.city);
+    setState(location.state);
+    setOpen((v) => !v);
+  };
+
+  const apply = () => {
+    const nextCity = city.trim() || location.city;
+    const nextState = state.trim() || location.state;
+    setLocation({ city: nextCity, state: nextState }, 'saved');
+    setOpen(false);
+  };
+
+  return (
+    <div className="relative inline-block">
+      <button
+        type="button"
+        onClick={openPanel}
+        aria-expanded={open}
+        aria-label={`Change location. Current location: ${label}`}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+          light
+            ? 'border-white/30 bg-white/10 text-white hover:bg-white/20'
+            : 'border-primary-200 bg-white text-primary-900 hover:bg-primary-50'
+        }`}
+      >
+        <MapPin className="w-3.5 h-3.5" />
+        {label}
+        <span className={light ? 'text-primary-100' : 'text-muted'}>· Change location</span>
+      </button>
+
+      {open && (
+        <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-gray-200 bg-white p-4 shadow-card-hover text-left">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">
+            Change location
+          </p>
+          <div className="space-y-3">
+            <div>
+              <label htmlFor="km-loc-city" className="input-label">City or village</label>
+              <input
+                id="km-loc-city"
+                className="input-field"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="e.g. Pune"
+              />
+            </div>
+            <div>
+              <label htmlFor="km-loc-state" className="input-label">State</label>
+              <select
+                id="km-loc-state"
+                className="input-field"
+                value={state}
+                onChange={(e) => setState(e.target.value)}
+              >
+                {!STATES.includes(state) && <option value={state}>{state}</option>}
+                {STATES.map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={apply} className="btn-primary !px-4 !py-2 text-xs">
+                <Check className="w-3.5 h-3.5" /> Save location
+              </button>
+              <button
+                type="button"
+                onClick={() => { void detectLocation(); }}
+                disabled={detecting}
+                className="btn-outline !px-3 !py-2 text-xs"
+              >
+                <LocateFixed className="w-3.5 h-3.5" />
+                {detecting ? 'Detecting...' : 'Use my location'}
+              </button>
+            </div>
+            <p className="text-[11px] text-muted">
+              Source: {source === 'gps' ? 'phone location' : source === 'saved' ? 'your saved choice' : 'default location'}.
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

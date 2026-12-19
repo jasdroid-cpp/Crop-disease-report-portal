@@ -7,7 +7,7 @@ import {
   type ChangeEvent,
 } from 'react';
 
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 
 import {
@@ -115,6 +115,10 @@ const STEPS = [
   'stepReview',
 ] as const;
 
+const DRAFT_KEY = 'km-report-draft';
+
+type SavedDraft = Omit<Draft, 'photo' | 'photoPreview'> & { step?: number };
+
 
 const MAX_IMAGE_MB = 25;
 const MAX_VIDEO_MB = 25;
@@ -141,6 +145,9 @@ export default function ReportProblem() {
 
   const { profile, loading: authLoading, refreshProfile } = useAuth();
   const { t, lang } = useLanguage();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [restoredDraft, setRestoredDraft] = useState(false);
 
   const [step, setStep] = useState(0);
 
@@ -184,6 +191,62 @@ export default function ReportProblem() {
       ...previous,
       [key]: value,
     }));
+  };
+
+  // Restore a saved draft and any prefilled crop from the disease library.
+  useEffect(() => {
+    const cropParam = searchParams.get('crop');
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as SavedDraft;
+        const { step: savedStep, ...fields } = saved;
+        setDraft((previous) => ({ ...previous, ...fields, photo: null, photoPreview: null }));
+        if (typeof savedStep === 'number') setStep(Math.min(Math.max(savedStep, 0), 4));
+        setRestoredDraft(true);
+      }
+    } catch {
+      // Ignore corrupt or blocked storage.
+    }
+    if (cropParam) {
+      setDraft((previous) => ({ ...previous, cropName: cropParam }));
+    }
+    // Only run once on mount.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Save the text fields and current step as a draft on every change.
+  useEffect(() => {
+    const fields: Omit<Draft, 'photo' | 'photoPreview'> = {
+      cropName: draft.cropName,
+      variety: draft.variety,
+      stage: draft.stage,
+      sowingDate: draft.sowingDate,
+      affectedArea: draft.affectedArea,
+      description: draft.description,
+      problemStarted: draft.problemStarted,
+      treatments: draft.treatments,
+      observations: draft.observations,
+      village: draft.village,
+      district: draft.district,
+      state: draft.state,
+      gps: draft.gps,
+    };
+    const hasContent = Object.values(fields).some((v) => typeof v === 'string' && v.trim() !== '');
+    if (!hasContent) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...fields, step }));
+    } catch {
+      // Ignore blocked storage.
+    }
+  }, [draft, step]);
+
+  const clearSavedDraft = () => {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // Ignore blocked storage.
+    }
   };
 
 
@@ -449,13 +512,7 @@ export default function ReportProblem() {
 
     setError(null);
 
-    // Check authentication.
-    if (!profile) {
-      setError('Please log in to submit a crop report.');
-      return;
-    }
-
-    // Validate all required information.
+    // Validate all required information first, even before login.
     const validationError = validateAll();
 
     if (validationError) {
@@ -464,6 +521,20 @@ export default function ReportProblem() {
 
       setError(validationError.message);
 
+      return;
+    }
+
+    // Logged-out visitors keep their draft saved and log in only at submit.
+    if (!profile) {
+      const { photo: _photo, photoPreview: _preview, ...fields } = draft;
+      void _photo;
+      void _preview;
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...fields, step: 4 }));
+      } catch {
+        // Ignore blocked storage.
+      }
+      navigate('/login', { state: { from: '/report' } });
       return;
     }
 
@@ -579,6 +650,8 @@ export default function ReportProblem() {
       }
 
 
+      clearSavedDraft();
+
       // Display successful submission.
       setSubmitted({
 
@@ -641,6 +714,9 @@ export default function ReportProblem() {
   // Cancel report creation.
   const doCancel = () => {
 
+    clearSavedDraft();
+    setRestoredDraft(false);
+
     setDraft({ ...initialDraft });
 
     setStep(0);
@@ -657,6 +733,9 @@ export default function ReportProblem() {
 
   // Reset form after successful submission.
   const submitAnother = () => {
+
+    clearSavedDraft();
+    setRestoredDraft(false);
 
     setSubmitted(null);
 
@@ -844,8 +923,7 @@ export default function ReportProblem() {
 
               <Info className="w-3.5 h-3.5" />
 
-              Please log in to submit and track your reports.
-
+                            You can fill the whole form now. Log in only when you submit.
               <Link
                 to="/login"
                 className="underline font-semibold"
@@ -866,59 +944,61 @@ export default function ReportProblem() {
       <div className="container-page py-12 max-w-3xl">
 
 
-        {/* Step indicator */}
+        {/* Step indicator: one row on every screen size. */}
 
-        <ol className="flex items-center gap-2 mb-8 flex-wrap">
-
-          {STEPS.map((stepKey, index) => (
-
-            <li
-              key={stepKey}
-              className="flex items-center gap-2"
-            >
-
-              <span
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
-                  index < step
-                    ? 'bg-primary-700 text-white'
-                    : index === step
-                      ? 'bg-accent-500 text-ink'
-                      : 'bg-white text-muted border border-gray-200'
-                }`}
-              >
-
-                {index < step ? (
-                  <CheckCircle2 className="w-4 h-4" />
-                ) : (
-                  index + 1
-                )}
-
-              </span>
-
-
-              <span
-                className={`text-xs font-medium hidden sm:block ${
-                  index === step ? 'text-ink' : 'text-muted'
-                }`}
-              >
-                {t(stepKey)}
-              </span>
-
-
-              {index < STEPS.length - 1 && (
-
+        <div className="mb-8 notranslate" translate="no">
+          <ol className="flex items-center flex-nowrap gap-1.5 sm:gap-2" aria-label="Report steps">
+            {STEPS.map((stepKey, index) => (
+              <li key={stepKey} className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 last:flex-none">
                 <span
-                  className="w-4 sm:w-8 h-0.5 bg-gray-200 rounded"
-                  aria-hidden="true"
-                />
+                  aria-current={index === step ? 'step' : undefined}
+                  aria-label={`Step ${index + 1}: ${t(stepKey)}`}
+                  className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                    index < step
+                      ? 'bg-primary-700 text-white'
+                      : index === step
+                        ? 'bg-accent-500 text-ink ring-2 ring-primary-700/20'
+                        : 'bg-white text-muted border border-gray-200'
+                  }`}
+                >
+                  {index < step ? <CheckCircle2 className="w-4 h-4" /> : index + 1}
+                </span>
+                <span
+                  className={`hidden md:block text-xs font-medium whitespace-nowrap ${
+                    index === step ? 'text-ink font-semibold' : 'text-muted'
+                  }`}
+                >
+                  {t(stepKey)}
+                </span>
+                {index < STEPS.length - 1 && (
+                  <span className="flex-1 min-w-[6px] h-0.5 bg-gray-200 rounded" aria-hidden="true" />
+                )}
+              </li>
+            ))}
+          </ol>
+          <p className="md:hidden mt-3 text-sm font-semibold text-ink text-center">
+            {t(STEPS[step])}
+          </p>
+          <div
+            className="mt-3 h-2 w-full rounded-full bg-gray-100 overflow-hidden"
+            role="progressbar"
+            aria-valuemin={1}
+            aria-valuemax={STEPS.length}
+            aria-valuenow={step + 1}
+            aria-label={`Step ${step + 1} of ${STEPS.length}`}
+          >
+            <div
+              className="h-full rounded-full bg-primary-700 transition-all duration-300"
+              style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+            />
+          </div>
+        </div>
 
-              )}
-
-            </li>
-
-          ))}
-
-        </ol>
+        {restoredDraft && profile && (
+          <div className="mb-5 rounded-xl bg-primary-50 border border-primary-200 text-primary-900 text-sm px-4 py-3" role="status">
+            Your saved draft was restored. Review the details and submit your report.
+          </div>
+        )}
 
 
 
@@ -1714,14 +1794,10 @@ export default function ReportProblem() {
               {!profile && (
 
                 <div
-                  role="alert"
+                  role="status"
                   className="mt-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-4"
                 >
-                  You are not logged in, so this report cannot be saved.{' '}
-                  <Link to="/login" className="underline font-semibold">
-                    Log in
-                  </Link>{' '}
-                  and come back to this page to submit it.
+                  Your draft is saved on this device. Log in when you press Submit Report, and you will come back here with your draft restored.
                 </div>
 
               )}
@@ -1812,7 +1888,7 @@ export default function ReportProblem() {
                 <button
                   type="button"
                   onClick={submit}
-                  disabled={busy || !profile}
+                  disabled={busy}
                   className="btn-primary disabled:opacity-60"
                 >
 

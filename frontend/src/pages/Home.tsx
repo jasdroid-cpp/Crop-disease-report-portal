@@ -95,7 +95,8 @@ export default function Home() {
             />
           ))}
         </div>
-        <div className="absolute inset-0 bg-gradient-to-r from-primary-900/90 via-primary-900/70 to-primary-900/30" />
+        <div className="absolute inset-0 bg-gradient-to-r from-primary-900 via-primary-900/80 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-primary-900/40 via-transparent to-transparent" />
         <div className="container-page relative py-24 sm:py-32 lg:py-40">
           <motion.div
             initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
@@ -158,7 +159,7 @@ export default function Home() {
             initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
             className="relative"
           >
-            <img src={IMG.farmerField} alt="Farmers working in a green field" className="rounded-3xl shadow-card-hover w-full object-cover aspect-[4/3]" />
+            <img src={IMG.farmerField} alt="Farmers working in a green field" width={940} height={650} loading="lazy" className="rounded-3xl shadow-card-hover w-full object-cover aspect-[4/3]" />
             <div className="absolute -bottom-5 left-6 right-6 sm:left-10 sm:right-auto card p-4 flex items-center gap-4 shadow-card-hover">
               <span className="w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6 text-primary-700" />
@@ -208,7 +209,7 @@ export default function Home() {
         <div className="grid lg:grid-cols-2 gap-10 items-center">
           <motion.img
             initial={{ opacity: 0, scale: 0.97 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
-            src={IMG.riceField} alt="Farmer in a paddy field" className="rounded-3xl shadow-card w-full object-cover aspect-[4/3]"
+            src={IMG.riceField} alt="Farmer in a paddy field" width={940} height={650} loading="lazy" className="rounded-3xl shadow-card w-full object-cover aspect-[4/3]"
           />
           <div>
             <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">Why Choose {t('brandName')}?</span>
@@ -233,7 +234,7 @@ export default function Home() {
       {/* CTA */}
       <section className="container-page pb-16 sm:pb-20">
         <div className="relative rounded-3xl overflow-hidden">
-          <img src={IMG.leafSpots} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <img src={IMG.leafSpots} alt="Close-up of a diseased crop leaf with spots" width={940} height={650} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-primary-900/90" />
           <div className="relative px-6 py-14 sm:px-14 text-center">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/25 px-4 py-1.5 text-xs font-medium text-primary-100 mb-5">

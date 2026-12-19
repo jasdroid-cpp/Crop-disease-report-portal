@@ -57,7 +57,7 @@ export function SectionHeading({ title, subtitle }: { title: string; subtitle?: 
   );
 }
 
-export function EmptyState({ title, message, icon }: { title: string; message: string; icon?: ReactNode }) {
+export function EmptyState({ title, message, icon, action }: { title: string; message: string; icon?: ReactNode; action?: ReactNode }) {
   return (
     <div className="card p-10 text-center">
       <div className="mx-auto w-14 h-14 rounded-full bg-primary-50 flex items-center justify-center mb-4">
@@ -65,13 +65,14 @@ export function EmptyState({ title, message, icon }: { title: string; message: s
       </div>
       <h3 className="text-lg font-semibold text-ink">{title}</h3>
       <p className="mt-2 text-sm text-muted max-w-md mx-auto">{message}</p>
+      {action && <div className="mt-5 flex justify-center">{action}</div>}
     </div>
   );
 }
 
 export function SampleDataNote({ label = 'Sample data for demonstration' }: { label?: string }) {
   return (
-    <span className="inline-flex items-center rounded-full bg-accent-100 px-3 py-1 text-[11px] font-semibold text-accent-700 border border-accent-200">
+    <span className="inline-flex items-center rounded-full bg-accent-100 px-3 py-1 text-[11px] font-semibold text-accent-800 border border-accent-200">
       {label}
     </span>
   );
@@ -155,6 +156,15 @@ export function Spinner({ label }: { label?: string }) {
       <span className="w-10 h-10 rounded-full border-4 border-primary-100 border-t-primary-700 animate-spin" />
       {label && <span className="text-sm text-muted">{label}</span>}
     </div>
+  );
+}
+
+export function Skeleton({ className = '' }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`block rounded-xl bg-primary-100/70 animate-pulse ${className}`}
+    />
   );
 }
 

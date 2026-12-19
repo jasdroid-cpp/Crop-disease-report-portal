@@ -138,7 +138,7 @@ export const SEASONAL_CALENDAR: MonthCalendar[] = [
   {
     month: 12,
     monthName: 'December',
-    crops: ['Wheat', 'gram', 'rabi jowar', 'paddy harvesting'],
+    crops: ['Wheat', 'gram', 'rabi jowar', 'paddy'],
     fruits: ['Strawberry', 'orange', 'sweet lime', 'guava', 'fig', 'pineapple'],
     vegetables: ['Cabbage', 'cauliflower', 'carrot', 'radish', 'peas', 'spinach', 'turnip'],
   },
@@ -176,7 +176,7 @@ const ITEM_VISUALS: Record<string, ItemVisual> = {
   maize: { emoji: '🌽', image: 'maize' },
   rice: { emoji: '🌾', image: 'rice' },
   'early rice': { emoji: '🌾', image: 'rice' },
-  'paddy harvesting': { emoji: '🌾', image: 'rice' },
+  paddy: { emoji: '🌾', image: 'rice' },
   soybean: { emoji: '🫘', image: 'soybean' },
   'soybean harvesting': { emoji: '🫘', image: 'soybean' },
   cotton: { emoji: '🌿', image: 'cotton' },
@@ -193,7 +193,7 @@ const ITEM_VISUALS: Record<string, ItemVisual> = {
   papaya: { emoji: '🍈', image: 'papaya' },
   chikoo: { emoji: '🥝' },
   orange: { emoji: '🍊', image: 'orange' },
-  'sweet lime': { emoji: '🍋', image: 'orange' },
+  'sweet lime': { emoji: '🍋' },
   melon: { emoji: '🍈' },
   mango: { emoji: '🥭', image: 'mango' },
   'mango (late varieties)': { emoji: '🥭', image: 'mango' },
@@ -206,7 +206,7 @@ const ITEM_VISUALS: Record<string, ItemVisual> = {
   plum: { emoji: '🟣' },
   cherry: { emoji: '🍒' },
   'custard apple': { emoji: '🍏', image: 'custard-apple' },
-  fig: { emoji: '🍈' },
+  fig: { emoji: '🌿' },
   muskmelon: { emoji: '🍈', image: 'muskmelon' },
 
   // Vegetables
@@ -236,6 +236,15 @@ const ITEM_VISUALS: Record<string, ItemVisual> = {
   'french beans': { emoji: '🫘' },
   turnip: { emoji: '🥕' },
 };
+
+// Short notes for items whose name is also an activity (for example Paddy harvesting).
+const ITEM_DESCRIPTIONS: Record<string, string> = {
+  paddy: 'Harvesting time for paddy in many regions; also a good period to prepare fields for the next crop.',
+};
+
+export function itemDescription(label: string): string | undefined {
+  return ITEM_DESCRIPTIONS[label.toLowerCase()];
+}
 
 export function itemVisual(label: string): ItemVisual {
   const visual = ITEM_VISUALS[label.toLowerCase()];

@@ -1,4 +1,5 @@
 import type { LanguageCode } from '@/lib/i18n';
+import { formatCropName } from '@/lib/formatName';
 
 // Crop names shown in lists and dropdowns. Google Translate does not reliably
 // translate short labels and <option> text, so these are spelled out here.
@@ -61,6 +62,7 @@ const CROP_NAMES: Record<string, LocalName> = {
   pineapple: { hi: 'अनन्नास', mr: 'अनानास' },
   orange: { hi: 'संतरा', mr: 'संत्री' },
   'paddy harvesting': { hi: 'धान कटाई', mr: 'भात कापणी' },
+  paddy: { hi: 'धान', mr: 'भात' },
   peas: { hi: 'मटर', mr: 'मटार' },
 
   // Items from the seasonal calendar. Lookup is case-insensitive.
@@ -145,8 +147,8 @@ function localCropName(name: string, lang: Exclude<LanguageCode, 'en'>): string 
  * Localized crop name for Hindi/Marathi, falling back to the English name.
  */
 export function cropLabel(name: string, lang: LanguageCode): string {
-  if (lang === 'en') return name;
-  return localCropName(name, lang) ?? name;
+  if (lang === 'en') return formatCropName(name);
+  return localCropName(name, lang) ?? formatCropName(name);
 }
 
 /**
@@ -155,9 +157,9 @@ export function cropLabel(name: string, lang: LanguageCode): string {
  * names we have no translation for are left to Google.
  */
 export function CropName({ name, lang }: { name: string; lang: LanguageCode }) {
-  const local = lang === 'en' ? name : localCropName(name, lang);
+  const local = lang === 'en' ? formatCropName(name) : localCropName(name, lang) ?? formatCropName(name);
 
-  if (!local || local === name) return <>{name}</>;
+  if (!local || local === name) return <>{formatCropName(name)}</>;
 
   return (
     <span className="notranslate" translate="no">

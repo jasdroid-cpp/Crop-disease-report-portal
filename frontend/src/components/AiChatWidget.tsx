@@ -3,10 +3,31 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Bot, X, Send, MessageCircle, Sparkles } from 'lucide-react';
 import { apiRequest } from '@/lib/api';
 import { localAiAnswer, AI_SUGGESTIONS, type AiMessage } from '@/lib/aiAssistant';
+import { useLanguage } from '@/lib/i18n';
+import VoiceInputButton from '@/components/VoiceInputButton';
 
 export default function AiChatWidget() {
+  const { lang } = useLanguage();
   const [open, setOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Shrink the floating button on scroll down; expand it on scroll up or hover.
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 80) setCompact(false);
+      else if (y > lastY + 4) setCompact(true);
+      else if (y < lastY - 4) setCompact(false);
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  const expanded = !compact || hovered;
 
   useEffect(() => {
     const handler = () => setOpen(true);
@@ -64,14 +85,22 @@ export default function AiChatWidget() {
             exit={{ opacity: 0, scale: 0.7 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
             onClick={() => setOpen(true)}
+            onMouseEnter={() => setHovered(true)}
+            onMouseLeave={() => setHovered(false)}
+            onFocus={() => setHovered(true)}
+            onBlur={() => setHovered(false)}
             aria-label="Open AI farming assistant"
-            className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-primary-900 text-white pl-4 pr-5 py-3.5 shadow-card-hover hover:bg-primary-800 transition-colors"
+            className={`fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-primary-900 text-white shadow-card-hover hover:bg-primary-800 transition-all duration-300 ${
+              expanded ? 'pl-4 pr-5 py-3.5' : 'p-3.5'
+            }`}
           >
             <span className="relative">
               <Bot className="w-6 h-6" />
               <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-accent-400 animate-pulse-soft" />
             </span>
-            <span className="text-sm font-semibold hidden sm:inline">Ask KrishiMitra AI</span>
+            {expanded && (
+              <span className="text-sm font-semibold hidden sm:inline whitespace-nowrap">Ask KrishiMitra AI</span>
+            )}
           </motion.button>
         )}
       </AnimatePresence>
@@ -167,6 +196,12 @@ export default function AiChatWidget() {
                 placeholder="Ask about crops, soil, diseases..."
                 aria-label="Type your question"
                 className="flex-1 rounded-xl border border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/30 focus:border-primary-600"
+              />
+              <VoiceInputButton
+                lang={lang}
+                onResult={(text) => setInput(text)}
+                className="w-10 h-10 shrink-0 border border-gray-200"
+                label="Ask by voice"
               />
               <button
                 type="submit"

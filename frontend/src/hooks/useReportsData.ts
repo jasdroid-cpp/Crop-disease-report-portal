@@ -112,10 +112,12 @@ export function useReportsData(enabled = true) {
 
   useEffect(() => {
 
+    const requestRef = requestId;
+
     void load();
 
     return () => {
-      requestId.current++;
+      requestRef.current++;
     };
 
   }, [load]);

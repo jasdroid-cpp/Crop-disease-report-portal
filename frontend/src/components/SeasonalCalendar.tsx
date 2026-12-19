@@ -8,6 +8,7 @@ import {
   SEASONAL_CALENDAR,
   calendarForMonth,
   itemVisual,
+  itemDescription,
   seasonsForMonth,
   type CalendarCategory,
 } from '@/data/seasonalCalendar';
@@ -194,28 +195,37 @@ export default function SeasonalCalendar() {
               <ul className="mt-5 space-y-2">
                 {items.map((item) => {
                   const visual = itemVisual(item);
+                  const description = itemDescription(item);
+                  const label = cropLabel(item, lang);
                   return (
                     <li
                       key={item}
-                      className="flex items-center gap-2.5 rounded-xl border border-gray-100 bg-cream/70 px-2.5 py-2"
+                      className="flex items-start gap-2.5 rounded-xl border border-gray-100 bg-cream/70 px-2.5 py-2"
                     >
                       {visual.image ? (
                         <img
                           src={visual.image}
-                          alt=""
+                          alt={label}
+                          width={32}
+                          height={32}
                           loading="lazy"
                           className="w-8 h-8 rounded-lg object-cover shrink-0"
                         />
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="w-8 h-8 rounded-lg bg-white border border-gray-100 flex items-center justify-center text-base shrink-0"
+                          className="w-8 h-8 rounded-lg bg-white border border-gray-100 flex items-center justify-center shrink-0 text-primary-700"
                         >
-                          {visual.emoji}
+                          <Sprout className="w-4 h-4" />
                         </span>
                       )}
-                      <span className="text-sm font-medium text-ink leading-snug notranslate" translate="no">
-                        {cropLabel(item, lang)}
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-ink leading-snug notranslate" translate="no">
+                          {label}
+                        </span>
+                        {description && (
+                          <span className="block text-xs text-muted leading-snug mt-0.5">{description}</span>
+                        )}
                       </span>
                     </li>
                   );
@@ -299,7 +309,7 @@ export default function SeasonalCalendar() {
                       {monthName(entry.month - 1, lang)}
                     </span>
                     {entry.month === currentMonth && (
-                      <span className="badge bg-accent-100 text-accent-700 text-[10px] px-2 py-0.5">This month</span>
+                      <span className="badge bg-accent-100 text-accent-800 text-[10px] px-2 py-0.5">This month</span>
                     )}
                   </button>
                   <div className="flex flex-wrap justify-end gap-1">

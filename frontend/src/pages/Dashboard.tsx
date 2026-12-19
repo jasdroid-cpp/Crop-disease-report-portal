@@ -431,7 +431,7 @@ export default function Dashboard() {
 
 
 
-  }, [reports, profile?.id]);
+  }, [reports, profile]);
 
 
 

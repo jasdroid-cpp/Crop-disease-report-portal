@@ -26,6 +26,7 @@ export default {
           500: '#E8B84A',
           600: '#D4A02E',
           700: '#B8861F',
+          800: '#7A5A12',
         },
         leaf: '#8BCB65',
         gold: '#F3C969',
@@ -37,8 +38,8 @@ export default {
         sans: ['Poppins', 'Inter', 'system-ui', 'sans-serif'],
       },
       fontSize: {
-        xs: ['0.84375rem', { lineHeight: '1.25rem' }],
-        sm: ['0.96875rem', { lineHeight: '1.5rem' }],
+        xs: ['0.875rem', { lineHeight: '1.35rem' }],
+        sm: ['1rem', { lineHeight: '1.55rem' }],
         base: ['1.0625rem', { lineHeight: '1.7rem' }],
         lg: ['1.1875rem', { lineHeight: '1.8rem' }],
         xl: ['1.3125rem', { lineHeight: '1.9rem' }],

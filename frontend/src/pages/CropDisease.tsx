@@ -6,6 +6,32 @@ import { PageHeader, SectionHeading, Modal, EmptyState, SampleDataNote } from '@
 import { DISEASES, CROPS, type Disease, type CropCategory } from '@/data/knowledge';
 import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
+import VoiceInputButton from '@/components/VoiceInputButton';
+
+interface DiseaseFilters {
+  search: string;
+  crop: string;
+  category: string;
+  type: string;
+}
+
+/** Checks a disease against the active filters, optionally ignoring one filter for chip counts. */
+function diseaseMatches(d: Disease, f: DiseaseFilters, omit?: keyof DiseaseFilters): boolean {
+  const q = f.search.trim().toLowerCase();
+  if (
+    q &&
+    !(
+      d.name.toLowerCase().includes(q) ||
+      d.crop.toLowerCase().includes(q) ||
+      d.symptoms.toLowerCase().includes(q) ||
+      d.causes.toLowerCase().includes(q)
+    )
+  ) return false;
+  if (omit !== 'crop' && f.crop && d.crop !== f.crop) return false;
+  if (omit !== 'category' && f.category && d.category !== f.category) return false;
+  if (omit !== 'type' && f.type && d.type !== f.type) return false;
+  return true;
+}
 
 const CATEGORIES: CropCategory[] = ['Field Crops', 'Vegetables', 'Fruits'];
 const TYPES = [
@@ -31,10 +57,12 @@ function CropPicker({
   value,
   onChange,
   diseaseCounts,
+  totalCount,
 }: {
   value: string;
   onChange: (crop: string) => void;
   diseaseCounts: Record<string, number>;
+  totalCount: number;
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -87,7 +115,7 @@ function CropPicker({
       >
         <span className="flex min-w-0 items-center gap-2">
           {selected ? (
-            <img src={selected.image} alt="" className="h-6 w-6 shrink-0 rounded-md object-cover" />
+            <img src={selected.image} alt={selected.name} width={24} height={24} loading="lazy" className="h-6 w-6 shrink-0 rounded-md object-cover" />
           ) : (
             <Sprout className="h-4 w-4 shrink-0 text-primary-700" />
           )}
@@ -119,7 +147,7 @@ function CropPicker({
               className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-primary-50 ${!value ? 'bg-primary-50 font-semibold' : ''}`}
             >
               <span className="flex items-center gap-2"><Sprout className="h-4 w-4 text-primary-700" /> All crops</span>
-              <span className="text-[11px] text-muted">{t('diseaseCount').replace('{count}', String(DISEASES.length))}</span>
+              <span className="text-[11px] text-muted">{t('diseaseCount').replace('{count}', String(totalCount))}</span>
             </button>
             {options.map((c) => (
               <button
@@ -130,7 +158,7 @@ function CropPicker({
                 onClick={() => pick(c.name)}
                 className={`flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-primary-50 ${c.name === value ? 'bg-primary-50' : ''}`}
               >
-                <img src={c.image} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
+                <img src={c.image} alt={c.name} width={36} height={36} loading="lazy" className="h-9 w-9 shrink-0 rounded-lg object-cover" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-ink"><CropName name={c.name} lang={lang} /></span>
                   <span className="block text-[11px] text-muted">{c.category}</span>
@@ -158,36 +186,52 @@ export default function CropDisease() {
   const [type, setType] = useState('');
   const [selected, setSelected] = useState<Disease | null>(null);
 
+  const filters: DiseaseFilters = { search, crop, category, type };
+
+  // Counts follow the current search and the other active filters.
   const diseaseCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const d of DISEASES) counts[d.crop] = (counts[d.crop] ?? 0) + 1;
+    for (const d of DISEASES) {
+      if (!diseaseMatches(d, { search, crop, category, type }, 'crop')) continue;
+      counts[d.crop] = (counts[d.crop] ?? 0) + 1;
+    }
     return counts;
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, category, type]);
+
+  const cropPickerTotal = useMemo(
+    () => DISEASES.filter((d) => diseaseMatches(d, filters, 'crop')).length,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [search, category, type]
+  );
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const d of DISEASES) counts[d.category] = (counts[d.category] ?? 0) + 1;
+    for (const d of DISEASES) {
+      if (!diseaseMatches(d, { search, crop, category, type }, 'category')) continue;
+      counts[d.category] = (counts[d.category] ?? 0) + 1;
+    }
     return counts;
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, crop, type]);
 
-  const results = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return DISEASES.filter((d) => {
-      if (
-        q &&
-        !(
-          d.name.toLowerCase().includes(q) ||
-          d.crop.toLowerCase().includes(q) ||
-          d.symptoms.toLowerCase().includes(q) ||
-          d.causes.toLowerCase().includes(q)
-        )
-      ) return false;
-      if (crop && d.crop !== crop) return false;
-      if (category && d.category !== category) return false;
-      if (type && d.type !== type) return false;
-      return true;
-    });
-  }, [search, crop, category, type]);
+  const typeCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const d of DISEASES) {
+      if (!diseaseMatches(d, { search, crop, category, type }, 'type')) continue;
+      counts[d.type] = (counts[d.type] ?? 0) + 1;
+    }
+    return counts;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, crop, category]);
+
+  const results = useMemo(
+    () => DISEASES.filter((d) => diseaseMatches(d, filters)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [search, crop, category, type]
+  );
+
+  const clearFilters = () => { setSearch(''); setCrop(''); setCategory(''); setType(''); };
 
   const hasFilters = Boolean(search || crop || category || type);
 
@@ -222,14 +266,20 @@ export default function CropDisease() {
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
                 <input
                   id="diseaseSearch"
-                  className="input-field pl-10"
+                  className="input-field pl-10 pr-12"
                   placeholder={t('diseaseSearchPlaceholder')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
+                <VoiceInputButton
+                  lang={lang}
+                  onResult={(text) => setSearch(text)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9"
+                  label="Search diseases by voice"
+                />
               </div>
             </div>
-            <CropPicker value={crop} onChange={setCrop} diseaseCounts={diseaseCounts} />
+            <CropPicker value={crop} onChange={setCrop} diseaseCounts={diseaseCounts} totalCount={cropPickerTotal} />
           </div>
 
           <div className="mt-5 space-y-3">
@@ -267,6 +317,7 @@ export default function CropDisease() {
                   }`}
                 >
                   {t || 'All types'}
+                  {t && <span className="ml-1.5 opacity-70">{typeCounts[t] ?? 0}</span>}
                 </button>
               ))}
             </div>
@@ -274,7 +325,7 @@ export default function CropDisease() {
 
           {hasFilters && (
             <button
-              onClick={() => { setSearch(''); setCrop(''); setCategory(''); setType(''); }}
+              onClick={clearFilters}
               className="mt-4 inline-flex items-center gap-1.5 text-sm text-primary-700 font-semibold hover:underline"
             >
               <X className="w-3.5 h-3.5" /> Clear all filters
@@ -297,31 +348,49 @@ export default function CropDisease() {
             icon={<Bug className="w-7 h-7 text-primary-600" />}
             title="No diseases match your search"
             message="Try a shorter search word like 'blight' or 'yellow', pick another crop from the crop search, or clear the filters. Cannot find it? Report the problem and an expert will help."
+            action={
+              <button type="button" onClick={clearFilters} className="btn-primary !px-5 !py-2.5 text-sm">
+                <X className="w-4 h-4" /> Clear all filters
+              </button>
+            }
           />
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {results.map((d, i) => (
-              <motion.button
+              <motion.div
                 key={d.id}
                 initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                 transition={{ duration: 0.35, ease: 'easeOut', delay: Math.min(i * 0.06, 0.35) }}
-                onClick={() => setSelected(d)}
-                className="card-hoverable overflow-hidden text-left group"
+                className="card-hoverable overflow-hidden text-left group flex flex-col"
               >
-                <div className="h-44 overflow-hidden">
-                  <img src={d.image} alt={`${d.crop} - ${d.name}`} loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out" />
-                </div>
-                <div className="p-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`badge ${typeColor[d.type]}`}>{d.type}</span>
-                    <span className="badge bg-primary-50 text-primary-900">{d.category}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelected(d)}
+                  className="text-left flex-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+                >
+                  <div className="h-44 overflow-hidden">
+                    <img src={d.image} alt={`${d.crop} - ${d.name}`} width={400} height={176} loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out" />
                   </div>
-                  <h3 className="mt-2.5 font-semibold text-ink">{d.name}</h3>
-                  <p className="text-xs text-muted mt-0.5">Affects: <CropName name={d.crop} lang={lang} /></p>
-                  <p className="mt-2 text-sm text-muted line-clamp-2 leading-relaxed">{d.symptoms}</p>
-                  <span className="mt-3 inline-block text-sm font-semibold text-primary-700">View details →</span>
+                  <div className="p-5 pb-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={`badge ${typeColor[d.type]}`}>{d.type}</span>
+                      <span className="badge bg-primary-50 text-primary-900">{d.category}</span>
+                    </div>
+                    <h3 className="mt-2.5 font-semibold text-ink">{d.name}</h3>
+                    <p className="text-xs text-muted mt-0.5">Affects: <CropName name={d.crop} lang={lang} /></p>
+                    <p className="mt-2 text-sm text-muted line-clamp-2 leading-relaxed">{d.symptoms}</p>
+                    <span className="mt-3 inline-block text-sm font-semibold text-primary-700">View details →</span>
+                  </div>
+                </button>
+                <div className="border-t border-gray-100 px-5 py-3">
+                  <Link
+                    to={`/report?crop=${encodeURIComponent(d.crop)}`}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 hover:underline"
+                  >
+                    <FileUp className="w-3.5 h-3.5" /> Report this problem
+                  </Link>
                 </div>
-              </motion.button>
+              </motion.div>
             ))}
           </div>
         )}
@@ -342,7 +411,7 @@ export default function CropDisease() {
       <Modal open={!!selected} onClose={() => setSelected(null)} wide>
         {selected && (
           <div>
-            <img src={selected.image} alt={`${selected.crop} - ${selected.name}`} className="w-full h-52 object-cover rounded-t-2xl sm:rounded-t-3xl" />
+            <img src={selected.image} alt={`${selected.crop} - ${selected.name}`} width={800} height={208} loading="lazy" className="w-full h-52 object-cover rounded-t-2xl sm:rounded-t-3xl" />
             <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <span className={`badge ${typeColor[selected.type]}`}>{selected.type}</span>
@@ -355,6 +424,7 @@ export default function CropDisease() {
                 {[
                   { icon: Bug, label: 'Symptoms', text: selected.symptoms, cls: 'bg-red-50 border-red-100' },
                   { icon: AlertTriangle, label: 'Causes', text: selected.causes, cls: 'bg-amber-50 border-amber-100' },
+                  { icon: FlaskConical, label: 'Treatment', text: [selected.organicControl, selected.chemicalControl].filter(Boolean).join(' ') || selected.nextSteps, cls: 'bg-teal-50 border-teal-100' },
                   { icon: ShieldCheck, label: 'Prevention methods', text: selected.prevention, cls: 'bg-primary-50 border-primary-100' },
                   { icon: Droplets, label: 'Water management guidance', text: selected.waterManagement, cls: 'bg-blue-50 border-blue-100' },
                   { icon: ArrowRight, label: 'Recommended next steps', text: selected.nextSteps, cls: 'bg-cream border-gray-100' },
@@ -417,7 +487,7 @@ export default function CropDisease() {
               )}
 
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link to="/report" className="btn-primary">
+                <Link to={`/report?crop=${encodeURIComponent(selected.crop)}`} className="btn-primary">
                   <FileUp className="w-4 h-4" /> Report This Problem
                 </Link>
                 <Link to="/fertilizer" className="btn-outline">

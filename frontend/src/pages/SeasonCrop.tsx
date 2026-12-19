@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { MapPin, Droplets, FlaskConical, Bug, Sprout, Wheat, CalendarClock, Info, Search, Star } from 'lucide-react';
@@ -8,17 +8,51 @@ import { CROPS, MONTHS, STATES, DISTRICTS, type Crop, type Season, type CropCate
 import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
 import { monthName, shortMonthName } from '@/lib/monthNames';
+import { useLocationContext } from '@/context/LocationContext';
+import LocationControl from '@/components/LocationControl';
 
 const SEASONS: Season[] = ['Kharif', 'Rabi', 'Summer/Zaid'];
 const CATEGORIES: CropCategory[] = ['Field Crops', 'Vegetables', 'Fruits'];
+const SOIL_TYPES = ['Loamy', 'Clay', 'Sandy', 'Red', 'Black', 'Alluvial'] as const;
+const IRRIGATION_TYPES = ['Irrigated', 'Rain-fed', 'Drip'] as const;
+
+function soilMatches(crop: Crop, soilType: string): boolean {
+  const text = crop.soil.toLowerCase();
+  const key = soilType.toLowerCase();
+  const needles: Record<string, string[]> = {
+    loamy: ['loam'],
+    clay: ['clay'],
+    sandy: ['sand'],
+    red: ['red'],
+    black: ['black'],
+    alluvial: ['alluvial'],
+  };
+  return (needles[key] ?? [key]).some((n) => text.includes(n));
+}
+
+function irrigationMatches(crop: Crop, irrigation: string): boolean {
+  const text = crop.water.toLowerCase();
+  const rainFed = /rain[- ]?fed|rainfed/.test(text);
+  if (irrigation === 'Rain-fed') return rainFed;
+  if (irrigation === 'Drip') return text.includes('drip');
+  return text.includes('irrigat');
+}
 
 const currentMonth = new Date().getMonth() + 1;
 
 export default function SeasonCrop() {
   const { lang, t } = useLanguage();
+  const { location } = useLocationContext();
   const [month, setMonth] = useState<number>(currentMonth);
-  const [state, setState] = useState<string>('');
+  const [state, setState] = useState<string>(() => (STATES.includes(location.state) ? location.state : ''));
   const [district, setDistrict] = useState<string>('');
+  const [soilType, setSoilType] = useState<string>('');
+  const [irrigation, setIrrigation] = useState<string>('');
+
+  // Follow the shared location when the visitor changes it.
+  useEffect(() => {
+    if (STATES.includes(location.state)) setState(location.state);
+  }, [location.state]);
   const [season, setSeason] = useState<string>('');
   const [category, setCategory] = useState<string>('');
   const [search, setSearch] = useState<string>('');
@@ -48,11 +82,13 @@ export default function SeasonCrop() {
       if (state && !c.states.includes(state)) return false;
       if (season && !c.seasons.includes(season as Season)) return false;
       if (category && c.category !== category) return false;
+      if (soilType && !soilMatches(c, soilType)) return false;
+      if (irrigation && !irrigationMatches(c, irrigation)) return false;
       if (search && !c.name.toLowerCase().includes(search.toLowerCase())) return false;
       if (favouritesOnly && !favourites.has(c.id)) return false;
       return true;
     });
-  }, [month, state, season, category, search, favouritesOnly, favourites]);
+  }, [month, state, season, category, soilType, irrigation, search, favouritesOnly, favourites]);
 
   const districts = state ? (DISTRICTS[state] ?? []) : [];
 
@@ -61,6 +97,7 @@ export default function SeasonCrop() {
       <PageHeader title={t('seasonTitle')} subtitle={t('seasonSubtitle')}>
         <div className="flex flex-wrap items-center gap-3 mt-6">
           <SampleDataNote label={t('seasonNote')} />
+          <LocationControl light />
           <Link to="/fertilizer" className="text-sm text-accent-400 font-semibold hover:underline flex items-center gap-1">
             <FlaskConical className="w-4 h-4" /> {t('fertTitle')}
           </Link>
@@ -132,6 +169,20 @@ export default function SeasonCrop() {
                 {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
+            <div>
+              <label htmlFor="soilType" className="input-label">Soil type</label>
+              <select id="soilType" className="input-field" value={soilType} onChange={(e) => setSoilType(e.target.value)}>
+                <option value="">All soil types</option>
+                {SOIL_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="irrigation" className="input-label">Irrigation type</label>
+              <select id="irrigation" className="input-field" value={irrigation} onChange={(e) => setIrrigation(e.target.value)}>
+                <option value="">All irrigation types</option>
+                {IRRIGATION_TYPES.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
             <div className="sm:col-span-2 lg:col-span-4">
               <label htmlFor="search" className="input-label">Search crops</label>
               <div className="relative">
@@ -141,13 +192,13 @@ export default function SeasonCrop() {
             </div>
           </div>
           <div className="mt-4 flex items-center gap-4">
-            <button onClick={() => setFavouritesOnly((v) => !v)} className={`text-sm font-semibold flex items-center gap-1.5 ${favouritesOnly ? 'text-accent-600' : 'text-primary-700'} hover:underline`}>
+            <button onClick={() => setFavouritesOnly((v) => !v)} className={`text-sm font-semibold flex items-center gap-1.5 ${favouritesOnly ? 'text-accent-800' : 'text-primary-700'} hover:underline`}>
               <Star className={`w-4 h-4 ${favouritesOnly ? 'fill-accent-500 text-accent-500' : ''}`} /> {favouritesOnly ? 'Showing favourites' : 'Show favourites only'}
             </button>
           </div>
-          {(state || season || category) && (
+          {(state || season || category || soilType || irrigation) && (
             <button
-              onClick={() => { setState(''); setDistrict(''); setSeason(''); setCategory(''); }}
+              onClick={() => { setState(''); setDistrict(''); setSeason(''); setCategory(''); setSoilType(''); setIrrigation(''); }}
               className="mt-4 text-sm text-primary-700 font-semibold hover:underline"
             >
               Clear all filters
@@ -187,7 +238,7 @@ export default function SeasonCrop() {
                 className="card-hoverable overflow-hidden text-left group"
               >
                 <div className="h-44 overflow-hidden">
-                  <img src={crop.image} alt={cropLabel(crop.name, lang)} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={crop.image} alt={cropLabel(crop.name, lang)} width={400} height={176} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                 </div>
                 <div className="p-5">
                   <div className="flex items-center justify-between gap-2">
@@ -205,7 +256,7 @@ export default function SeasonCrop() {
                   </div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {crop.seasons.map((s) => (
-                      <span key={s} className="badge bg-accent-100 text-accent-700">{s}</span>
+                      <span key={s} className="badge bg-accent-100 text-accent-800">{s}</span>
                     ))}
                   </div>
                   <div className="mt-3 space-y-1 text-xs text-muted">
@@ -224,10 +275,10 @@ export default function SeasonCrop() {
       <Modal open={!!selected} onClose={() => setSelected(null)} wide>
         {selected && (
           <div>
-            <img src={selected.image} alt={cropLabel(selected.name, lang)} className="w-full h-56 object-cover rounded-t-2xl sm:rounded-t-3xl" />
+            <img src={selected.image} alt={cropLabel(selected.name, lang)} width={800} height={224} loading="lazy" className="w-full h-56 object-cover rounded-t-2xl sm:rounded-t-3xl" />
             <div className="p-6 sm:p-8">
               <div className="flex flex-wrap items-center gap-2 mb-2">
-                {selected.seasons.map((s) => <span key={s} className="badge bg-accent-100 text-accent-700">{s}</span>)}
+                {selected.seasons.map((s) => <span key={s} className="badge bg-accent-100 text-accent-800">{s}</span>)}
                 <span className="badge bg-primary-50 text-primary-900">{selected.category}</span>
               </div>
               <h3 className="text-2xl font-bold text-ink"><CropName name={selected.name} lang={lang} /></h3>
@@ -238,7 +289,7 @@ export default function SeasonCrop() {
                   { icon: SunIcon, label: 'Suitable climate', value: selected.climate },
                   { icon: Sprout, label: 'Soil requirements', value: selected.soil },
                   { icon: Droplets, label: 'Water requirements', value: selected.water },
-                  { icon: CalendarClock, label: 'Sowing & harvesting', value: `Sow: ${selected.sowingPeriod} • Harvest: ${selected.harvestPeriod}` },
+                  { icon: CalendarClock, label: 'Sowing time & duration', value: `Sow: ${selected.sowingPeriod} • Ready to harvest: ${selected.harvestPeriod}` },
                 ].map((row) => (
                   <div key={row.label} className="rounded-xl bg-cream p-4 flex gap-3">
                     <row.icon className="w-5 h-5 text-primary-700 shrink-0 mt-0.5" />
