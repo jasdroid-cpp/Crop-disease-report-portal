@@ -30,9 +30,10 @@ COPY --from=build /src/target/crop-disease-backend.war \
      /usr/local/tomcat/webapps/crop-disease-backend.war
 
 # Create audit log directory with proper permissions
-# This directory is documented in AuditLogger.java for production deployment
+# This directory is documented in AuditLogger.java for production deployment.
+# No chown: the official tomcat image has no "tomcat" user, and the container
+# runs as root, so root owns this directory and can write to it.
 RUN mkdir -p /var/log/krishimitra && \
-    chown -R tomcat:tomcat /var/log/krishimitra && \
     chmod 775 /var/log/krishimitra
 
 # Cross-site session cookies: SameSite=None plus proxy-aware Secure.
