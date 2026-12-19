@@ -54,6 +54,55 @@ const CROP_NAMES: Record<string, LocalName> = {
   'Ridge Gourd (Turai)': { hi: 'तोरई', mr: 'दोडका' },
   Muskmelon: { hi: 'खरबूजा', mr: 'खरबूज' },
   Strawberry: { hi: 'स्ट्रॉबेरी', mr: 'स्ट्रॉबेरी' },
+  gram: { hi: 'चना', mr: 'हरभरा' },
+  'rabi jowar': { hi: 'रबी ज्वार', mr: 'रबी ज्वारी' },
+  'sweet lime': { hi: 'मीठा नींबू', mr: 'मीठा लिंबू' },
+  fig: { hi: 'अंजीर', mr: 'अंजीर' },
+  pineapple: { hi: 'अनन्नास', mr: 'अनानास' },
+  orange: { hi: 'संतरा', mr: 'संत्री' },
+  'paddy harvesting': { hi: 'धान कटाई', mr: 'भात कापणी' },
+  peas: { hi: 'मटर', mr: 'मटार' },
+
+  // Items from the seasonal calendar. Lookup is case-insensitive.
+  'gram (chana)': { hi: 'चना', mr: 'हरभरा' },
+  jowar: { hi: 'ज्वार', mr: 'ज्वारी' },
+  safflower: { hi: 'कुसुम', mr: 'करडई' },
+  'green gram': { hi: 'मूंग', mr: 'मूग' },
+  moong: { hi: 'मूंग', mr: 'मूग' },
+  'summer maize': { hi: 'ग्रीष्मकालीन मक्का', mr: 'उन्हाळी मका' },
+  'wheat harvesting': { hi: 'गेहूँ कटाई', mr: 'गहू कापणी' },
+  'wheat sowing': { hi: 'गेहूँ बुवाई', mr: 'गहू पेरणी' },
+  'gram harvesting': { hi: 'चना कटाई', mr: 'हरभरा कापणी' },
+  'gram sowing': { hi: 'चना बुवाई', mr: 'हरभरा पेरणी' },
+  'cotton harvesting': { hi: 'कपास कटाई', mr: 'कापूस कापणी' },
+  'soybean harvesting': { hi: 'सोयाबीन कटाई', mr: 'सोयाबीन कापणी' },
+  'early rice': { hi: 'अगेती धान', mr: 'लवकर भात' },
+  tur: { hi: 'अरहर (तुअर)', mr: 'तूर' },
+  chikoo: { hi: 'चीकू', mr: 'चिकू' },
+  melon: { hi: 'खरबूजा', mr: 'खरबूज' },
+  jamun: { hi: 'जामुन', mr: 'जांभूळ' },
+  peach: { hi: 'आड़ू', mr: 'पीच' },
+  plum: { hi: 'आलूबुखारा', mr: 'प्लम' },
+  cherry: { hi: 'चेरी', mr: 'चेरी' },
+  'mango (late varieties)': { hi: 'आम (देर से पकने वाली किस्में)', mr: 'आंबा (उशिरा पकणाऱ्या जाती)' },
+  'custard apple': { hi: 'सीताफल', mr: 'सीताफळ' },
+  brinjal: { hi: 'बैंगन', mr: 'वांगे' },
+  methi: { hi: 'मेथी', mr: 'मेथी' },
+  radish: { hi: 'मूली', mr: 'मुळा' },
+  'spring onion': { hi: 'हरा प्याज', mr: 'कांदापात' },
+  'green onion': { hi: 'हरा प्याज', mr: 'कांदापात' },
+  capsicum: { hi: 'शिमला मिर्च', mr: 'ढोबळी मिरची' },
+  parwal: { hi: 'परवल', mr: 'परवळ' },
+  ladyfinger: { hi: 'भिंडी', mr: 'भेंडी' },
+  'bitter gourd': { hi: 'करेला', mr: 'कारले' },
+  'bottle gourd': { hi: 'लौकी', mr: 'दुधी भोपळा' },
+  'snake gourd': { hi: 'चिचिंडा', mr: 'पडवळ' },
+  beans: { hi: 'सेम फलियाँ', mr: 'शेंगा' },
+  'cluster beans': { hi: 'ग्वार फली', mr: 'गवार' },
+  'french beans': { hi: 'फरसबी', mr: 'फरसबी' },
+  corn: { hi: 'मक्का', mr: 'मका' },
+  'sweet potato': { hi: 'शकरकंद', mr: 'रताळे' },
+  turnip: { hi: 'शलगम', mr: 'शलगम' },
 
   // Crops named in soil, climate-zone and fertilizer lists.
   Onion: { hi: 'प्याज', mr: 'कांदा' },
@@ -83,12 +132,21 @@ const CROP_NAMES: Record<string, LocalName> = {
   Fruits: { hi: 'फल', mr: 'फळे' },
 };
 
+// Case-insensitive lookup so 'Guava' and 'guava' both match.
+const CROP_NAMES_LOWER: Record<string, LocalName> = Object.fromEntries(
+  Object.entries(CROP_NAMES).map(([key, value]) => [key.toLowerCase(), value]),
+);
+
+function localCropName(name: string, lang: Exclude<LanguageCode, 'en'>): string | undefined {
+  return CROP_NAMES[name]?.[lang] ?? CROP_NAMES_LOWER[name.toLowerCase()]?.[lang];
+}
+
 /**
  * Localized crop name for Hindi/Marathi, falling back to the English name.
  */
 export function cropLabel(name: string, lang: LanguageCode): string {
   if (lang === 'en') return name;
-  return CROP_NAMES[name]?.[lang] ?? name;
+  return localCropName(name, lang) ?? name;
 }
 
 /**
@@ -97,7 +155,7 @@ export function cropLabel(name: string, lang: LanguageCode): string {
  * names we have no translation for are left to Google.
  */
 export function CropName({ name, lang }: { name: string; lang: LanguageCode }) {
-  const local = lang === 'en' ? name : CROP_NAMES[name]?.[lang];
+  const local = lang === 'en' ? name : localCropName(name, lang);
 
   if (!local || local === name) return <>{name}</>;
 

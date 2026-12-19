@@ -99,7 +99,7 @@ export async function apiRequest<T = unknown>(
 
   const responseText = await response.text();
 
-  let data: any = null;
+  let data: Record<string, unknown> | null = null;
 
   if (responseText) {
     try {
@@ -112,7 +112,7 @@ export async function apiRequest<T = unknown>(
 
   if (!response.ok) {
     throw new ApiError(
-      data?.message || friendlyHttpError(response.status),
+      (typeof data?.message === "string" && data.message) || friendlyHttpError(response.status),
       response.status
     );
   }

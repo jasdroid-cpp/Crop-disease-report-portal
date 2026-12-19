@@ -11,10 +11,13 @@ import {
   seasonsForMonth,
   type CalendarCategory,
 } from '@/data/seasonalCalendar';
+import { useLanguage, type TranslationKey } from '@/lib/i18n';
+import { cropLabel } from '@/lib/cropNames';
+import { monthName } from '@/lib/monthNames';
 
 const CATEGORY_META: {
   key: CalendarCategory;
-  label: string;
+  labelKey: TranslationKey;
   heading: string;
   icon: typeof Sprout;
   tileClass: string;
@@ -24,7 +27,7 @@ const CATEGORY_META: {
 }[] = [
   {
     key: 'crops',
-    label: 'Crops',
+    labelKey: 'crops',
     heading: 'Agricultural Crops',
     icon: Sprout,
     tileClass: 'bg-primary-50 text-primary-700',
@@ -34,7 +37,7 @@ const CATEGORY_META: {
   },
   {
     key: 'fruits',
-    label: 'Fruits',
+    labelKey: 'fruits',
     heading: 'Seasonal Fruits',
     icon: Apple,
     tileClass: 'bg-amber-50 text-amber-600',
@@ -44,7 +47,7 @@ const CATEGORY_META: {
   },
   {
     key: 'vegetables',
-    label: 'Vegetables',
+    labelKey: 'vegetables',
     heading: 'Seasonal Vegetables',
     icon: Carrot,
     tileClass: 'bg-emerald-50 text-emerald-700',
@@ -54,9 +57,10 @@ const CATEGORY_META: {
   },
 ];
 
-const currentMonth = new Date().getMonth() + 1;
+const currentMonth = typeof window !== 'undefined' ? new Date().getMonth() + 1 : 12;
 
 export default function SeasonalCalendar() {
+  const { lang, t } = useLanguage();
   const [month, setMonth] = useState<number>(currentMonth);
   const [focusCategory, setFocusCategory] = useState<CalendarCategory | null>(null);
   const [hoverPreview, setHoverPreview] = useState<{ month: number; category: CalendarCategory } | null>(null);
@@ -95,10 +99,10 @@ export default function SeasonalCalendar() {
               <MapPin className="w-3.5 h-3.5 text-accent-400" /> Maharashtra, India
             </span>
             <h2 id="seasonal-calendar-heading" className="mt-3 text-xl sm:text-2xl font-bold notranslate" translate="no">
-              Seasonal Calendar
+              {t('seasonTitle')}
             </h2>
             <p className="mt-2 text-primary-100 text-sm sm:text-base">
-              Pick a month to see its crops, fruits, vegetables and active seasons.
+              {t('seasonSubtitle')}
             </p>
           </div>
 
@@ -119,7 +123,9 @@ export default function SeasonalCalendar() {
                 className="rounded-xl border border-white/30 bg-white px-3 py-2 text-sm font-semibold text-ink focus:outline-none focus:ring-2 focus:ring-accent-400 min-w-[138px]"
               >
                 {SEASONAL_CALENDAR.map((entry) => (
-                  <option key={entry.month} value={entry.month}>{entry.monthName}</option>
+                  <option key={entry.month} value={entry.month} className="notranslate" translate="no">
+                    {monthName(entry.month - 1, lang)}
+                  </option>
                 ))}
               </select>
               <button
@@ -136,11 +142,11 @@ export default function SeasonalCalendar() {
         {/* Seasons active in the selected month */}
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-primary-100">
-            Season in {selected.monthName}:
+            Season in {monthName(month - 1, lang)}:
           </span>
           {monthSeasons.map((season) => (
             <span key={season.key} className={`badge ${season.badgeClass}`}>
-              {season.name}: {season.range}
+              {season.key === 'kharif' ? t('agriSeasonKharif') : season.key === 'rabi' ? t('agriSeasonRabi') : t('agriSeasonZaid')}: {season.range}
             </span>
           ))}
         </div>
@@ -156,10 +162,10 @@ export default function SeasonalCalendar() {
             <motion.div
               key={meta.key}
               ref={(el) => { cardRefs.current[meta.key] = el as HTMLDivElement | null; }}
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.35, delay: index * 0.05 }}
+              transition={{ duration: 0.4, ease: 'easeOut', delay: Math.min(index * 0.08, 0.4) }}
               tabIndex={0}
               onClick={() => setFocusCategory(meta.key)}
               onKeyDown={(e) => {
@@ -169,7 +175,7 @@ export default function SeasonalCalendar() {
                 }
               }}
               onMouseEnter={() => setFocusCategory(meta.key)}
-              className={`card cursor-pointer scroll-mt-24 border-t-4 p-5 sm:p-6 transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${meta.topClass} ${
+              className={`card cursor-pointer scroll-mt-24 border-t-4 p-5 sm:p-6 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 ${meta.topClass} ${
                 active ? `ring-2 ring-offset-2 ${meta.focusRing}` : ''
               }`}
             >
@@ -179,7 +185,7 @@ export default function SeasonalCalendar() {
                     <Icon className="w-6 h-6" />
                   </span>
                   <h3 className="text-base sm:text-lg font-bold text-ink leading-snug">
-                    {meta.heading} of {selected.monthName}
+                    {meta.heading} of {monthName(month - 1, lang)}
                   </h3>
                 </div>
                 <span className="badge bg-cream text-muted shrink-0">{items.length}</span>
@@ -209,7 +215,7 @@ export default function SeasonalCalendar() {
                         </span>
                       )}
                       <span className="text-sm font-medium text-ink leading-snug notranslate" translate="no">
-                        {item}
+                        {cropLabel(item, lang)}
                       </span>
                     </li>
                   );
@@ -236,7 +242,7 @@ export default function SeasonalCalendar() {
               >
                 <div className="flex items-center gap-2">
                   <span className={`w-2.5 h-2.5 rounded-full ${season.dotClass}`} aria-hidden="true" />
-                  <h4 className="text-sm font-bold text-ink">{season.name}</h4>
+                  <h4 className="text-sm font-bold text-ink">{season.key === 'kharif' ? t('agriSeasonKharif') : season.key === 'rabi' ? t('agriSeasonRabi') : t('agriSeasonZaid')}</h4>
                   {active && (
                     <span className={`badge ml-auto text-[10px] px-2 py-0.5 ${season.badgeClass}`}>
                       In {selected.monthName}
@@ -262,8 +268,8 @@ export default function SeasonalCalendar() {
           <div className="flex items-center gap-2 min-h-[24px] text-sm" aria-live="polite">
             <CalendarDays className="w-4 h-4 text-primary-700 shrink-0" />
             {hoverPreview && previewMeta && previewMonth ? (
-              <span className="font-semibold text-primary-900 notranslate" translate="no">
-                {previewMeta.label} of {previewMonth.monthName}
+              <span className="font-semibold text-primary-900 notranslate" translate="no" aria-live="polite">
+                {t(previewMeta.labelKey)} of {monthName(previewMonth.month - 1, lang)}
               </span>
             ) : (
               <span className="text-muted">Hover or tap a category below</span>
@@ -286,11 +292,11 @@ export default function SeasonalCalendar() {
                   <button
                     type="button"
                     onClick={() => setMonth(entry.month)}
-                    className="flex items-center gap-2 text-left rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600"
+                    className="flex items-center gap-2 text-left rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 transition-all duration-200 hover:bg-primary-50"
                     aria-pressed={active}
                   >
                     <span className="text-base font-bold text-primary-900 notranslate" translate="no">
-                      {entry.monthName}
+                      {monthName(entry.month - 1, lang)}
                     </span>
                     {entry.month === currentMonth && (
                       <span className="badge bg-accent-100 text-accent-700 text-[10px] px-2 py-0.5">This month</span>
@@ -299,7 +305,7 @@ export default function SeasonalCalendar() {
                   <div className="flex flex-wrap justify-end gap-1">
                     {entrySeasons.map((season) => (
                       <span key={season.key} className={`badge text-[10px] px-2 py-0.5 ${season.badgeClass}`}>
-                        {season.shortName}
+                        {season.key === 'kharif' ? t('agriSeasonKharif') : season.key === 'rabi' ? t('agriSeasonRabi') : t('agriSeasonZaid')}
                       </span>
                     ))}
                   </div>
@@ -309,7 +315,7 @@ export default function SeasonalCalendar() {
                   {CATEGORY_META.map((meta) => {
                     const Icon = meta.icon;
                     const isFocused = focusCategory === meta.key && active;
-                    const label = `${meta.label} of ${entry.monthName}`;
+                    const label = `${t(meta.labelKey)} of ${monthName(entry.month - 1, lang)}`;
                     return (
                       <button
                         key={meta.key}
@@ -320,19 +326,19 @@ export default function SeasonalCalendar() {
                         onFocus={() => setHoverPreview({ month: entry.month, category: meta.key })}
                         onBlur={() => setHoverPreview(null)}
                         onClick={() => openCategory(entry.month, meta.key)}
-                        className={`group relative flex w-full items-start gap-2 rounded-xl border px-2.5 py-2 text-left transition-colors ${
+                        className={`group relative flex w-full items-start gap-2 rounded-xl border px-2.5 py-2 text-left transition-all duration-200 ${
                           isFocused
                             ? meta.activeClass
-                            : 'border-gray-100 bg-cream/60 hover:border-primary-200 hover:bg-white'
+                            : 'border-gray-100 bg-cream/60 hover:border-primary-200 hover:bg-white hover:shadow-sm'
                         }`}
                       >
                         <Icon className="w-4 h-4 mt-0.5 shrink-0 text-primary-700" />
                         <span className="min-w-0">
                           <span className="block text-[11px] font-bold uppercase tracking-wide text-primary-800">
-                            {meta.label}
+                            {t(meta.labelKey)}
                           </span>
                           <span className="block text-xs text-muted leading-snug">
-                            {entry[meta.key].join(', ')}
+                            {entry[meta.key].map((item) => cropLabel(item, lang)).join(', ')}
                           </span>
                         </span>
                         {/* Visible on hover and keyboard focus. */}

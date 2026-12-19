@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
   CloudSun, CalendarDays, FlaskConical, Bug, FileUp,
@@ -19,7 +19,6 @@ const LINKS = [
   { to: '/disease', key: 'navDisease', icon: Bug },
   { to: '/report', key: 'navReport', icon: FileUp },
 ] as const;
-
 interface HeaderProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
@@ -31,6 +30,12 @@ export default function Header({ collapsed, onToggleCollapse }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const location = useLocation();
+  const isMounted = useRef(true);
+
+  useEffect(() => {
+    isMounted.current = true;
+    return () => { isMounted.current = false; };
+  }, []);
 
   useEffect(() => {
     setMobileOpen(false);

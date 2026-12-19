@@ -31,9 +31,6 @@ import {
   AlertCircle,
 
   CloudSun,
-
-  Thermometer,
-
   Droplets,
 
   CloudRain,
@@ -195,23 +192,6 @@ function isVideoMedia(
 
 
 
-function isImageMedia(
-
-  contentType: string,
-
-  filename: string
-
-) {
-
-  return (
-
-    contentType.toLowerCase().startsWith('image/') ||
-
-    /\.(jpg|jpeg|png)$/i.test(filename)
-
-  );
-
-}
 
 
 
@@ -459,7 +439,7 @@ export default function Dashboard() {
 
 
 
-  const [favIds, setFavIds] = useState<Set<string>>(() => {
+  const [favIds] = useState<Set<string>>(() => {
 
     try {
 

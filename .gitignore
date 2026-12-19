@@ -37,3 +37,18 @@ deployment-backup/
 # Maven status files
 createdFiles.lst
 inputFiles.lst
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated video render artifacts (keep only scripts and subtitles)
+video/audio/
+video/clips/
+video/raw/
+video/*.mp4
+video/*.avi
+video/*.mp3
+video/*.wav
+video/*.png
+video/timing.json

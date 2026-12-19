@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { Sprout, Mail, Phone, MapPin } from 'lucide-react';
-import { useLanguage } from '@/lib/i18n';
 import { useLanguage as useLang } from '@/lib/i18n';
 
 const QUICK_LINKS = [

@@ -67,12 +67,14 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="border-t border-gray-100 pt-5 mt-5 first:border-0 first:pt-0 first:mt-0">
+    <section className="border-t border-gray-100 pt-5 mt-5 first:border-0 first:pt-0 first:mt-0 transition-all duration-200 hover:bg-cream/30 rounded-lg px-2 -mx-2">
       <h4 className="flex items-center gap-2 text-sm font-semibold text-ink mb-3">
         {icon}
         {title}
       </h4>
-      {children}
+      <div className="transition-all duration-200 opacity-90 hover:opacity-100">
+        {children}
+      </div>
     </section>
   );
 }
@@ -80,8 +82,12 @@ function Section({
 function Bullets({ items }: { items: string[] }) {
   return (
     <ul className="space-y-2">
-      {items.map((item) => (
-        <li key={item} className="flex gap-2 text-sm text-ink/85 leading-relaxed">
+      {items.map((item, index) => (
+        <li
+          key={item}
+          className="flex gap-2 text-sm text-ink/85 leading-relaxed opacity-0"
+          style={{ animation: 'fadeIn 0.3s ease-out both', animationDelay: `${index * 0.05 + 0.1}s` }}
+        >
           <span className="w-1.5 h-1.5 rounded-full bg-primary-600 mt-2 shrink-0" />
           <span>{item}</span>
         </li>

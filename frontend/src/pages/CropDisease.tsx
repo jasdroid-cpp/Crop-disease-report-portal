@@ -303,13 +303,13 @@ export default function CropDisease() {
             {results.map((d, i) => (
               <motion.button
                 key={d.id}
-                initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ delay: Math.min(i * 0.05, 0.3) }}
+                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
+                transition={{ duration: 0.35, ease: 'easeOut', delay: Math.min(i * 0.06, 0.35) }}
                 onClick={() => setSelected(d)}
                 className="card-hoverable overflow-hidden text-left group"
               >
                 <div className="h-44 overflow-hidden">
-                  <img src={d.image} alt={`${d.crop} - ${d.name}`} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={d.image} alt={`${d.crop} - ${d.name}`} loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out" />
                 </div>
                 <div className="p-5">
                   <div className="flex flex-wrap items-center gap-2">

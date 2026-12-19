@@ -78,7 +78,9 @@ function normalize(text: string): string {
 function tokens(text: string): string[] {
   const result: string[] = [];
 
-  for (const raw of text.toLowerCase().replace(/[^a-z0-9\u0900-\u097F]+/g, ' ').split(' ')) {
+  // Devanagari range includes combining marks by design.
+  // eslint-disable-next-line no-misleading-character-class
+  for (const raw of text.toLowerCase().replace(/[^a-z0-9ऀ-ॿ]+/g, ' ').split(' ')) {
     if (!raw) continue;
 
     let token = SYNONYMS[raw] ?? raw;

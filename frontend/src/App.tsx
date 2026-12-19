@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { BrowserRouter, Routes, Route, useLocation, Link } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { LanguageProvider } from '@/lib/i18n';
 import Header from '@/components/Header';
@@ -7,23 +7,25 @@ import Footer from '@/components/Footer';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import GoogleTranslate from '@/components/GoogleTranslate';
 import AiChatWidget from '@/components/AiChatWidget';
+import { Spinner } from '@/components/ui';
 import Home from '@/pages/Home';
-import Weather from '@/pages/Weather';
-import SeasonCrop from '@/pages/SeasonCrop';
-import FertilizerGuide from '@/pages/FertilizerGuide';
-import CropDisease from '@/pages/CropDisease';
-import ReportProblem from '@/pages/ReportProblem';
-import Dashboard from '@/pages/Dashboard';
-import Account from '@/pages/Account';
-import Login from '@/pages/Login';
-import Register from '@/pages/Register';
 import { About, Contact, Privacy, Terms } from '@/pages/InfoPages';
-import { Link } from 'react-router-dom';
+
+// Load the heavier pages on demand so the first screen appears faster.
+const Weather = lazy(() => import('@/pages/Weather'));
+const SeasonCrop = lazy(() => import('@/pages/SeasonCrop'));
+const FertilizerGuide = lazy(() => import('@/pages/FertilizerGuide'));
+const CropDisease = lazy(() => import('@/pages/CropDisease'));
+const ReportProblem = lazy(() => import('@/pages/ReportProblem'));
+const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const Account = lazy(() => import('@/pages/Account'));
+const Login = lazy(() => import('@/pages/Login'));
+const Register = lazy(() => import('@/pages/Register'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [pathname]);
   return null;
 }
@@ -46,8 +48,15 @@ export default function App() {
       return false;
     }
   });
+  const isMounted = useRef(true);
 
   useEffect(() => {
+    isMounted.current = true;
+    return () => { isMounted.current = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!isMounted.current) return;
     try {
       localStorage.setItem('km-sidebar-collapsed', sidebarCollapsed ? '1' : '0');
     } catch {
@@ -72,6 +81,7 @@ export default function App() {
           >
             <main className="flex-1">
               <ErrorBoundary>
+              <Suspense fallback={<Spinner />}>
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/weather" element={<Weather />} />
@@ -90,6 +100,7 @@ export default function App() {
                 <Route path="/terms" element={<Terms />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
+              </Suspense>
               </ErrorBoundary>
             </main>
             <Footer />

@@ -954,6 +954,27 @@ export default function FertilizerGuide() {
         {/* Educational videos */}
         <div className="mt-14">
           <SectionHeading title="Farming educational videos" subtitle="Learn fertilizer use and soil care." />
+          {/* Featured fertilizer video with local narration */}
+          <div className="card overflow-hidden mb-6">
+            <div className="aspect-video bg-black">
+              <video
+                src="/videos/types-of-fertilizers.mp4"
+                controls
+                preload="metadata"
+                playsInline
+                className="w-full h-full"
+                title="Types of fertilizers"
+              >
+                Your browser does not support the video tag.
+              </video>
+            </div>
+            <div className="p-4">
+              <h3 className="text-sm font-semibold text-ink">Types of fertilizers</h3>
+              <p className="mt-1 text-xs text-muted">
+                Watch a short guide to organic, chemical and biofertilizers and how each one feeds your crop.
+              </p>
+            </div>
+          </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
               { title: 'Fertilizer basics', url: 'https://www.youtube.com/embed/5gqC8k6v8vA' },

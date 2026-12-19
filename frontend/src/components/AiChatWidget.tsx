@@ -6,12 +6,14 @@ import { localAiAnswer, AI_SUGGESTIONS, type AiMessage } from '@/lib/aiAssistant
 
 export default function AiChatWidget() {
   const [open, setOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handler = () => setOpen(true);
     window.addEventListener('open-ai-chat', handler);
     return () => window.removeEventListener('open-ai-chat', handler);
   }, []);
+
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<AiMessage[]>([
@@ -21,7 +23,6 @@ export default function AiChatWidget() {
         'Namaste! I am KrishiMitra AI. Ask me anything about crops, flowers, herbs, sowing seasons, soil, fertilizers, pests, diseases, organic farming, harvesting or storage - in English, Hindi or Marathi.',
     },
   ]);
-  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -55,12 +56,13 @@ export default function AiChatWidget() {
   return (
     <>
       {/* Floating button */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {!open && (
           <motion.button
-            initial={{ opacity: 0, scale: 0.8 }}
+            initial={{ opacity: 0, scale: 0.7 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
+            exit={{ opacity: 0, scale: 0.7 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
             onClick={() => setOpen(true)}
             aria-label="Open AI farming assistant"
             className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-primary-900 text-white pl-4 pr-5 py-3.5 shadow-card-hover hover:bg-primary-800 transition-colors"
@@ -75,13 +77,13 @@ export default function AiChatWidget() {
       </AnimatePresence>
 
       {/* Chat panel */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.96 }}
+            initial={{ opacity: 0, y: 32, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.96 }}
-            transition={{ duration: 0.2 }}
+            exit={{ opacity: 0, y: 32, scale: 0.95 }}
+            transition={{ duration: 0.3, ease: 'easeOut' }}
             className="fixed bottom-5 right-5 z-50 w-[calc(100vw-2.5rem)] sm:w-96 rounded-2xl bg-white shadow-card-hover border border-gray-100 overflow-hidden flex flex-col"
             style={{ maxHeight: 'min(600px, calc(100vh - 5rem))' }}
             role="dialog"
