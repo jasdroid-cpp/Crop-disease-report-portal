@@ -67,6 +67,8 @@ import {
 
 import { useAuth } from '@/context/AuthContext';
 
+import { useLocationContext } from '@/context/LocationContext';
+
 import { useLanguage } from '@/lib/i18n';
 
 
@@ -197,6 +199,52 @@ function isVideoMedia(
 
 // ==========================================
 
+// WEATHER CONDITION LABEL
+
+// ==========================================
+
+
+
+function weatherCondition(code: number) {
+
+  const labels: Record<number, string> = {
+
+    0: 'Clear sky',
+
+    1: 'Mostly sunny',
+
+    2: 'Partly cloudy',
+
+    3: 'Cloudy',
+
+    45: 'Fog',
+
+    48: 'Fog',
+
+    51: 'Light drizzle',
+
+    61: 'Light rain',
+
+    63: 'Rain',
+
+    65: 'Heavy rain',
+
+    80: 'Rain showers',
+
+    95: 'Thunderstorm',
+
+    99: 'Thunderstorm',
+
+  };
+
+  return labels[code] ?? 'Cloudy';
+
+}
+
+
+
+// ==========================================
+
 // DASHBOARD
 
 // ==========================================
@@ -263,6 +311,8 @@ export default function Dashboard() {
 
   const { lang } = useLanguage();
 
+  const { location } = useLocationContext();
+
   const [selected, setSelected] =
 
     useState<CropReport | null>(null);
@@ -283,7 +333,9 @@ export default function Dashboard() {
 
       try {
 
-        const geo = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=Pune&count=1&language=en&format=json');
+        // Use the city the visitor chose, not a fixed place.
+
+        const geo = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(location.city)}&count=1&language=en&format=json`);
 
         const g = await geo.json();
 
@@ -297,7 +349,7 @@ export default function Dashboard() {
 
         if (!cancelled && d?.current) {
 
-          setDashWeather({ temp: Math.round(d.current.temperature_2m), humidity: Math.round(d.current.relative_humidity_2m), rain: d.current.precipitation ?? 0, condition: 'Live' });
+          setDashWeather({ temp: Math.round(d.current.temperature_2m), humidity: Math.round(d.current.relative_humidity_2m), rain: d.current.precipitation ?? 0, condition: weatherCondition(d.current.weather_code) });
 
           setDashForecast((d.daily?.time || []).map((t: string, i: number) => ({
 
@@ -319,7 +371,7 @@ export default function Dashboard() {
 
     return () => { cancelled = true; };
 
-  }, []);
+  }, [location.city]);
 
 
 

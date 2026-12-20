@@ -39,16 +39,23 @@ export function apiUrl(path: string): string {
 
   let normalizedPath = path.trim();
 
-  // Remove repeated backend prefixes.
-  while (
-    normalizedPath.startsWith(API_BASE_PATH)
-  ) {
-    normalizedPath =
-      normalizedPath.substring(API_BASE_PATH.length);
+  // Remove repeated backend prefixes. An empty prefix would match every
+  // path and loop forever, so it is skipped.
+  if (API_BASE_PATH) {
+    while (
+      normalizedPath === API_BASE_PATH ||
+      normalizedPath.startsWith(`${API_BASE_PATH}/`)
+    ) {
+      normalizedPath = normalizedPath.substring(API_BASE_PATH.length);
+    }
   }
 
   if (!normalizedPath.startsWith("/")) {
     normalizedPath = `/${normalizedPath}`;
+  }
+
+  if (normalizedPath === "/") {
+    return API_BASE_URL;
   }
 
   return `${API_BASE_URL}${normalizedPath}`;
