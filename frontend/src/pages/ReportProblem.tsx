@@ -964,7 +964,7 @@ export default function ReportProblem() {
                   {index < step ? <CheckCircle2 className="w-4 h-4" /> : index + 1}
                 </span>
                 <span
-                  className={`hidden md:block text-xs font-medium whitespace-nowrap ${
+                  className={`hidden lg:block min-w-0 truncate text-xs font-medium ${
                     index === step ? 'text-ink font-semibold' : 'text-muted'
                   }`}
                 >
@@ -976,7 +976,7 @@ export default function ReportProblem() {
               </li>
             ))}
           </ol>
-          <p className="md:hidden mt-3 text-sm font-semibold text-ink text-center">
+          <p className="lg:hidden mt-3 text-sm font-semibold text-ink text-center">
             {t(STEPS[step])}
           </p>
           <div
