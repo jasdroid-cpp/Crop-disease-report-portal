@@ -8,7 +8,6 @@ import {
   SEASONAL_CALENDAR,
   calendarForMonth,
   itemVisual,
-  itemDescription,
   seasonsForMonth,
   type CalendarCategory,
 } from '@/data/seasonalCalendar';
@@ -195,7 +194,6 @@ export default function SeasonalCalendar() {
               <ul className="mt-5 space-y-2">
                 {items.map((item) => {
                   const visual = itemVisual(item);
-                  const description = itemDescription(item);
                   const label = cropLabel(item, lang);
                   return (
                     <li
@@ -223,9 +221,6 @@ export default function SeasonalCalendar() {
                         <span className="block text-sm font-medium text-ink leading-snug notranslate" translate="no">
                           {label}
                         </span>
-                        {description && (
-                          <span className="block text-xs text-muted leading-snug mt-0.5">{description}</span>
-                        )}
                       </span>
                     </li>
                   );

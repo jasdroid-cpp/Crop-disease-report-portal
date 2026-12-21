@@ -237,15 +237,6 @@ const ITEM_VISUALS: Record<string, ItemVisual> = {
   turnip: { emoji: '🥕' },
 };
 
-// Short notes for items whose name is also an activity (for example Paddy harvesting).
-const ITEM_DESCRIPTIONS: Record<string, string> = {
-  paddy: 'Harvesting time for paddy in many regions; also a good period to prepare fields for the next crop.',
-};
-
-export function itemDescription(label: string): string | undefined {
-  return ITEM_DESCRIPTIONS[label.toLowerCase()];
-}
-
 export function itemVisual(label: string): ItemVisual {
   const visual = ITEM_VISUALS[label.toLowerCase()];
   if (!visual) return { emoji: '🌱' };
