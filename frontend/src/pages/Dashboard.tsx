@@ -1425,6 +1425,7 @@ export default function Dashboard() {
         {/* ================================== */}
 
         <SectionHeading
+          translatable
           title="My Reports"
           subtitle="View your submitted crop problems, uploaded photos and videos."
         />

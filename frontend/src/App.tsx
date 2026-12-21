@@ -26,7 +26,9 @@ const Register = lazy(() => import('@/pages/Register'));
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Jump to the top at once. Smooth scrolling here fought the new page's
+    // layout and made navigation look like a scroll glitch.
+    window.scrollTo(0, 0);
   }, [pathname]);
   return null;
 }

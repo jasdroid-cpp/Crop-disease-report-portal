@@ -4,13 +4,13 @@
 
 @layer base {
   html {
-    scroll-behavior: smooth;
+    /* Keep the scrollbar space reserved so opening a modal does not shift the page. */
+    scrollbar-gutter: stable;
+    /* clip avoids creating a scroll container, which breaks position: sticky. */
+    overflow-x: clip;
   }
-  html,
   body {
-    overflow-x: hidden;
-  }
-  body {
+    overflow-x: clip;
     @apply bg-cream text-ink font-sans antialiased;
     font-size: 1rem;
   }

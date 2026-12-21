@@ -42,7 +42,7 @@ export default function ExpertSolutionCard({ solution }: { solution: ExpertSolut
           <div key={key} className={`rounded-xl border p-3.5 flex gap-3 ${cls}`}>
             <Icon className="w-5 h-5 shrink-0 mt-0.5 text-primary-800" />
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-primary-900">{t(labelKey)}</div>
+              <div className="text-xs font-semibold text-primary-900 notranslate" translate="no">{t(labelKey)}</div>
               <p className="text-sm text-ink/85 mt-1 leading-relaxed">{solution[key]}</p>
             </div>
           </div>
@@ -50,7 +50,7 @@ export default function ExpertSolutionCard({ solution }: { solution: ExpertSolut
 
         <p className="text-xs text-muted flex items-start gap-1.5">
           <Sparkles className="w-4 h-4 shrink-0 mt-0.5" />
-          {t('expertDisclaimer')}
+          <span className="notranslate" translate="no">{t('expertDisclaimer')}</span>
         </p>
       </div>
     </motion.div>

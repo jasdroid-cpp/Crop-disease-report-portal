@@ -80,10 +80,10 @@ export default function Sidebar({
       </div>
 
       {/* Navigation */}
-      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3 py-5 notranslate" translate="no">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain px-3 py-5 notranslate" translate="no">
         {!compact && (
           <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
-            Menu
+            {t('navMenu')}
           </p>
         )}
         <nav aria-label="Main navigation" className="flex flex-col gap-1.5">
@@ -137,17 +137,17 @@ export default function Sidebar({
               <button
                 type="button"
                 onClick={() => setShowNotifications((v) => !v)}
-                aria-label="Notifications"
-                title="Notifications"
+                aria-label={t('notifications')}
+                title={t('notifications')}
                 className={iconButton + ' border border-gray-200 text-ink/70'}
               >
                 <Bell className="w-5 h-5" />
               </button>
               {showNotifications && (
                 <div className="absolute left-0 bottom-full mb-2 w-64 rounded-xl bg-white shadow-card-hover border border-gray-100 p-4 z-50">
-                  <div className="text-sm font-semibold text-ink mb-2">Notifications</div>
+                  <div className="text-sm font-semibold text-ink mb-2">{t('notifications')}</div>
                   <p className="text-xs text-muted">
-                    No new notifications right now. Your crop reports and alerts will appear here.
+                    {t('notificationsEmpty')}
                   </p>
                 </div>
               )}
@@ -210,16 +210,16 @@ export default function Sidebar({
                 <button
                   type="button"
                   onClick={() => setShowNotifications((v) => !v)}
-                  aria-label="Notifications"
+                  aria-label={t('notifications')}
                   className="w-9 h-9 rounded-xl border border-gray-200 flex items-center justify-center text-ink/70 hover:text-primary-900 hover:bg-primary-50 transition-colors"
                 >
                   <Bell className="w-4 h-4" />
                 </button>
                 {showNotifications && (
                   <div className="absolute right-0 bottom-full mb-2 w-72 rounded-xl bg-white shadow-card-hover border border-gray-100 p-4 z-50">
-                    <div className="text-sm font-semibold text-ink mb-2">Notifications</div>
+                    <div className="text-sm font-semibold text-ink mb-2">{t('notifications')}</div>
                     <p className="text-xs text-muted">
-                      No new notifications right now. Your crop reports and alerts will appear here.
+                      {t('notificationsEmpty')}
                     </p>
                   </div>
                 )}

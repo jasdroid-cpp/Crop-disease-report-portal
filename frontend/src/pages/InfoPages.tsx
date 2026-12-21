@@ -11,16 +11,16 @@ export function About() {
     <div>
       <PageHeader title="About {t('brandName')}" subtitle={t('brandTaglineLong')} />
       <div className="container-page py-12 max-w-4xl">
-        <SectionHeading title="Our Purpose" />
+        <SectionHeading translatable title="Our Purpose" />
         <div className="space-y-4 text-muted leading-relaxed">
           <p>
-            {t('brandName')} is a crop disease and problem reporting portal built for Indian farmers. It brings
+            <span className="notranslate" translate="no">{t('brandName')}</span> is a crop disease and problem reporting portal built for Indian farmers. It brings
             weather information, soil knowledge, seasonal crop guidance, fertilizer know-how, a disease
             library and expert consultation together in one simple, mobile-friendly place.
           </p>
           <p>
             Farmers often make costly decisions with incomplete information - what to sow, when to spray,
-            which fertilizer to use. {t('brandName')} closes that gap with clear, region-aware guidance and a
+            which fertilizer to use. <span className="notranslate" translate="no">{t('brandName')}</span> closes that gap with clear, region-aware guidance and a
             direct channel to agricultural experts when a problem strikes the field.
           </p>
         </div>
@@ -61,7 +61,7 @@ export function Contact() {
 
   return (
     <div>
-      <PageHeader title="Contact Us" subtitle="Questions or feedback? We would love to hear from you." />
+      <PageHeader translatable title="Contact Us" subtitle="Questions or feedback? We would love to hear from you." />
       <div className="container-page py-12 grid lg:grid-cols-2 gap-10 max-w-5xl">
         <div className="space-y-5">
           {[
@@ -108,7 +108,7 @@ export function Contact() {
 export function Privacy() {
   return (
     <div>
-      <PageHeader title="Privacy Policy" subtitle="How KrishiMitra handles your information." />
+      <PageHeader translatable title="Privacy Policy" subtitle="How KrishiMitra handles your information." />
       <div className="container-page py-12 max-w-3xl space-y-6 text-muted leading-relaxed text-sm">
         <div className="card p-6">
           <h3 className="font-semibold text-ink">Information we collect</h3>
@@ -131,7 +131,7 @@ export function Privacy() {
 export function Terms() {
   return (
     <div>
-      <PageHeader title="Terms of Use" subtitle="Simple rules for using KrishiMitra." />
+      <PageHeader translatable title="Terms of Use" subtitle="Simple rules for using KrishiMitra." />
       <div className="container-page py-12 max-w-3xl space-y-6 text-muted leading-relaxed text-sm">
         <div className="card p-6">
           <h3 className="font-semibold text-ink">Guidance is advisory</h3>

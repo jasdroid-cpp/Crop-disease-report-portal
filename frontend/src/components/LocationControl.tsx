@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { MapPin, LocateFixed, Check } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
+import { useLanguage } from '@/lib/i18n';
 import { STATES } from '@/data/knowledge';
 
 /**
@@ -9,6 +10,7 @@ import { STATES } from '@/data/knowledge';
  */
 export default function LocationControl({ light = false }: { light?: boolean }) {
   const { location, source, detecting, setLocation, detectLocation } = useLocationContext();
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const [city, setCity] = useState(location.city);
   const [state, setState] = useState(location.state);
@@ -34,7 +36,7 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
         type="button"
         onClick={openPanel}
         aria-expanded={open}
-        aria-label={`Change location. Current location: ${label}`}
+        aria-label={t('locationAria').replace('{place}', label)}
         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
           light
             ? 'border-white/30 bg-white/10 text-white hover:bg-white/20'
@@ -43,17 +45,17 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
       >
         <MapPin className="w-3.5 h-3.5" />
         {label}
-        <span className={light ? 'text-primary-100' : 'text-muted'}>· Change location</span>
+        <span className={light ? 'text-primary-100' : 'text-muted'}>· {t('locationChange')}</span>
       </button>
 
       {open && (
         <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-gray-200 bg-white p-4 shadow-card-hover text-left">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">
-            Change location
+            {t('locationChange')}
           </p>
           <div className="space-y-3">
             <div>
-              <label htmlFor="km-loc-city" className="input-label">City or village</label>
+              <label htmlFor="km-loc-city" className="input-label">{t('locationCityLabel')}</label>
               <input
                 id="km-loc-city"
                 className="input-field"
@@ -63,7 +65,7 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
               />
             </div>
             <div>
-              <label htmlFor="km-loc-state" className="input-label">State</label>
+              <label htmlFor="km-loc-state" className="input-label">{t('locationStateLabel')}</label>
               <select
                 id="km-loc-state"
                 className="input-field"
@@ -78,7 +80,7 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={apply} className="btn-primary !px-4 !py-2 text-xs">
-                <Check className="w-3.5 h-3.5" /> Save location
+                <Check className="w-3.5 h-3.5" /> {t('locationSave')}
               </button>
               <button
                 type="button"
@@ -87,11 +89,11 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
                 className="btn-outline !px-3 !py-2 text-xs"
               >
                 <LocateFixed className="w-3.5 h-3.5" />
-                {detecting ? 'Detecting...' : 'Use my location'}
+                {detecting ? t('locationDetecting') : t('locationUseMine')}
               </button>
             </div>
             <p className="text-[11px] text-muted">
-              Source: {source === 'gps' ? 'phone location' : source === 'saved' ? 'your saved choice' : 'default location'}.
+              {source === 'gps' ? t('locationSourceGps') : source === 'saved' ? t('locationSourceSaved') : t('locationSourceDefault')}
             </p>
           </div>
         </div>

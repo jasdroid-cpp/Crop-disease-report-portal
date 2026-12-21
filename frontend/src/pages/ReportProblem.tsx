@@ -805,7 +805,7 @@ export default function ReportProblem() {
 
 
             <h2 className="text-2xl font-bold text-ink">
-              {t('successTitle')}
+              <span className="notranslate" translate="no">{t('successTitle')}</span>
             </h2>
 
 
@@ -1027,11 +1027,11 @@ export default function ReportProblem() {
 
             <div>
 
-              <h2 className="text-lg font-semibold text-ink mb-1">
+              <h2 className="text-lg font-semibold text-ink mb-1 notranslate" translate="no">
                 {t('uploadHeading')}
               </h2>
 
-              <p className="text-sm text-muted mb-5">
+              <p className="text-sm text-muted mb-5 notranslate" translate="no">
                 {t('uploadHelp')}
               </p>
 
@@ -1189,7 +1189,7 @@ export default function ReportProblem() {
                   </p>
 
                   <p className="text-xs text-muted mt-1">
-                    {t('uploadHint')}
+                    <span className="notranslate" translate="no">{t('uploadHint')}</span>
                   </p>
 
                   <p className="text-xs text-muted mt-1">
@@ -1295,7 +1295,7 @@ export default function ReportProblem() {
 
             <div>
 
-              <h2 className="text-lg font-semibold text-ink mb-5">
+              <h2 className="text-lg font-semibold text-ink mb-5 notranslate" translate="no">
                 {t('stepDetails')}
               </h2>
 
@@ -1364,7 +1364,7 @@ export default function ReportProblem() {
                   >
 
                     <option value="">
-                      {t('fertSelectStage')}
+                      <span className="notranslate" translate="no">{t('fertSelectStage')}</span>
                     </option>
 
                     {GROWTH_STAGES.map((stage) => (
@@ -1427,7 +1427,7 @@ export default function ReportProblem() {
 
             <div>
 
-              <h2 className="text-lg font-semibold text-ink mb-5">
+              <h2 className="text-lg font-semibold text-ink mb-5 notranslate" translate="no">
                 {t('stepSymptoms')}
               </h2>
 
@@ -1529,7 +1529,7 @@ export default function ReportProblem() {
 
             <div>
 
-              <h2 className="text-lg font-semibold text-ink mb-5">
+              <h2 className="text-lg font-semibold text-ink mb-5 notranslate" translate="no">
                 {t('stepLocation')}
               </h2>
 
@@ -1707,7 +1707,7 @@ export default function ReportProblem() {
 
             <div>
 
-              <h2 className="text-lg font-semibold text-ink mb-1">
+              <h2 className="text-lg font-semibold text-ink mb-1 notranslate" translate="no">
                 {t('stepReview')}
               </h2>
 
@@ -1837,7 +1837,7 @@ export default function ReportProblem() {
 
                 <ArrowLeft className="w-4 h-4" />
 
-                {t('back')}
+                <span className="notranslate" translate="no">{t('back')}</span>
 
               </button>
 
@@ -1860,7 +1860,7 @@ export default function ReportProblem() {
                 className="btn !bg-transparent !text-muted hover:!text-red-600 hover:!bg-red-50 text-sm"
               >
 
-                {t('cancel')}
+                <span className="notranslate" translate="no">{t('cancel')}</span>
 
               </button>
 
@@ -1875,7 +1875,7 @@ export default function ReportProblem() {
                   className="btn-primary"
                 >
 
-                  {t('next')}
+                  <span className="notranslate" translate="no">{t('next')}</span>
 
                   <ArrowRight className="w-4 h-4" />
 
@@ -1902,7 +1902,7 @@ export default function ReportProblem() {
 
                   )}
 
-                  {busy ? 'Submitting...' : t('submitReport')}
+                  {busy ? 'Submitting...' : <span className="notranslate" translate="no">{t('submitReport')}</span>}
 
                 </button>
 

@@ -26,15 +26,16 @@ export function Logo({ light = false, compact = false }: { light?: boolean; comp
   );
 }
 
-export function PageHeader({ title, subtitle, children }: { title: string; subtitle: string; children?: ReactNode }) {
+export function PageHeader({ title, subtitle, children, translatable = false }: { title: string; subtitle: string; children?: ReactNode; translatable?: boolean }) {
   return (
     <header className="page-header">
       <div className="container-page py-12 sm:py-16">
-        {/* The title is already in the visitor's language. notranslate stops
-            the browser translator from replacing it with a wrong word. */}
+        {/* Titles passed through the site translator are already in the
+            visitor's language, so keep them out of the page translator.
+            Hardcoded English titles opt in to page translation instead. */}
         <motion.div
-          className="notranslate"
-          translate="no"
+          className={translatable ? undefined : 'notranslate'}
+          translate={translatable ? undefined : 'no'}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
@@ -48,9 +49,9 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
   );
 }
 
-export function SectionHeading({ title, subtitle }: { title: string; subtitle?: string }) {
+export function SectionHeading({ title, subtitle, translatable = false }: { title: string; subtitle?: string; translatable?: boolean }) {
   return (
-    <div className="mb-8 notranslate" translate="no">
+    <div className={translatable ? 'mb-8' : 'mb-8 notranslate'} translate={translatable ? undefined : 'no'}>
       <h2 className="section-title">{title}</h2>
       {subtitle && <p className="mt-2 text-muted max-w-3xl">{subtitle}</p>}
     </div>

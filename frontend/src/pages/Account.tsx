@@ -60,6 +60,7 @@ export default function Account() {
     return (
       <div>
         <PageHeader
+          translatable
           title="Account deleted"
           subtitle="Your account and every crop report saved with it have been permanently removed."
         />
@@ -93,6 +94,7 @@ export default function Account() {
     return (
       <div>
         <PageHeader
+          translatable
           title="My Account"
           subtitle="Log in to see your account details."
         />
@@ -147,6 +149,7 @@ export default function Account() {
   return (
     <div>
       <PageHeader
+        translatable
         title="My Account"
         subtitle="Your account details and account settings."
       />

@@ -37,6 +37,7 @@ export default function VideoGallery() {
   return (
     <div>
       <PageHeader
+        translatable
         title="Video Gallery"
         subtitle="Watch our farming videos directly here. Play, pause, adjust volume, seek and go fullscreen without leaving the site."
       />

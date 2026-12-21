@@ -735,6 +735,7 @@ export default function FertilizerGuide() {
         {/* Crop-based fertilizer recommendation tool */}
         <div className="mt-12">
           <SectionHeading
+            translatable
             title="Crop-based fertilizer recommendation"
             subtitle={`Select a crop and area to see a suggested NPK dose and timing for ${location.city}, ${location.state}.`}
           />
