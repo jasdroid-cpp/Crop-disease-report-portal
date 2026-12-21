@@ -20,7 +20,8 @@ Wait 30 seconds for MySQL to start.
 // powershell
 docker exec -i krishimitra-db mysql -uroot -proot krishimitra < backend/schema.sql
 
-4. Build and start backend
+
+Build and start backend
 
 // powershell
 cd backend

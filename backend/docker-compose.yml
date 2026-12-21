@@ -26,8 +26,10 @@ services:
       - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
-      # Tables are created on the first start of an empty data directory.
+      # Tables and restricted database privileges are applied on the first
+      # start of an empty data directory.
       - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./docker/security-grants.sh:/docker-entrypoint-initdb.d/02-security-grants.sh:ro
     networks:
       - krishimitra_network
     healthcheck:
@@ -47,11 +49,11 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      # allowPublicKeyRetrieval is required: MySQL 8 authenticates with
-      # caching_sha2_password, and without TLS the driver must fetch the
-      # server's public key. Omitting it fails with
-      # "Public Key Retrieval is not allowed".
-      DB_URL: jdbc:mysql://mysql:3306/krishimitra?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      # TLS is required. MySQL 8 generates its own server certificate on first
+      # start; sslMode=REQUIRED encrypts the connection without verifying that
+      # self-signed certificate. requireTLS=true refuses plaintext connections.
+      # allowPublicKeyRetrieval stays set for caching_sha2_password fallback.
+      DB_URL: jdbc:mysql://mysql:3306/krishimitra?useTLS=true&requireTLS=true&sslMode=REQUIRED&allowPublicKeyRetrieval=true&serverTimezone=UTC
       DB_USER: ${DB_USER:-krishimitra_user}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required, set it in .env}
       DB_POOL_SIZE: 10
