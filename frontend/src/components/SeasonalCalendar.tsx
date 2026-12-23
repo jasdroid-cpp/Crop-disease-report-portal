@@ -142,7 +142,7 @@ export default function SeasonalCalendar() {
         {/* Seasons active in the selected month */}
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-primary-100">
-            Season in <span className="notranslate" translate="no">{monthName(month - 1, lang)}</span>:
+            Season in&nbsp;<span className="notranslate" translate="no">{monthName(month - 1, lang)}</span>:
           </span>
           {monthSeasons.map((season) => (
             <span key={season.key} className={`badge ${season.badgeClass}`}>
