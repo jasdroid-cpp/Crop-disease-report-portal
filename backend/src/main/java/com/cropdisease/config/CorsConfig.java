@@ -33,7 +33,8 @@ public final class CorsConfig {
     private static final Set<String> DEV_DEFAULTS = Collections.unmodifiableSet(
         new LinkedHashSet<>(Arrays.asList(
             "http://localhost:5173",
-            "http://localhost:5174"
+            "http://localhost:5174",
+            "http://localhost:8085"  // Manual Tomcat setup
         ))
     );
 

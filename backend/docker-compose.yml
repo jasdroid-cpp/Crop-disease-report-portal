@@ -52,11 +52,13 @@ services:
       - "host.docker.internal:host-gateway"
     environment:
       DB_URL: jdbc:mysql://host.docker.internal:3306/krishimitra?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      DB_USER: ${LOCAL_DB_USER:?LOCAL_DB_USER is required, set it in .env}
-      DB_PASSWORD: ${LOCAL_DB_PASSWORD:?LOCAL_DB_PASSWORD is required, set it in .env}
+      # These must match MYSQL_USER and MYSQL_PASSWORD in the mysql service
+      DB_USER: ${DB_USER:-krishimitra_user}
+      DB_PASSWORD: ${DB_PASSWORD:-ChangeMe123}
       DB_POOL_SIZE: 10
       # Crop photos and videos are written to this directory, not to MySQL.
       MEDIA_DIR: /var/lib/krishimitra/media
+      # Audit log persistence - see AuditLogger.java for production setup
       # Browser origin of the frontend. The Docker frontend is served on port
       # 5174, so this must include that port or cookie calls are refused.
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5174}
@@ -68,6 +70,8 @@ services:
       - "8080:8080"
     volumes:
       - media_data:/var/lib/krishimitra/media
+      # Mount host ./logs directory to container /var/log/krishimitra
+      - ./logs:/var/log/krishimitra
     networks:
       - krishimitra_network
     healthcheck:
