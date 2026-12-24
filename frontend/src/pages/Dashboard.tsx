@@ -641,7 +641,7 @@ export default function Dashboard() {
       map.set(
 
         String(report.id),
-        getDiagnosis(String(report.id))
+        report.diagnosis ?? getDiagnosis(String(report.id))
       );
 
 
