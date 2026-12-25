@@ -76,53 +76,67 @@ export default function Home() {
 
   return (
     <div>
-      {/* Hero */}
+      {/* Hero - Forest 3:4 split layout */}
       <section className="relative overflow-hidden bg-primary-900">
-        <img src={IMG.hero} alt="Indian farmer in a green wheat field" className="absolute inset-0 w-full h-full object-cover" />
-        <div className="absolute inset-0">
-          {HERO_SLIDES.map((item, index) => (
-            <video
-              key={item.src}
-              ref={(el) => { videoRefs.current[index] = el; }}
-              src={item.src}
-              poster={item.poster}
-              muted
-              loop
-              playsInline
-              preload="auto"
-              aria-hidden="true"
-              tabIndex={-1}
-              className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${index === slide ? 'opacity-100' : 'opacity-0'}`}
-            />
-          ))}
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-r from-primary-900 via-primary-900/80 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-t from-primary-900/40 via-transparent to-transparent" />
-        <div className="container-page relative py-24 sm:py-32 lg:py-40">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
-            className="max-w-2xl"
-          >
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/25 px-4 py-1.5 text-xs font-medium text-primary-100 mb-6 backdrop-blur notranslate" translate="no">
-              <CheckCircle2 className="w-3.5 h-3.5 text-accent-400" />
-              {t('homeBadge')}
-            </span>
-            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight notranslate" translate="no">
-              {t('homeWelcome').replace('{brand}', t('brandName'))}
-            </h1>
-            <p className="mt-4 text-xl sm:text-2xl font-semibold text-accent-400 notranslate" translate="no">
-              {t('homeTagline')}
-            </p>
-            <p className="mt-4 text-base sm:text-lg text-primary-50/95 leading-relaxed notranslate" translate="no">
-              {t('homeDesc')}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link to={profile ? '/dashboard' : '/register'} className="btn-accent !px-7 !py-3 text-base notranslate" translate="no">
-                {t('homeGetStarted')} <ArrowRight className="w-5 h-5" />
-              </Link>
-              <a href="#services" className="btn-ghost !px-7 !py-3 text-base backdrop-blur notranslate" translate="no">{t('homeExplore')}</a>
-            </div>
-          </motion.div>
+        <div className="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary-700/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-accent-400/10 blur-3xl" />
+        <div className="container-page relative py-16 sm:py-20 lg:py-24">
+          <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+            <motion.div
+              initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
+            >
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/25 px-4 py-1.5 text-xs font-medium text-primary-100 mb-6 backdrop-blur notranslate" translate="no">
+                <CheckCircle2 className="w-3.5 h-3.5 text-accent-400" />
+                {t('homeBadge')}
+              </span>
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight notranslate" translate="no">
+                {t('homeWelcome').replace('{brand}', t('brandName'))}
+              </h1>
+              <p className="mt-4 text-xl sm:text-2xl font-semibold text-accent-400 notranslate" translate="no">
+                {t('homeTagline')}
+              </p>
+              <p className="mt-4 text-base sm:text-lg text-primary-50/95 leading-relaxed notranslate" translate="no">
+                {t('homeDesc')}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-4">
+                <Link to={profile ? '/dashboard' : '/register'} className="btn-accent !px-7 !py-3 text-base notranslate" translate="no">
+                  {t('homeGetStarted')} <ArrowRight className="w-5 h-5" />
+                </Link>
+                <a href="#services" className="btn-ghost !px-7 !py-3 text-base backdrop-blur notranslate" translate="no">{t('homeExplore')}</a>
+              </div>
+            </motion.div>
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.1 }}
+              className="relative mx-auto w-full max-w-md lg:max-w-lg"
+            >
+              <div className="relative aspect-[3/4] rounded-3xl overflow-hidden shadow-card-hover bg-primary-950 ring-1 ring-white/15">
+                {HERO_SLIDES.map((item, index) => (
+                  <video
+                    key={item.src}
+                    ref={(el) => { videoRefs.current[index] = el; }}
+                    src={item.src}
+                    poster={item.poster}
+                    muted
+                    loop
+                    playsInline
+                    preload="auto"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${index === slide ? 'opacity-100' : 'opacity-0'}`}
+                  />
+                ))}
+              </div>
+              <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 rounded-full bg-primary-900/90 ring-1 ring-white/15 px-3 py-2">
+                {HERO_SLIDES.map((item, index) => (
+                  <span
+                    key={item.src}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${index === slide ? 'w-6 bg-accent-400' : 'w-1.5 bg-white/40'}`}
+                  />
+                ))}
+              </div>
+            </motion.div>
+          </div>
         </div>
       </section>
 
@@ -160,7 +174,7 @@ export default function Home() {
             initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
             className="relative"
           >
-            <img src={IMG.farmerField} alt="Farmers working in a green field" width={940} height={650} loading="lazy" className="rounded-3xl shadow-card-hover w-full object-cover aspect-[4/3]" />
+            <img src={IMG.farmerFieldHd} alt="Farmers working in a green field" width={1600} height={1100} loading="lazy" className="rounded-3xl shadow-card-hover w-full object-cover aspect-[4/3]" />
             <div className="absolute -bottom-5 left-6 right-6 sm:left-10 sm:right-auto card p-4 flex items-center gap-4 shadow-card-hover">
               <span className="w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6 text-primary-700" />
@@ -213,7 +227,7 @@ export default function Home() {
         <div className="grid lg:grid-cols-2 gap-10 items-center">
           <motion.img
             initial={{ opacity: 0, scale: 0.97 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
-            src={IMG.riceField} alt="Farmer in a paddy field" width={940} height={650} loading="lazy" className="rounded-3xl shadow-card w-full object-cover aspect-[4/3]"
+            src={IMG.riceFieldHd} alt="Farmer in a paddy field" width={1600} height={1100} loading="lazy" className="rounded-3xl shadow-card w-full object-cover aspect-[4/3]"
           />
           <div>
             <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">Why Choose <span className="notranslate" translate="no">{t('brandName')}</span>?</span>
