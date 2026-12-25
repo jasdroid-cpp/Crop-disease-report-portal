@@ -188,6 +188,16 @@ textarea:focus {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Homepage video gallery: portrait 3:4 frames with cover fit. */
+.home-video-frame {
+  aspect-ratio: 3 / 4;
+  width: 100%;
+}
+
+.home-video-media {
+  object-fit: cover;
+}
+
 /* Smooth scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

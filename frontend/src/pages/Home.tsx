@@ -8,6 +8,7 @@ import {
 import { IMG } from '@/data/knowledge';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/lib/i18n';
+import HomeVideoGallery from '@/components/HomeVideoGallery';
 
 const SERVICES = [
   {
@@ -33,9 +34,9 @@ const SERVICES = [
 ];
 
 const HERO_SLIDES = [
-  { src: 'videos/video1.mp4', poster: '/crops/wheat.jpg' },
-  { src: 'videos/video2.mp4', poster: '/crops/rice.jpg' },
-  { src: 'videos/video3.mp4', poster: '/crops/tomato.jpg' },
+  { src: '/videos/video1.mp4', poster: '/videos/video1.jpg' },
+  { src: '/videos/video2.mp4', poster: '/videos/video2.jpg' },
+  { src: '/videos/video3.mp4', poster: '/videos/video3.jpg' },
 ];
 
 const SLIDE_INTERVAL_MS = 9000;
@@ -172,6 +173,9 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+
+      {/* Video Gallery */}
+      <HomeVideoGallery />
 
       {/* Services */}
       <section id="services" className="bg-white py-16 sm:py-20 scroll-mt-20">
