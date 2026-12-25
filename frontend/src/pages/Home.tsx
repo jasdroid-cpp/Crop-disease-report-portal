@@ -103,7 +103,7 @@ export default function Home() {
             initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
             className="max-w-2xl"
           >
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/25 px-4 py-1.5 text-xs font-medium text-primary-100 mb-6 backdrop-blur">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/25 px-4 py-1.5 text-xs font-medium text-primary-100 mb-6 backdrop-blur notranslate" translate="no">
               <CheckCircle2 className="w-3.5 h-3.5 text-accent-400" />
               {t('homeBadge')}
             </span>
@@ -113,14 +113,14 @@ export default function Home() {
             <p className="mt-4 text-xl sm:text-2xl font-semibold text-accent-400 notranslate" translate="no">
               {t('homeTagline')}
             </p>
-            <p className="mt-4 text-base sm:text-lg text-primary-50/95 leading-relaxed">
+            <p className="mt-4 text-base sm:text-lg text-primary-50/95 leading-relaxed notranslate" translate="no">
               {t('homeDesc')}
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link to={profile ? '/dashboard' : '/register'} className="btn-accent !px-7 !py-3 text-base">
+              <Link to={profile ? '/dashboard' : '/register'} className="btn-accent !px-7 !py-3 text-base notranslate" translate="no">
                 {t('homeGetStarted')} <ArrowRight className="w-5 h-5" />
               </Link>
-              <a href="#services" className="btn-ghost !px-7 !py-3 text-base backdrop-blur">{t('homeExplore')}</a>
+              <a href="#services" className="btn-ghost !px-7 !py-3 text-base backdrop-blur notranslate" translate="no">{t('homeExplore')}</a>
             </div>
           </motion.div>
         </div>
@@ -130,15 +130,15 @@ export default function Home() {
       <section className="container-page py-16 sm:py-20">
         <div className="grid lg:grid-cols-2 gap-10 items-center">
           <motion.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
-            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">About {t('brandName')}</span>
+            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">About <span className="notranslate" translate="no">{t('brandName')}</span></span>
             <h2 className="section-title mt-3">Empowering Farmers with Smart Farming Solutions</h2>
             <p className="mt-4 text-muted leading-relaxed">
-              {t('brandName')} brings essential farming knowledge to your fingertips. Farmers often struggle to find
+              <span className="notranslate" translate="no">{t('brandName')}</span> brings essential farming knowledge to your fingertips. Farmers often struggle to find
               reliable information about weather, soil, crop selection, fertilizers and plant diseases - and
               expert help can be far away and slow to reach.
             </p>
             <p className="mt-3 text-muted leading-relaxed">
-              {t('brandName')} solves this by combining live weather, a seasonal crop calendar, fertilizer and soil
+              <span className="notranslate" translate="no">{t('brandName')}</span> solves this by combining live weather, a seasonal crop calendar, fertilizer and soil
               guides, a searchable disease library, and a direct reporting channel to agricultural experts.
               This helps you make better farming decisions - what to sow, when to sow, how to protect your crop,
               and where to turn when something goes wrong.
@@ -216,7 +216,7 @@ export default function Home() {
             src={IMG.riceField} alt="Farmer in a paddy field" width={940} height={650} loading="lazy" className="rounded-3xl shadow-card w-full object-cover aspect-[4/3]"
           />
           <div>
-            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">Why Choose {t('brandName')}?</span>
+            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">Why Choose <span className="notranslate" translate="no">{t('brandName')}</span>?</span>
             <h2 className="section-title mt-3">Built with farmers, for farmers</h2>
             <ul className="mt-6 space-y-5">
               {WHY.map((w) => (

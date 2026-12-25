@@ -88,6 +88,7 @@ export default function Login() {
   return (
     <div>
       <PageHeader
+        translatable
         title="Login"
         subtitle="Welcome back. Log in to report problems, track your reports and receive expert guidance."
       >
@@ -106,7 +107,7 @@ export default function Login() {
           </div>
 
           <h2 className="text-xl font-semibold text-ink">
-Log in to {t('brandName')}
+              Log in to <span className="notranslate" translate="no">{t('brandName')}</span>
           </h2>
 
           <p className="text-sm text-muted mt-1">

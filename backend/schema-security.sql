@@ -3,8 +3,12 @@
 -- ======================================================================
 --
 -- Purpose: Create dedicated database user and enable TLS encryption
--- Run this BEFORE deploying to production:
+-- Run this BEFORE deploying to production on a manually managed MySQL server:
 --   mysql -u root -p < backend/schema-security.sql
+--
+-- Docker Compose does NOT run this file. The MySQL image creates the user from
+-- MYSQL_USER/MYSQL_PASSWORD, and backend/docker/security-grants.sh then limits
+-- that user to SELECT, INSERT, UPDATE and DELETE.
 --
 -- IMPORTANT:
 -- 1. Replace YOUR_STRONG_PASSWORD_HERE with an actual secure password

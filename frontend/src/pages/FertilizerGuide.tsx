@@ -12,6 +12,7 @@ import LocationControl from '@/components/LocationControl';
 import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
 import { growthStageLabel, growthStageText } from '@/lib/growthStages';
+import { soilLabel } from '@/lib/soilNames';
 
 const FERTILIZER_CATEGORIES = [
   {
@@ -673,7 +674,7 @@ export default function FertilizerGuide() {
       <div className="container-page py-12">
         {/* Crop selection filters */}
         <SectionHeading title={t('fertPickTitle')} subtitle={t('fertPickSubtitle')} />
-        <div className="card p-6 mb-6 notranslate" translate="no">
+        <div className="card p-6 mb-6">
           <div className="grid sm:grid-cols-3 gap-4">
             <div>
               <label htmlFor="fertCrop" className="input-label">{t('fertCrop')}</label>
@@ -686,7 +687,7 @@ export default function FertilizerGuide() {
               <label htmlFor="fertSoil" className="input-label">{t('fertSoil')}</label>
               <select id="fertSoil" className="input-field" value={soil} onChange={(e) => setSoil(e.target.value)}>
                 <option value="">{t('fertSelectSoil')}</option>
-                {SOILS.map((s) => <option key={s.id} value={s.name}>{s.name}</option>)}
+                {SOILS.map((s) => <option key={s.id} value={s.name} className="notranslate" translate="no">{soilLabel(s.name, lang)}</option>)}
               </select>
             </div>
             <div>
@@ -709,7 +710,7 @@ export default function FertilizerGuide() {
                 )}
                 {soil && (
                   <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-primary-700 shrink-0 mt-0.5" />
-                    {soil}: {SOILS.find((s) => s.name === soil)?.improvement}
+                    <span className="notranslate" translate="no">{soilLabel(soil, lang)}</span>: {SOILS.find((s) => s.name === soil)?.improvement}
                   </li>
                 )}
                 {stageTip && (
@@ -735,6 +736,7 @@ export default function FertilizerGuide() {
         {/* Crop-based fertilizer recommendation tool */}
         <div className="mt-12">
           <SectionHeading
+            translatable
             title="Crop-based fertilizer recommendation"
             subtitle={`Select a crop and area to see a suggested NPK dose and timing for ${location.city}, ${location.state}.`}
           />

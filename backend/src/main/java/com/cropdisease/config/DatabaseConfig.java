@@ -17,7 +17,7 @@ import com.zaxxer.hikari.HikariDataSource;
  * from the local-development defaults.
  *
  * IMPORTANT SECURITY:
- * - Do NOT use 'root' in production
+ * - The default user is krishimitra_user, not root
  * - Always use TLS encryption (requireTLS=true)
  * - Use dedicated database user with minimal privileges
  *
@@ -37,7 +37,7 @@ import com.zaxxer.hikari.HikariDataSource;
  *
  * Environment Variables:
  *   DB_URL        jdbc:mysql://localhost:3306/krishimitra?useTLS=true&requireTLS=true (DB_URL, default URL below)
- *   DB_USER       MySQL user (for production, use dedicated user NOT root)
+ *   DB_USER       MySQL user (default krishimitra_user; do not use root)
  *   DB_PASSWORD   MySQL password
  *   DB_POOL_SIZE  maximum pooled connections (default 10)
  */
@@ -58,7 +58,7 @@ public class DatabaseConfig {
         setting("DB_URL", "db.url", DEFAULT_URL);
 
     private static final String USER =
-        setting("DB_USER", "db.user", "root");  // WARNING: Use dedicated user in production!
+        setting("DB_USER", "db.user", "krishimitra_user");
 
     private static final String PASSWORD =
         setting("DB_PASSWORD", "db.password", null);

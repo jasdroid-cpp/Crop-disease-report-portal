@@ -104,7 +104,7 @@ function CropPicker({
 
   return (
     <div className="relative" ref={wrapRef}>
-      <label htmlFor="cropPickerButton" className="input-label">{t('diseaseCrop')}</label>
+      <label htmlFor="cropPickerButton" className="input-label notranslate" translate="no">{t('diseaseCrop')}</label>
       <button
         id="cropPickerButton"
         type="button"
@@ -119,7 +119,7 @@ function CropPicker({
           ) : (
             <Sprout className="h-4 w-4 shrink-0 text-primary-700" />
           )}
-          <span className="truncate">{selected ? <CropName name={selected.name} lang={lang} /> : t('diseaseAllCrops').replace('{count}', String(CROPS.length))}</span>
+          <span className="truncate notranslate" translate="no">{selected ? <CropName name={selected.name} lang={lang} /> : t('diseaseAllCrops').replace('{count}', String(CROPS.length))}</span>
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
@@ -147,7 +147,7 @@ function CropPicker({
               className={`flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-primary-50 ${!value ? 'bg-primary-50 font-semibold' : ''}`}
             >
               <span className="flex items-center gap-2"><Sprout className="h-4 w-4 text-primary-700" /> All crops</span>
-              <span className="text-[11px] text-muted">{t('diseaseCount').replace('{count}', String(totalCount))}</span>
+              <span className="text-[11px] text-muted notranslate" translate="no">{t('diseaseCount').replace('{count}', String(totalCount))}</span>
             </button>
             {options.map((c) => (
               <button
@@ -261,7 +261,7 @@ export default function CropDisease() {
         <div className="card p-6 mb-10">
           <div className="grid sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="diseaseSearch" className="input-label">{t('diseaseSearch')}</label>
+              <label htmlFor="diseaseSearch" className="input-label notranslate" translate="no">{t('diseaseSearch')}</label>
               <div className="relative">
                 <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
                 <input
@@ -335,6 +335,7 @@ export default function CropDisease() {
 
         <div className="flex items-center justify-between mb-6">
           <SectionHeading
+            translatable
             title={
               results.length > 0
                 ? `${results.length} disease${results.length !== 1 ? 's' : ''}${crop ? ` for ${cropLabel(crop, lang)}` : ''}`

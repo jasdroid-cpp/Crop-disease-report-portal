@@ -8,7 +8,6 @@ import {
   SEASONAL_CALENDAR,
   calendarForMonth,
   itemVisual,
-  itemDescription,
   seasonsForMonth,
   type CalendarCategory,
 } from '@/data/seasonalCalendar';
@@ -102,7 +101,7 @@ export default function SeasonalCalendar() {
             <h2 id="seasonal-calendar-heading" className="mt-3 text-xl sm:text-2xl font-bold notranslate" translate="no">
               {t('seasonTitle')}
             </h2>
-            <p className="mt-2 text-primary-100 text-sm sm:text-base">
+            <p className="mt-2 text-primary-100 text-sm sm:text-base notranslate" translate="no">
               {t('seasonSubtitle')}
             </p>
           </div>
@@ -143,11 +142,11 @@ export default function SeasonalCalendar() {
         {/* Seasons active in the selected month */}
         <div className="mt-6 flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-primary-100">
-            Season in {monthName(month - 1, lang)}:
+            Season in&nbsp;<span className="notranslate" translate="no">{monthName(month - 1, lang)}</span>:
           </span>
           {monthSeasons.map((season) => (
             <span key={season.key} className={`badge ${season.badgeClass}`}>
-              {season.key === 'kharif' ? t('agriSeasonKharif') : season.key === 'rabi' ? t('agriSeasonRabi') : t('agriSeasonZaid')}: {season.range}
+              <span className="notranslate" translate="no">{season.key === 'kharif' ? t('agriSeasonKharif') : season.key === 'rabi' ? t('agriSeasonRabi') : t('agriSeasonZaid')}</span>: {season.range}
             </span>
           ))}
         </div>
@@ -186,7 +185,7 @@ export default function SeasonalCalendar() {
                     <Icon className="w-6 h-6" />
                   </span>
                   <h3 className="text-base sm:text-lg font-bold text-ink leading-snug">
-                    {meta.heading} of {monthName(month - 1, lang)}
+                    {meta.heading} of <span className="notranslate" translate="no">{monthName(month - 1, lang)}</span>
                   </h3>
                 </div>
                 <span className="badge bg-cream text-muted shrink-0">{items.length}</span>
@@ -195,7 +194,6 @@ export default function SeasonalCalendar() {
               <ul className="mt-5 space-y-2">
                 {items.map((item) => {
                   const visual = itemVisual(item);
-                  const description = itemDescription(item);
                   const label = cropLabel(item, lang);
                   return (
                     <li
@@ -223,9 +221,6 @@ export default function SeasonalCalendar() {
                         <span className="block text-sm font-medium text-ink leading-snug notranslate" translate="no">
                           {label}
                         </span>
-                        {description && (
-                          <span className="block text-xs text-muted leading-snug mt-0.5">{description}</span>
-                        )}
                       </span>
                     </li>
                   );
@@ -252,7 +247,7 @@ export default function SeasonalCalendar() {
               >
                 <div className="flex items-center gap-2">
                   <span className={`w-2.5 h-2.5 rounded-full ${season.dotClass}`} aria-hidden="true" />
-                  <h4 className="text-sm font-bold text-ink">{season.key === 'kharif' ? t('agriSeasonKharif') : season.key === 'rabi' ? t('agriSeasonRabi') : t('agriSeasonZaid')}</h4>
+                  <h4 className="text-sm font-bold text-ink notranslate" translate="no">{season.key === 'kharif' ? t('agriSeasonKharif') : season.key === 'rabi' ? t('agriSeasonRabi') : t('agriSeasonZaid')}</h4>
                   {active && (
                     <span className={`badge ml-auto text-[10px] px-2 py-0.5 ${season.badgeClass}`}>
                       In {selected.monthName}
@@ -315,7 +310,7 @@ export default function SeasonalCalendar() {
                   <div className="flex flex-wrap justify-end gap-1">
                     {entrySeasons.map((season) => (
                       <span key={season.key} className={`badge text-[10px] px-2 py-0.5 ${season.badgeClass}`}>
-                        {season.key === 'kharif' ? t('agriSeasonKharif') : season.key === 'rabi' ? t('agriSeasonRabi') : t('agriSeasonZaid')}
+                        <span className="notranslate" translate="no">{season.key === 'kharif' ? t('agriSeasonKharif') : season.key === 'rabi' ? t('agriSeasonRabi') : t('agriSeasonZaid')}</span>
                       </span>
                     ))}
                   </div>
@@ -344,7 +339,7 @@ export default function SeasonalCalendar() {
                       >
                         <Icon className="w-4 h-4 mt-0.5 shrink-0 text-primary-700" />
                         <span className="min-w-0">
-                          <span className="block text-[11px] font-bold uppercase tracking-wide text-primary-800">
+                          <span className="block text-[11px] font-bold uppercase tracking-wide text-primary-800 notranslate" translate="no">
                             {t(meta.labelKey)}
                           </span>
                           <span className="block text-xs text-muted leading-snug">
@@ -354,7 +349,8 @@ export default function SeasonalCalendar() {
                         {/* Visible on hover and keyboard focus. */}
                         <span
                           role="tooltip"
-                          className="pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 -top-8 whitespace-nowrap rounded-lg bg-primary-900 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                          className="notranslate pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 -top-8 whitespace-nowrap rounded-lg bg-primary-900 px-2.5 py-1 text-[11px] font-semibold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                          translate="no"
                         >
                           {label}
                         </span>

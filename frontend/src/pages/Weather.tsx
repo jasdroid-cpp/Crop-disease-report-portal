@@ -166,7 +166,7 @@ function WeatherCard({ icon: Icon, label, value, unit }: { icon: typeof Sun; lab
 }
 
 export default function Weather() {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const { location } = useLocationContext();
   const [query, setQuery] = useState('');
   const [current, setCurrent] = useState<CurrentWeather | null>(null);
@@ -275,7 +275,7 @@ export default function Weather() {
 
   return (
     <div>
-      <PageHeader title="Weather, Soil & Climate" subtitle="Understand your farming conditions before you sow.">
+      <PageHeader title={t('weatherTitle')} subtitle={t('weatherSubtitle')}>
         <form onSubmit={doSearch} className="mt-8 flex max-w-md gap-2">
           <div className="relative flex-1">
             <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted pointer-events-none" />
@@ -283,12 +283,12 @@ export default function Weather() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="w-full rounded-xl border border-white/30 bg-white/10 backdrop-blur pl-11 pr-4 py-3 text-sm text-white placeholder:text-primary-100/70 focus:outline-none focus:ring-2 focus:ring-accent-400"
-              placeholder="Enter your village, district or city"
-              aria-label="Location search"
+              placeholder={t('weatherSearchPlaceholder')}
+              aria-label={t('weatherSearchAria')}
             />
           </div>
           <button type="submit" className="btn-accent !px-5" disabled={loading}>
-            <Search className="w-4 h-4" /> <span className="hidden sm:inline">Search</span>
+            <Search className="w-4 h-4" /> <span className="hidden sm:inline">{t('weatherSearch')}</span>
           </button>
         </form>
         <div className="mt-4">
@@ -453,8 +453,8 @@ export default function Weather() {
         {/* Soil for the selected region */}
         <section className="mb-14">
           <SectionHeading
-            title={`Soil in ${location.state}`}
-            subtitle="A representative soil type for your region, with crops suited to it and pH and moisture tips."
+            title={t('weatherSoilTitle').replace('{state}', location.state)}
+            subtitle={t('weatherSoilSubtitle')}
           />
           <div className="card p-6 border border-primary-100">
             <div className="grid lg:grid-cols-2 gap-6">
@@ -495,8 +495,8 @@ export default function Weather() {
         {/* Soil section */}
         <section>
           <SectionHeading
-            title="Understand Your Soil"
-            subtitle="Tap a soil card to learn its characteristics, water retention, suitable crops and general improvement practices."
+            title={t('weatherUnderstandSoilTitle')}
+            subtitle={t('weatherUnderstandSoilSubtitle')}
           />
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {SOILS.map((soil, i) => (
@@ -523,8 +523,8 @@ export default function Weather() {
         {/* Climate zones section */}
         <section className="mt-14">
           <SectionHeading
-            title="Climate Zones of India"
-            subtitle="Every region has its own rainfall, temperature and crop pattern. Tap a zone to see what it means for your farm."
+            title={t('weatherClimateTitle')}
+            subtitle={t('weatherClimateSubtitle')}
           />
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {CLIMATES.map((zone, i) => (

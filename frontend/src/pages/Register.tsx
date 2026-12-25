@@ -66,6 +66,7 @@ export default function Register() {
   return (
     <div>
       <PageHeader
+        translatable
         title="Create Your Account"
         subtitle="Join KrishiMitra to report crop problems and track them."
       >
