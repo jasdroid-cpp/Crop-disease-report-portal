@@ -140,11 +140,32 @@ public final class FileUploadService {
             throw new IllegalArgumentException("Invalid content type.");
         }
 
-        if (!actualContentType.equals(declaredContentType)) {
-            throw new IllegalArgumentException(
-                "Declared content type does not match actual file content."
-            );
+        if (actualContentType.equals(declaredContentType)) {
+            return;
         }
+
+        // Browsers often send a type based on the file extension, not the
+        // real bytes (for example a PNG name on a JPEG, or a generic
+        // application/octet-stream). Accept any mismatch within the same
+        // media family; the stored type always comes from the detected bytes.
+        boolean declaredImage = declaredContentType.startsWith("image/");
+        boolean declaredVideo = declaredContentType.startsWith("video/");
+        boolean actualImage = actualContentType.startsWith("image/");
+        boolean actualVideo = actualContentType.startsWith("video/");
+
+        if ((declaredImage && actualImage) || (declaredVideo && actualVideo)) {
+            return;
+        }
+
+        if (!declaredImage && !declaredVideo && (actualImage || actualVideo)) {
+            // Unknown or generic declared type (for example
+            // application/octet-stream): trust the detected media type.
+            return;
+        }
+
+        throw new IllegalArgumentException(
+            "Declared content type does not match actual file content."
+        );
     }
 
     /**
