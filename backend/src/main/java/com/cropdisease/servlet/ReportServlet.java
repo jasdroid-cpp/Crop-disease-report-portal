@@ -963,7 +963,7 @@ public class ReportServlet extends HttpServlet {
             "affected_area, description, problem_started, " +
             "previous_treatments, observations, village, " +
             "district, state, gps_location, status" +
-            ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+            ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 
         try (
             Connection connection = getConnection();
