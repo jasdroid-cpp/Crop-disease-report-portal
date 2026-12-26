@@ -13,12 +13,12 @@ interface GalleryVideo {
 // The three farming videos uploaded to this project (HD portrait clips).
 const VIDEOS: GalleryVideo[] = [
   {
-    src: '/videos/video1.mp4',
-    poster: '/videos/video1.jpg',
-    title: 'Modern Farming Techniques',
+    src: '/videos/video3.mp4',
+    poster: '/videos/video3.jpg',
+    title: 'Harvest and Post-Harvest Care',
     description:
-      'A practical walkthrough of everyday field techniques that help you prepare land, sow and care for your crop.',
-    tag: 'Field Techniques',
+      'Learn how to harvest at the right time and store your produce safely to reduce losses.',
+    tag: 'Harvest',
   },
   {
     src: '/videos/video2.mp4',
@@ -29,12 +29,12 @@ const VIDEOS: GalleryVideo[] = [
     tag: 'Crop Care',
   },
   {
-    src: '/videos/video3.mp4',
-    poster: '/videos/video3.jpg',
-    title: 'Harvest and Post-Harvest Care',
+    src: '/videos/video1.mp4',
+    poster: '/videos/video1.jpg',
+    title: 'Modern Farming Techniques',
     description:
-      'Learn how to harvest at the right time and store your produce safely to reduce losses.',
-    tag: 'Harvest',
+      'A practical walkthrough of everyday field techniques that help you prepare land, sow and care for your crop.',
+    tag: 'Field Techniques',
   },
 ];
 

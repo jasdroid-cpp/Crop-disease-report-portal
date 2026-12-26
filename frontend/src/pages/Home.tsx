@@ -34,9 +34,9 @@ const SERVICES = [
 ];
 
 const HERO_SLIDES = [
-  { src: '/videos/video1.mp4', poster: '/videos/video1.jpg' },
-  { src: '/videos/video2.mp4', poster: '/videos/video2.jpg' },
   { src: '/videos/video3.mp4', poster: '/videos/video3.jpg' },
+  { src: '/videos/video2.mp4', poster: '/videos/video2.jpg' },
+  { src: '/videos/video1.mp4', poster: '/videos/video1.jpg' },
 ];
 
 const SLIDE_INTERVAL_MS = 9000;
