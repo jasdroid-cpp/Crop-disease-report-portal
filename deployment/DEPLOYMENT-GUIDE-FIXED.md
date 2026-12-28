@@ -53,22 +53,58 @@ The backend **does NOT create tables automatically**. You must import the schema
 
 ### Step 1: Create TiDB database and user
 
+⚠️ **IMPORTANT:** TiDB Cloud usernames MUST start with a cluster-specific prefix
+(e.g., `yFJAKJMQqWXk1tX.` - your cluster's prefix).
+
+The actual username in TiDB Cloud has this format:
+```
+{CLUSTER_PREFIX}.{YOUR_USERNAME}
+```
+Example: `yFJAKJMQqWXk1tX.krishimitra_user`
+
+#### Option A: Use TiDB Cloud SQL Editor (Recommended)
+
 ```sql
--- Connect to TiDB Cloud via their SQL Editor or CLI
+-- Connect to TiDB Cloud SQL Editor at dashboard.tidbcloud.com
 
 -- Create database
 CREATE DATABASE IF NOT EXISTS krishimitra
   DEFAULT CHARACTER SET utf8mb4
   COLLATE utf8mb4_0900_ai_ci;
 
--- Create user
-CREATE USER IF NOT EXISTS 'krishimitra_user'@'%'
+-- The TiDB Cloud console will show you how to create users
+-- Usually you select the cluster → Users → "Add user"
+-- Enter username: krishimitra_user (backend will add the prefix automatically)
+-- Enter password: YOUR_STRONG_PASSWORD_HERE
+```
+
+#### Option B: Manual SQL (supports cluster prefix)
+
+```sql
+-- Connect via TiDB Cloud CLI or MySQL client
+-- Replace YOUR_CLUSTER_PREFIX with your actual prefix
+
+-- Create user WITH prefix format (TiDB enforced): {prefix}.{username}
+CREATE USER IF NOT EXISTS 'yFJAKJMQqWXk1tX.krishimitra_user'@'%'
   IDENTIFIED BY 'YOUR_STRONG_PASSWORD_HERE';
 
 -- Grant permissions
-GRANT SELECT, INSERT, UPDATE, DELETE ON krishimitra.* TO 'krishimitra_user'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON krishimitra.* TO 'yFJAKJMQqWXk1tX.krishimitra_user'@'%';
 
 -- Apply changes
+FLUSH PRIVILEGES;
+```
+
+**Then create the database:**
+```sql
+-- Connect to your TiDB cluster first
+USE krishimitra;
+
+-- If not created in previous step:
+CREATE DATABASE IF NOT EXISTS krishimitra
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_0900_ai_ci;
+
 FLUSH PRIVILEGES;
 ```
 
@@ -131,12 +167,14 @@ docker run -p 8080:8080 crop-disease-backend
 
 #### 1.3 Render Environment Variables
 
+⚠️ **CRITICAL:** For TiDB Cloud, use `TIDB_USERNAME` (includes cluster prefix) instead of `TIDB_USER`.
+
 In Render dashboard → Web Service → **Environment Variables**:
 
 ```bash
 # Database
 TIDB_HOST=crash-mitra-db.up.railway.app
-TIDB_USER=krishimitra_user
+TIDB_USERNAME=yFJAKJMQqWXk1tX.krishimitra_user    # MUST include cluster prefix
 TIDB_PASSWORD=YOUR_TIDB_PASSWORD_HERE
 
 # Tomcat (Required for reverse proxy)
@@ -628,13 +666,21 @@ After successful deployment:
 
 ## 📞 Quick Reference
 
-### Environment Variables (Render)
+### Environment Variables (Render) ⚠️
+
+⚠️ **CRITICAL FOR TIDB CLOUD:** Use `TIDB_USERNAME` with cluster prefix, not `TIDB_USER`.
+
+**The correct username format is: `{CLUSTER_PREFIX}.{username}`**
+Example: `yFJAKJMQqWXk1tX.krishimitra_user`
+
+Your TiDB Cloud username prefix will be shown in your cluster details. Get it from:
+TiDB Cloud Dashboard → Cluster → **Overview** or **Connection** tab → **User configuration**
 
 ```bash
-# Database
+# Database (REQUIRED - note TIDB_USERNAME, not TIDB_USER)
 TIDB_HOST=crash-mitra-db.up.railway.app
-TIDB_USER=krishimitra_user
-TIDB_PASSWORD=YOUR_STRONG_PASSWORD_HERE
+TIDB_USERNAME=yFJAKJMQqWXk1tX.krishimitra_user   # <-- Add YOUR cluster prefix
+TIDB_PASSWORD=YOUR_TIDB_PASSWORD_HERE
 
 # Application
 CORS_ALLOWED_ORIGINS=https://your-app.vercel.app

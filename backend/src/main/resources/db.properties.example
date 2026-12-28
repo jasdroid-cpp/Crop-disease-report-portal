@@ -1,19 +1,34 @@
-# Database connection properties for TiDB MySQL
-# Example configuration file - copy to db.properties and set your values
+# Database connection properties for TiDB Cloud
+# Copy this file to db.properties and set your values
+#
+# IMPORTANT: TiDB Cloud usernames must start with a cluster-specific prefix
+# (e.g., yFJAKJMQqWXk1tX.) from https://docs.pingcap.com/tidbcloud/select-cluster-tier#user-name-prefix
 #
 # Required environment variables (recommended):
-#   TIDB_HOST=your-tidb-host.up.railway.app
-#   TIDB_USER=your-tidb-user
+#   TIDB_HOST=your-tidb-cluster.host.up.railway.app
+#   TIDB_USERNAME=your-tidb-username-HERE  # Must match the prefix + your username
 #   TIDB_PASSWORD=your-tidb-password
 #
-# If environment variables are set in Render, db.properties will use them.
-# If you want to use this file directly, set the values below:
+# The actual username format in TiDB Cloud is:
+#   {CLUSTER_PREFIX}.{YOUR_USERNAME}
+# Example: yFJAKJMQqWXk1tX.krishimitra_user
 
-db.url=jdbc:mysql://your-tidb-host.up.railway.app:3306/krishimitra?useTLS=true&requireTLS=true&serverTimezone=UTC
-db.user=your-tidb-user
-db.password=your-tidb-password
-db.pool.size=10
+# Database URL (reads TIDB_HOST from env vars)
+db.url=jdbc:mysql://${TIDB_HOST}:3306/krishimitra?useTLS=true&requireTLS=true&serverTimezone=UTC
+
+# Read the FULL username from environment (includes cluster prefix)
+# Format: {CLUSTER_PREFIX}.{YOUR_USERNAME}
+db.user=${TIDB_USERNAME:-krishimitra_user}
+
+db.password=${TIDB_PASSWORD:-YOUR_TIDB_PASSWORD_HERE}
+
+# Connection pool (optional, recommended for Render free tier)
+db.pool.size=${DB_POOL_SIZE:-10}
 
 # Connection validation (optional)
 db.connection.validation.query=SELECT 1
 db.connection.validation.timeout=5
+
+# For local development (without TiDB prefix):
+# Copy this file as db.properties and manually add your cluster prefix:
+# db.user=yFJAKJMQqWXk1tX.krishimitra_user
