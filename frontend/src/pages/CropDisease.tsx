@@ -338,7 +338,7 @@ export default function CropDisease() {
             translatable
             title={
               results.length > 0
-                ? `${results.length} disease${results.length !== 1 ? 's' : ''}${crop ? ` for ${cropLabel(crop, lang)}` : ''}`
+                ? `${results.length} disease${results.length !== 1 ? 's' : ''}${crop ? ` for ${cropLabel(crop, 'en')}` : ''}`
                 : 'Search the library'
             }
           />

@@ -32,7 +32,7 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
   };
 
   return (
-    <div className="relative inline-block">
+    <div className="relative inline-block notranslate" translate="no">
       <button
         type="button"
         onClick={openPanel}
@@ -50,7 +50,7 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-gray-200 bg-white p-4 shadow-card-hover text-left">
+        <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-2xl border border-gray-200 bg-white p-4 shadow-card-hover text-left notranslate" translate="no">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted mb-3">
             {t('locationChange')}
           </p>

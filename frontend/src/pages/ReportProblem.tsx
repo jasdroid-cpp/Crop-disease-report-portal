@@ -1370,7 +1370,7 @@ export default function ReportProblem() {
 
                     {GROWTH_STAGES.map((stage) => (
 
-                      <option key={stage} value={stage}>
+                      <option key={stage} value={stage} className="notranslate" translate="no">
                         {growthStageLabel(stage, lang)}
                       </option>
 
@@ -1576,7 +1576,7 @@ export default function ReportProblem() {
 
                     {STATES.map((state) => (
 
-                      <option key={state} value={state}>
+                      <option key={state} value={state} className="notranslate" translate="no">
                         {stateLabel(state, lang)}
                       </option>
 
@@ -1753,7 +1753,7 @@ export default function ReportProblem() {
                     ],
                     [
                       'Growth stage',
-                      draft.stage ? growthStageLabel(draft.stage, lang) : '-',
+                      draft.stage ? growthStageLabel(draft.stage, 'en') : '-',
                     ],
                     ['Sowing date', draft.sowingDate || '-'],
                     ['Affected area', draft.affectedArea || '-'],
@@ -1763,7 +1763,7 @@ export default function ReportProblem() {
                     ['Observations', draft.observations || '-'],
                     [
                       'Location',
-                      [draft.village, draft.district, stateLabel(draft.state, lang)]
+                      [draft.village, draft.district, stateLabel(draft.state, 'en')]
                         .filter(Boolean)
                         .join(', ') || '-',
                     ],

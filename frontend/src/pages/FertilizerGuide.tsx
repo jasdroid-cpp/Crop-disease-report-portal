@@ -679,31 +679,31 @@ export default function FertilizerGuide() {
         <div className="card p-6 mb-6">
           <div className="grid sm:grid-cols-3 gap-4">
             <div>
-              <label htmlFor="fertCrop" className="input-label">{t('fertCrop')}</label>
+              <label htmlFor="fertCrop" className="input-label notranslate" translate="no">{t('fertCrop')}</label>
               <select id="fertCrop" className="input-field" value={crop} onChange={(e) => setCrop(e.target.value)}>
-                <option value="">{t('fertSelectCrop')}</option>
+                <option value="" className="notranslate" translate="no">{t('fertSelectCrop')}</option>
                 {CROPS.map((c) => <option key={c.id} value={c.name} className="notranslate" translate="no">{cropLabel(c.name, lang)}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="fertSoil" className="input-label">{t('fertSoil')}</label>
+              <label htmlFor="fertSoil" className="input-label notranslate" translate="no">{t('fertSoil')}</label>
               <select id="fertSoil" className="input-field" value={soil} onChange={(e) => setSoil(e.target.value)}>
-                <option value="">{t('fertSelectSoil')}</option>
+                <option value="" className="notranslate" translate="no">{t('fertSelectSoil')}</option>
                 {SOILS.map((s) => <option key={s.id} value={s.name} className="notranslate" translate="no">{soilLabel(s.name, lang)}</option>)}
               </select>
             </div>
             <div>
-              <label htmlFor="fertStage" className="input-label">{t('fertStage')}</label>
+              <label htmlFor="fertStage" className="input-label notranslate" translate="no">{t('fertStage')}</label>
               <select id="fertStage" className="input-field" value={stage} onChange={(e) => setStage(e.target.value)}>
-                <option value="">{t('fertSelectStage')}</option>
-                {GROWTH_STAGES.map((s) => <option key={s} value={s}>{growthStageLabel(s, lang)}</option>)}
+                <option value="" className="notranslate" translate="no">{t('fertSelectStage')}</option>
+                {GROWTH_STAGES.map((s) => <option key={s} value={s} className="notranslate" translate="no">{growthStageLabel(s, lang)}</option>)}
               </select>
             </div>
           </div>
 
           {(cropObj || stageTip || soil) && (
             <div className="mt-5 rounded-xl bg-primary-50 border border-primary-100 p-5">
-              <h3 className="font-semibold text-primary-900 text-sm mb-2">{t('fertYourSelection')}</h3>
+              <h3 className="font-semibold text-primary-900 text-sm mb-2 notranslate" translate="no">{t('fertYourSelection')}</h3>
               <ul className="space-y-2 text-sm text-ink/80">
                 {cropObj && (
                   <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-primary-700 shrink-0 mt-0.5" />
@@ -716,7 +716,7 @@ export default function FertilizerGuide() {
                   </li>
                 )}
                 {stageTip && (
-                  <li className="flex gap-2"><CheckCircle2 className="w-4 h-4 text-primary-700 shrink-0 mt-0.5" />
+                  <li className="flex gap-2 notranslate" translate="no"><CheckCircle2 className="w-4 h-4 text-primary-700 shrink-0 mt-0.5" />
                     {growthStageLabel(stage, lang)} {t('fertStageWord')}: {stageTip}
                   </li>
                 )}
@@ -729,7 +729,7 @@ export default function FertilizerGuide() {
           <div className="mb-6">
             <EmptyState
               icon={<FlaskConical className="w-7 h-7 text-primary-600" />}
-              title={t('fertPickTitle')}
+              title={<span className="notranslate" translate="no">{t('fertPickTitle')}</span>}
               message="Fertilizer needs change with crop, soil test results, growth stage and local conditions - there is no single fixed dose for all farms."
             />
           </div>
@@ -740,7 +740,7 @@ export default function FertilizerGuide() {
           <SectionHeading
             translatable
             title="Crop-based fertilizer recommendation"
-            subtitle={`Select a crop and area to see a suggested NPK dose and timing for ${location.city}, ${stateLabel(location.state, lang)}.`}
+            subtitle={`Select a crop and area to see a suggested NPK dose and timing for ${location.city}, ${stateLabel(location.state, 'en')}.`}
           />
           <div className="card p-6">
             <div className="grid sm:grid-cols-3 gap-4">
@@ -748,7 +748,7 @@ export default function FertilizerGuide() {
                 <label htmlFor="recCrop" className="input-label">Crop</label>
                 <select id="recCrop" className="input-field" value={recCrop} onChange={(e) => setRecCrop(e.target.value)}>
                   <option value="">Select crop</option>
-                  {CROPS.map((c) => <option key={c.id} value={c.name}>{cropLabel(c.name, lang)}</option>)}
+                  {CROPS.map((c) => <option key={c.id} value={c.name} className="notranslate" translate="no">{cropLabel(c.name, lang)}</option>)}
                 </select>
               </div>
               <div>
@@ -996,7 +996,7 @@ export default function FertilizerGuide() {
                 <label className="input-label">Crop</label>
                 <select className="input-field" value={calcCrop} onChange={(e) => setCalcCrop(e.target.value)}>
                   <option value="">Select crop</option>
-                  {CROPS.map((c) => <option key={c.id} value={c.name}>{cropLabel(c.name, lang)}</option>)}
+                  {CROPS.map((c) => <option key={c.id} value={c.name} className="notranslate" translate="no">{cropLabel(c.name, lang)}</option>)}
                 </select>
               </div>
               <div>
@@ -1034,7 +1034,7 @@ export default function FertilizerGuide() {
                     <div className="text-2xl font-bold">{qty.toFixed(1)} kg</div>
                     <div className="text-xs text-muted mt-1">
                       For {calcArea} {calcUnit}(s) ({areaAcres.toFixed(2)} acres) at {calcRate} kg/acre
-                      {calcFert ? ` of ${fertilizerLabel(FERTILIZERS.find((f) => f.id === calcFert)?.name ?? '', lang)}` : ''}.
+                      {calcFert ? <> of <span className="notranslate" translate="no">{fertilizerLabel(FERTILIZERS.find((f) => f.id === calcFert)?.name ?? '', lang)}</span></> : ''}.
                     </div>
                     <p className="text-xs text-muted mt-2">
                       Application guidance: apply in 2-3 split doses with irrigation. Confirm the rate with your soil health card and local agriculture officer before buying.

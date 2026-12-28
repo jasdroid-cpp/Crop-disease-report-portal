@@ -1751,7 +1751,7 @@ export default function Dashboard() {
 
                                             <p className="text-xs text-muted mt-1">
 
-                        {[report.village, report.district, stateLabel(report.state ?? '', lang)]
+                        {[report.village, report.district, stateLabel(report.state ?? '', 'en')]
 
                           .filter(Boolean)
 
@@ -2229,7 +2229,7 @@ export default function Dashboard() {
 
                 <p className="text-muted">
 
-                  State: {selected.state ? stateLabel(selected.state, lang) : 'Not provided'}
+                  State: {selected.state ? stateLabel(selected.state, 'en') : 'Not provided'}
 
                 </p>
 

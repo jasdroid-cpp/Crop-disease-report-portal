@@ -28,9 +28,9 @@ export default function Footer() {
             <span className="flex items-center justify-center w-10 h-10 rounded-xl bg-white/10">
               <Sprout className="w-6 h-6 text-accent-400" />
             </span>
-            <span className="text-lg font-bold text-white">{t('brandName')}</span>
+            <span className="text-lg font-bold text-white notranslate" translate="no">{t('brandName')}</span>
           </div>
-          <p className="text-sm leading-relaxed text-primary-100/90">
+          <p className="text-sm leading-relaxed text-primary-100/90 notranslate" translate="no">
             {t('brandTaglineLong')}
           </p>
         </div>

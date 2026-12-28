@@ -146,7 +146,7 @@ export default function SeasonCrop() {
                 onChange={(e) => { setState(e.target.value); setDistrict(''); }}
               >
                 <option value="">All states</option>
-                {STATES.map((s) => <option key={s} value={s}>{stateLabel(s, lang)}</option>)}
+                {STATES.map((s) => <option key={s} value={s} className="notranslate" translate="no">{stateLabel(s, lang)}</option>)}
               </select>
             </div>
             <div>
@@ -215,7 +215,7 @@ export default function SeasonCrop() {
             ) : (
               <span className="notranslate" translate="no">{t('cropsFor').replace('{month}', monthName(month - 1, lang))}</span>
             )}
-            {state && <span className="text-muted text-lg font-medium"> in {stateLabel(state, lang)}</span>}
+            {state && <span className="text-muted text-lg font-medium"> in <span className="notranslate" translate="no">{stateLabel(state, lang)}</span></span>}
           </h2>
           <span className="notranslate text-sm text-muted" translate="no">
             {(results.length === 1 ? t('resultOne') : t('resultMany')).replace('{count}', String(results.length))}
@@ -272,7 +272,7 @@ export default function SeasonCrop() {
                   <div className="mt-3 space-y-1 text-xs text-muted">
                     <p className="flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Sow: {crop.sowingPeriod}</p>
                     <p className="flex items-center gap-1.5"><Sprout className="w-3.5 h-3.5" /> Harvest: {crop.harvestPeriod}</p>
-                    <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {crop.states.slice(0, 3).map((s) => stateLabel(s, lang)).join(', ')}{crop.states.length > 3 ? ' +' + (crop.states.length - 3) : ''}</p>
+                    <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> <span className="notranslate" translate="no">{crop.states.slice(0, 3).map((s) => stateLabel(s, lang)).join(', ')}{crop.states.length > 3 ? ' +' + (crop.states.length - 3) : ''}</span></p>
                   </div>
                 </div>
               </motion.div>
@@ -312,7 +312,7 @@ export default function SeasonCrop() {
                 <div className="rounded-xl bg-cream p-4 sm:col-span-2">
                   <h4 className="font-semibold text-ink text-sm flex items-center gap-2"><MapPin className="w-4 h-4 text-primary-700" /> Growing regions</h4>
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {selected.states.map((s) => <span key={s} className="badge bg-white border border-gray-200 text-ink">{stateLabel(s, lang)}</span>)}
+                    {selected.states.map((s) => <span key={s} className="badge bg-white border border-gray-200 text-ink notranslate" translate="no">{stateLabel(s, lang)}</span>)}
                   </div>
                 </div>
                 <div className="rounded-xl bg-cream p-4 sm:col-span-2">
