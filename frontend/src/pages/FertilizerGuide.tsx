@@ -14,6 +14,7 @@ import { cropLabel, CropName } from '@/lib/cropNames';
 import { growthStageLabel, growthStageText } from '@/lib/growthStages';
 import { soilLabel } from '@/lib/soilNames';
 import { stateLabel } from '@/lib/stateNames';
+import { fertilizerLabel } from '@/lib/fertilizerNames';
 
 const FERTILIZER_CATEGORIES = [
   {
@@ -834,7 +835,7 @@ export default function FertilizerGuide() {
                   <div className="mt-3">
                     <div className="text-[11px] font-semibold text-primary-900 uppercase tracking-wide">Common products</div>
                     <div className="flex flex-wrap gap-1.5 mt-1.5">
-                      {f.items.map((it) => <span key={it} className="badge bg-primary-50 text-primary-900 !text-[10px]">{it}</span>)}
+                      {f.items.map((it) => <span key={it} className="badge bg-primary-50 text-primary-900 !text-[10px] notranslate" translate="no">{fertilizerLabel(it, lang)}</span>)}
                     </div>
                   </div>
                   <div className="mt-3 space-y-1 text-[11px] text-muted">
@@ -904,7 +905,7 @@ export default function FertilizerGuide() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className={`badge ${FERT_CATEGORY_STYLE[f.category]}`}>{f.category}</span>
                   </div>
-                  <h3 className="mt-2.5 font-semibold text-ink">{f.name}</h3>
+                  <h3 className="mt-2.5 font-semibold text-ink notranslate" translate="no">{fertilizerLabel(f.name, lang)}</h3>
                   <p className="mt-1 text-xs text-muted leading-relaxed">{f.content}</p>
                   <p className="mt-2.5 text-sm text-muted line-clamp-2 leading-relaxed">{f.benefit}</p>
                   <span className="mt-3 inline-block text-sm font-semibold text-primary-700">View full details →</span>
@@ -1014,7 +1015,7 @@ export default function FertilizerGuide() {
                 <label className="input-label">Fertilizer type</label>
                 <select className="input-field" value={calcFert} onChange={(e) => setCalcFert(e.target.value)}>
                   <option value="">Select fertilizer</option>
-                  {FERTILIZERS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  {FERTILIZERS.map((f) => <option key={f.id} value={f.id} className="notranslate" translate="no">{fertilizerLabel(f.name, lang)}</option>)}
                 </select>
               </div>
               <div>
@@ -1033,7 +1034,7 @@ export default function FertilizerGuide() {
                     <div className="text-2xl font-bold">{qty.toFixed(1)} kg</div>
                     <div className="text-xs text-muted mt-1">
                       For {calcArea} {calcUnit}(s) ({areaAcres.toFixed(2)} acres) at {calcRate} kg/acre
-                      {calcFert ? ` of ${FERTILIZERS.find((f) => f.id === calcFert)?.name}` : ''}.
+                      {calcFert ? ` of ${fertilizerLabel(FERTILIZERS.find((f) => f.id === calcFert)?.name ?? '', lang)}` : ''}.
                     </div>
                     <p className="text-xs text-muted mt-2">
                       Application guidance: apply in 2-3 split doses with irrigation. Confirm the rate with your soil health card and local agriculture officer before buying.
@@ -1054,14 +1055,14 @@ export default function FertilizerGuide() {
                 <label className="input-label">Fertilizer A</label>
                 <select className="input-field" value={compareA} onChange={(e) => setCompareA(e.target.value)}>
                   <option value="">Select</option>
-                  {FERTILIZERS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  {FERTILIZERS.map((f) => <option key={f.id} value={f.id} className="notranslate" translate="no">{fertilizerLabel(f.name, lang)}</option>)}
                 </select>
               </div>
               <div>
                 <label className="input-label">Fertilizer B</label>
                 <select className="input-field" value={compareB} onChange={(e) => setCompareB(e.target.value)}>
                   <option value="">Select</option>
-                  {FERTILIZERS.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  {FERTILIZERS.map((f) => <option key={f.id} value={f.id} className="notranslate" translate="no">{fertilizerLabel(f.name, lang)}</option>)}
                 </select>
               </div>
             </div>
@@ -1082,8 +1083,8 @@ export default function FertilizerGuide() {
                     <thead>
                       <tr className="border-b border-gray-200">
                         <th className="text-left py-2 pr-4 text-ink">Property</th>
-                        <th className="text-left py-2 pr-4 text-ink">{a.name}</th>
-                        <th className="text-left py-2 text-ink">{b.name}</th>
+                        <th className="text-left py-2 pr-4 text-ink notranslate" translate="no">{fertilizerLabel(a.name, lang)}</th>
+                        <th className="text-left py-2 text-ink notranslate" translate="no">{fertilizerLabel(b.name, lang)}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1169,7 +1170,7 @@ export default function FertilizerGuide() {
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className={`badge ${FERT_CATEGORY_STYLE[selectedFert.category]}`}>{selectedFert.category}</span>
             </div>
-            <h3 className="text-2xl font-bold text-ink">{selectedFert.name}</h3>
+            <h3 className="text-2xl font-bold text-ink notranslate" translate="no">{fertilizerLabel(selectedFert.name, lang)}</h3>
             <p className="mt-2 text-sm text-muted leading-relaxed">{selectedFert.benefit}</p>
 
             <div className="mt-5 grid sm:grid-cols-2 gap-4">
