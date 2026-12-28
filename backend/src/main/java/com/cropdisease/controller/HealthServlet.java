@@ -38,6 +38,8 @@ public class HealthServlet extends HttpServlet {
 
         } catch (Exception e) {
             getServletContext().log("Database connection failed", e);
+            System.err.println("Database connection failed: " + e);
+            e.printStackTrace();
 
             // A failed health check must not be reported as success.
             response.setStatus(503);
