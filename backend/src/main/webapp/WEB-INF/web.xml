@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
+         version="6.1">
+
+    <display-name>crop-disease-backend</display-name>
+
+    <!--
+      The report form has many steps and a photo upload. The default Tomcat
+      timeout is 30 minutes of idle time, which ends the login in the middle
+      of that work. Four hours covers a slow form without keeping old
+      sessions forever.
+    -->
+    <session-config>
+        <session-timeout>240</session-timeout>
+    </session-config>
+
+</web-app>

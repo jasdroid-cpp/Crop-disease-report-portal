@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MapPin, LocateFixed, Check } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { useLanguage } from '@/lib/i18n';
-import { STATES } from '@/data/knowledge';
+import { STATES, DISTRICTS } from '@/data/knowledge';
 import { stateLabel } from '@/lib/stateNames';
 
 /**
@@ -17,6 +17,21 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
   const [state, setState] = useState(location.state);
 
   const label = `${location.city}, ${stateLabel(location.state, lang)}`;
+
+  // Cities we know for the chosen state. They help the visitor pick a city
+  // that really belongs to the state.
+  const stateCities = DISTRICTS[state] ?? [];
+
+  // A state change must also fix the city: a city from the old state cannot
+  // stay when the state changes. Free text stays allowed afterwards.
+  const changeState = (nextState: string) => {
+    setState(nextState);
+    const cities = DISTRICTS[nextState] ?? [];
+    if (cities.length === 0) return;
+    const typed = city.trim().toLowerCase();
+    const cityFits = cities.some((c) => c.toLowerCase() === typed);
+    if (!cityFits) setCity(cities[0]);
+  };
 
   const openPanel = () => {
     setCity(location.city);
@@ -63,7 +78,11 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder="e.g. Pune"
+                list="km-loc-city-options"
               />
+              <datalist id="km-loc-city-options">
+                {stateCities.map((c) => <option key={c} value={c} />)}
+              </datalist>
             </div>
             <div>
               <label htmlFor="km-loc-state" className="input-label">{t('locationStateLabel')}</label>
@@ -71,7 +90,7 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
                 id="km-loc-state"
                 className="input-field"
                 value={state}
-                onChange={(e) => setState(e.target.value)}
+                onChange={(e) => changeState(e.target.value)}
               >
                 {!STATES.includes(state) && <option value={state}>{stateLabel(state, lang)}</option>}
                 {STATES.map((s) => (

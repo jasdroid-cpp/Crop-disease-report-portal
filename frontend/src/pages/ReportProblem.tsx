@@ -250,6 +250,19 @@ export default function ReportProblem() {
     }
   };
 
+  // Keep the login session warm while the report form is open. Filling the
+  // form can take a long time, and a server that goes idle drops the session.
+  // A quiet check every 4 minutes stops that surprise logout on submit.
+  useEffect(() => {
+    if (!profile || submitted) return;
+    const id = window.setInterval(() => {
+      void apiRequest('/auth/me').catch(() => {
+        // A failed check is not a logout. Submit reports a real expiry.
+      });
+    }, 4 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, [profile, submitted]);
+
 
   // Runs the on-device scan. The crop name is required to name a disease,
   // so the result is produced as soon as both are available.
