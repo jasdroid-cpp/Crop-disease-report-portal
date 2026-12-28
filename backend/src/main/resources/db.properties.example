@@ -1,12 +1,19 @@
-# Copy this file to db.properties (same folder) and fill in your own values.
-# db.properties is git-ignored, this example is safe to commit.
+# Database connection properties for TiDB MySQL
+# Example configuration file - copy to db.properties and set your values
 #
-# Environment variables with the same meaning override these values:
-#   DB_URL, DB_USER, DB_PASSWORD, DB_POOL_SIZE
+# Required environment variables (recommended):
+#   TIDB_HOST=your-tidb-host.up.railway.app
+#   TIDB_USER=your-tidb-user
+#   TIDB_PASSWORD=your-tidb-password
+#
+# If environment variables are set in Render, db.properties will use them.
+# If you want to use this file directly, set the values below:
 
-db.url=jdbc:mysql://localhost:3306/krishimitra?useTLS=true&requireTLS=true&sslMode=REQUIRED&allowPublicKeyRetrieval=true&serverTimezone=UTC
-db.user=krishimitra_user
-db.password=change-me
-
-# Maximum pooled connections (default 10).
+db.url=jdbc:mysql://your-tidb-host.up.railway.app:3306/krishimitra?useTLS=true&requireTLS=true&serverTimezone=UTC
+db.user=your-tidb-user
+db.password=your-tidb-password
 db.pool.size=10
+
+# Connection validation (optional)
+db.connection.validation.query=SELECT 1
+db.connection.validation.timeout=5
