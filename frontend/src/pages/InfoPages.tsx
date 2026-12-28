@@ -9,7 +9,7 @@ export function About() {
 
   return (
     <div>
-      <PageHeader title="About {t('brandName')}" subtitle={t('brandTaglineLong')} />
+      <PageHeader title={`About ${t('brandName')}`} subtitle={t('brandTaglineLong')} />
       <div className="container-page py-12 max-w-4xl">
         <SectionHeading translatable title="Our Purpose" />
         <div className="space-y-4 text-muted leading-relaxed">

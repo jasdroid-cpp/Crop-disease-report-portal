@@ -73,7 +73,7 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
                 value={state}
                 onChange={(e) => setState(e.target.value)}
               >
-                {!STATES.includes(state) && <option value={state}>{state}</option>}
+                {!STATES.includes(state) && <option value={state}>{stateLabel(state, lang)}</option>}
                 {STATES.map((s) => (
                   <option key={s} value={s}>{stateLabel(s, lang)}</option>
                 ))}
