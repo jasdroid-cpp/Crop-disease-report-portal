@@ -3,6 +3,7 @@ import { MapPin, LocateFixed, Check } from 'lucide-react';
 import { useLocationContext } from '@/context/LocationContext';
 import { useLanguage } from '@/lib/i18n';
 import { STATES } from '@/data/knowledge';
+import { stateLabel } from '@/lib/stateNames';
 
 /**
  * Small "Change location" control. Stores city and state in the shared
@@ -10,12 +11,12 @@ import { STATES } from '@/data/knowledge';
  */
 export default function LocationControl({ light = false }: { light?: boolean }) {
   const { location, source, detecting, setLocation, detectLocation } = useLocationContext();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [open, setOpen] = useState(false);
   const [city, setCity] = useState(location.city);
   const [state, setState] = useState(location.state);
 
-  const label = `${location.city}, ${location.state}`;
+  const label = `${location.city}, ${stateLabel(location.state, lang)}`;
 
   const openPanel = () => {
     setCity(location.city);
@@ -74,7 +75,7 @@ export default function LocationControl({ light = false }: { light?: boolean }) 
               >
                 {!STATES.includes(state) && <option value={state}>{state}</option>}
                 {STATES.map((s) => (
-                  <option key={s} value={s}>{s}</option>
+                  <option key={s} value={s}>{stateLabel(s, lang)}</option>
                 ))}
               </select>
             </div>

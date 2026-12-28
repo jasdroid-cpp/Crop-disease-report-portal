@@ -8,6 +8,7 @@ import { CROPS, MONTHS, STATES, DISTRICTS, type Crop, type Season, type CropCate
 import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
 import { monthName, shortMonthName } from '@/lib/monthNames';
+import { stateLabel } from '@/lib/stateNames';
 import { useLocationContext } from '@/context/LocationContext';
 import LocationControl from '@/components/LocationControl';
 
@@ -145,7 +146,7 @@ export default function SeasonCrop() {
                 onChange={(e) => { setState(e.target.value); setDistrict(''); }}
               >
                 <option value="">All states</option>
-                {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                {STATES.map((s) => <option key={s} value={s}>{stateLabel(s, lang)}</option>)}
               </select>
             </div>
             <div>

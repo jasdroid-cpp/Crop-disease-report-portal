@@ -13,6 +13,7 @@ import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
 import { growthStageLabel, growthStageText } from '@/lib/growthStages';
 import { soilLabel } from '@/lib/soilNames';
+import { stateLabel } from '@/lib/stateNames';
 
 const FERTILIZER_CATEGORIES = [
   {
@@ -738,7 +739,7 @@ export default function FertilizerGuide() {
           <SectionHeading
             translatable
             title="Crop-based fertilizer recommendation"
-            subtitle={`Select a crop and area to see a suggested NPK dose and timing for ${location.city}, ${location.state}.`}
+            subtitle={`Select a crop and area to see a suggested NPK dose and timing for ${location.city}, ${stateLabel(location.state, lang)}.`}
           />
           <div className="card p-6">
             <div className="grid sm:grid-cols-3 gap-4">

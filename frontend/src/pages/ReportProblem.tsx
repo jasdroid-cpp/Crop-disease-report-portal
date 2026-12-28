@@ -33,6 +33,7 @@ import DiagnosisPanel from '@/components/DiagnosisPanel';
 import { useLanguage } from '@/lib/i18n';
 import { growthStageLabel } from '@/lib/growthStages';
 import { cropLabel } from '@/lib/cropNames';
+import { stateLabel } from '@/lib/stateNames';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest, ApiError } from '@/lib/api';
 
@@ -1576,7 +1577,7 @@ export default function ReportProblem() {
                     {STATES.map((state) => (
 
                       <option key={state} value={state}>
-                        {state}
+                        {stateLabel(state, lang)}
                       </option>
 
                     ))}

@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 
 import { CropName } from '@/lib/cropNames';
+import { stateLabel } from '@/lib/stateNames';
 
 
 
@@ -1750,7 +1751,7 @@ export default function Dashboard() {
 
                                             <p className="text-xs text-muted mt-1">
 
-                        {[report.village, report.district, report.state]
+                        {[report.village, report.district, stateLabel(report.state ?? '', lang)]
 
                           .filter(Boolean)
 
@@ -2228,7 +2229,7 @@ export default function Dashboard() {
 
                 <p className="text-muted">
 
-                  State: {selected.state || 'Not provided'}
+                  State: {selected.state ? stateLabel(selected.state, lang) : 'Not provided'}
 
                 </p>
 
