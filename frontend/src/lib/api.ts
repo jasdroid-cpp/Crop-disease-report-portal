@@ -54,6 +54,15 @@ export function apiUrl(path: string): string {
     }
   }
 
+  // The backend stores media URLs with its servlet context path, for example
+  // /crop-disease-backend/api/reports/5/photo. Keep only the endpoint part
+  // after /api/, so the URL stays correct behind a proxy or another host.
+  const apiMarker = normalizedPath.lastIndexOf("/api/");
+
+  if (apiMarker > 0) {
+    normalizedPath = normalizedPath.substring(apiMarker + 4);
+  }
+
   if (!normalizedPath.startsWith("/")) {
     normalizedPath = `/${normalizedPath}`;
   }
