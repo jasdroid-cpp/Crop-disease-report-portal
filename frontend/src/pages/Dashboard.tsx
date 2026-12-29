@@ -1097,7 +1097,7 @@ export default function Dashboard() {
 
           title="Login required"
 
-          message="Please log in to access your dashboard and track your crop reports."
+          message="Please log in to access your dashboard and view your crop reports."
 
         />
 
@@ -1195,7 +1195,7 @@ export default function Dashboard() {
 
 
 
-            Track your crop reports and receive guidance.
+            View your saved crop reports and their instant solutions.
 
 
 

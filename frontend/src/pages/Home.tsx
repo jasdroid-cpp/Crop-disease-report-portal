@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   CloudSun, CalendarDays, FlaskConical, Bug, FileUp,
-  CheckCircle2, ArrowRight, AlertTriangle, CloudRainWind, BookOpen, Users,
+  CheckCircle2, ArrowRight, AlertTriangle, CloudRainWind, BookOpen, Zap,
 } from 'lucide-react';
 import { IMG } from '@/data/knowledge';
 import { useAuth } from '@/context/AuthContext';
@@ -29,7 +29,7 @@ const SERVICES = [
   },
   {
     to: '/report', icon: FileUp, title: 'Report a Problem',
-    desc: 'Upload a crop photo or video and get a brief expert solution instantly.',
+    desc: 'Upload a crop photo or video and get an instant crop diagnosis.'
   },
 ];
 
@@ -44,8 +44,8 @@ const SLIDE_INTERVAL_MS = 9000;
 const WHY = [
   { icon: BookOpen, title: 'Easy farming information', desc: 'Simple language, clear guides - designed for every farmer.' },
   { icon: CloudRainWind, title: 'Crop-specific guidance', desc: 'Advice filtered by your crop, season, soil and region.' },
-  { icon: Users, title: 'Expert assistance', desc: 'Real agricultural experts review your reported problems.' },
-  { icon: FileUp, title: 'Problem reporting & tracking', desc: 'Submit photos, follow each step until it is resolved.' },
+  { icon: Zap, title: 'Instant crop diagnosis', desc: 'Upload a photo or video and see the likely problem and solution right away.' },
+  { icon: FileUp, title: 'Saved report history', desc: 'Every report and its photo or solution stays in your dashboard.' },
   { icon: CheckCircle2, title: 'Accessible farming resources', desc: 'Works on any phone - no special app or training needed.' },
 ];
 
@@ -149,11 +149,11 @@ export default function Home() {
             <p className="mt-4 text-muted leading-relaxed">
               <span className="notranslate" translate="no">{t('brandName')}</span> brings essential farming knowledge to your fingertips. Farmers often struggle to find
               reliable information about weather, soil, crop selection, fertilizers and plant diseases - and
-              expert help can be far away and slow to reach.
+              quick advice can be hard to find.
             </p>
             <p className="mt-3 text-muted leading-relaxed">
               <span className="notranslate" translate="no">{t('brandName')}</span> solves this by combining live weather, a seasonal crop calendar, fertilizer and soil
-              guides, a searchable disease library, and a direct reporting channel to agricultural experts.
+              guides, a searchable disease library, and an instant crop check from a photo or video.
               This helps you make better farming decisions - what to sow, when to sow, how to protect your crop,
               and where to turn when something goes wrong.
             </p>
@@ -261,7 +261,7 @@ export default function Home() {
             </span>
             <h2 className="text-3xl sm:text-4xl font-bold text-white">Facing a Crop Problem?</h2>
             <p className="mt-3 text-primary-100 max-w-xl mx-auto">
-              Share your crop problem and receive guidance from agricultural experts.
+              Upload a photo or video of your crop problem and get an instant solution.
             </p>
             <Link to="/report" className="btn-accent !px-8 !py-3 text-base mt-8 inline-flex">
               <FileUp className="w-5 h-5" /> Report a Problem

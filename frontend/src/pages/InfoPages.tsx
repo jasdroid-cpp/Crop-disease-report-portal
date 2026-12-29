@@ -1,5 +1,5 @@
 import { PageHeader, SectionHeading } from '@/components/ui';
-import { Sprout, Target, HeartHandshake, Mail, Phone, MapPin, Send } from 'lucide-react';
+import { Sprout, Target, Zap, Mail, Phone, MapPin, Send } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { SuccessNote } from '@/components/ui';
 import { useLanguage } from '@/lib/i18n';
@@ -16,20 +16,20 @@ export function About() {
           <p>
             <span className="notranslate" translate="no">{t('brandName')}</span> is a crop disease and problem reporting portal built for Indian farmers. It brings
             weather information, soil knowledge, seasonal crop guidance, fertilizer know-how, a disease
-            library and expert consultation together in one simple, mobile-friendly place.
+            library and an instant crop check together in one simple, mobile-friendly place.
           </p>
           <p>
             Farmers often make costly decisions with incomplete information - what to sow, when to spray,
-            which fertilizer to use. <span className="notranslate" translate="no">{t('brandName')}</span> closes that gap with clear, region-aware guidance and a
-            direct channel to agricultural experts when a problem strikes the field.
+            which fertilizer to use. <span className="notranslate" translate="no">{t('brandName')}</span> closes that gap with clear, region-aware guidance and an
+            instant solution when a problem strikes the field.
           </p>
         </div>
 
         <div className="grid sm:grid-cols-3 gap-5 mt-10">
           {[
-            { icon: Sprout, title: 'For Farmers', desc: 'Free access to all guides. Optional account for reporting and tracking crop problems.' },
+            { icon: Sprout, title: 'For Farmers', desc: 'Free access to all guides. Optional account for saving crop reports and their solutions.' },
             { icon: Target, title: 'Our Mission', desc: 'Make reliable agricultural guidance accessible to every farmer, on any phone.' },
-            { icon: HeartHandshake, title: 'With Experts', desc: 'Registered agricultural experts review reports and share official recommendations.' },
+            { icon: Zap, title: 'Instant Guidance', desc: 'Upload a photo or video and get a clear solution right away, with no waiting for a review.' },
           ].map((c) => (
             <div key={c.title} className="card p-6">
               <c.icon className="w-7 h-7 text-primary-700 mb-3" />
@@ -40,7 +40,7 @@ export function About() {
         </div>
 
         <p className="mt-10 text-sm text-muted bg-cream rounded-xl p-4">
-          This site is an educational demonstration prototype. Crop data, expert profiles and reports are
+          This site is an educational demonstration prototype. Crop data and reports are
           sample content for demonstration purposes.
         </p>
       </div>
@@ -116,7 +116,7 @@ export function Privacy() {
         </div>
         <div className="card p-6">
           <h3 className="font-semibold text-ink">How your data is used</h3>
-          <p className="mt-2">Your reports are shared only with approved agricultural experts to provide guidance. Uploaded photos are stored securely and can be viewed only by you and approved experts. We never sell your data.</p>
+          <p className="mt-2">Your reports are used only to show your instant solution. Uploaded photos are stored securely and can be viewed only by you. We never sell your data.</p>
         </div>
         <div className="card p-6">
           <h3 className="font-semibold text-ink">Your choices</h3>
@@ -138,8 +138,8 @@ export function Terms() {
           <p className="mt-2">All crop, fertilizer and disease information is general guidance and sample content. Always confirm with your local agriculture officer or Krishi Vigyan Kendra before acting.</p>
         </div>
         <div className="card p-6">
-          <h3 className="font-semibold text-ink">Expert responses</h3>
-          <p className="mt-2">Recommendations come from registered experts. KrishiMitra presents them in good faith but is not liable for outcomes. Disease identification from photos is preliminary, not a guaranteed diagnosis.</p>
+          <h3 className="font-semibold text-ink">Instant guidance</h3>
+          <p className="mt-2">Solutions are generated instantly from KrishiMitra's farming knowledge base. KrishiMitra presents them in good faith but is not liable for outcomes. Disease identification from photos is preliminary, not a guaranteed diagnosis.</p>
         </div>
         <div className="card p-6">
           <h3 className="font-semibold text-ink">Fair use</h3>
