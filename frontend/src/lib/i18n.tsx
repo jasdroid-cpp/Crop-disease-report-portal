@@ -353,6 +353,50 @@ const translations: Record<LanguageCode, Translation> = {
   },
 };
 
+export type LocalDictionary = Record<string, string>;
+export type LocalTranslations = Record<Exclude<LanguageCode, 'en'>, LocalDictionary>;
+
+let loadedTranslations: LocalTranslations | null = null;
+let loadingTranslations: Promise<LocalTranslations> | null = null;
+
+// The full-page dictionary (all page text, data and labels) is kept out of the
+// first bundle. It loads when the visitor picks an Indian language, and is
+// prefetched in the background so the switch is instant.
+export function loadTranslations(): Promise<LocalTranslations> {
+  if (loadedTranslations) return Promise.resolve(loadedTranslations);
+  if (!loadingTranslations) {
+    loadingTranslations = import('./translations.json').then((mod) => {
+      loadedTranslations = mod.default as unknown as LocalTranslations;
+      return loadedTranslations;
+    });
+  }
+  return loadingTranslations;
+}
+
+export function getLoadedTranslations(): LocalTranslations | null {
+  return loadedTranslations;
+}
+
+const STORAGE_KEY = 'km-lang';
+
+function readSavedLanguage(): LanguageCode {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'en' || saved === 'hi' || saved === 'mr') return saved;
+  } catch {
+    // Ignore storage errors (private mode, blocked storage).
+  }
+  return 'en';
+}
+
+function saveLanguage(lang: LanguageCode) {
+  try {
+    localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 interface LanguageContextValue {
   lang: LanguageCode;
   setLang: (lang: LanguageCode) => void;
@@ -363,16 +407,38 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  // The site always opens in English. A language picked from the selector
-  // applies for the current visit only, so a previously translated language
-  // can never greet the next visitor.
-  const [lang, setLang] = useState<LanguageCode>('en');
+  // The chosen language stays for the next visit. All text on every page is
+  // translated from the same local dictionary, so no part of the page can be
+  // left in a different language.
+  const [lang, setLangState] = useState<LanguageCode>(readSavedLanguage);
 
   useEffect(() => {
     const option = LANGUAGES.find((l) => l.code === lang);
     document.documentElement.lang = lang;
     document.documentElement.dir = option?.rtl ? 'rtl' : 'ltr';
   }, [lang]);
+
+  // Warm the dictionary after the first screen so the first switch is fast.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadTranslations();
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Wait for the dictionary before switching, so the selector text and all
+  // page text change together instead of in two steps.
+  const setLang = useCallback((next: LanguageCode) => {
+    if (next === 'en' || getLoadedTranslations()) {
+      saveLanguage(next);
+      setLangState(next);
+      return;
+    }
+    void loadTranslations().then(() => {
+      saveLanguage(next);
+      setLangState(next);
+    });
+  }, []);
 
   const t = useCallback((key: TranslationKey) => translations[lang][key] || en[key], [lang]);
   const option = useMemo(() => LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0], [lang]);

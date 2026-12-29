@@ -52,3 +52,5 @@ video/*.mp3
 video/*.wav
 video/*.png
 video/timing.json
+frontend/scripts/translation-cache.json
+frontend/src/lib/translations.json
