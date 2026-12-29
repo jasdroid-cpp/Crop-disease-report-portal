@@ -14,10 +14,20 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// Units, symbols and plain numbers must stay as they are. Without this guard a
+// separate text node such as "°C" gets translated on its own (for example to
+// "सी" in Marathi) and reads as "25सी" instead of "25°C".
+const UNTRANSLATABLE = /^(?:[°º]\s*[CF]?|[CF]|\d+(?:\.\d+)?(?:\s*[°º]\s*[CF]?)?|\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?)$/;
+
+function isUntranslatable(value: string): boolean {
+  return UNTRANSLATABLE.test(value.trim());
+}
+
 // Translate one string: exact dictionary match, then runtime templates such as
 // "about 7 of the next 7 days", then multi-line and "Label: value" pieces.
 function translateCore(source: string, lang: string, dict: LocalDictionary, depth = 0): string {
   if (lang === 'en' || !source.trim() || depth > 4) return source;
+  if (isUntranslatable(source)) return source;
   const direct = dict[source];
   if (direct) return direct;
 
@@ -73,7 +83,7 @@ function translateCore(source: string, lang: string, dict: LocalDictionary, dept
 function translateValue(source: string, lang: string, dict: LocalDictionary): string {
   const { lead, core, trail } = splitSpace(source);
   const key = norm(core);
-  if (!key) return source;
+  if (!key || isUntranslatable(key)) return source;
   const translated = lang === 'en' ? undefined : (dict[key] ?? translateCore(key, lang, dict));
   return translated && translated !== key ? `${lead}${translated}${trail}` : source;
 }
