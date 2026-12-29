@@ -6,6 +6,77 @@ import {
   type LocalDictionary,
   type LocalTranslations,
 } from '@/lib/i18n';
+import rawPatterns from '@/lib/translationPatterns.json';
+
+const PATTERNS = rawPatterns as unknown as Record<string, Record<string, string>>;
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// Translate one string: exact dictionary match, then runtime templates such as
+// "about 7 of the next 7 days", then multi-line and "Label: value" pieces.
+function translateCore(source: string, lang: string, dict: LocalDictionary, depth = 0): string {
+  if (lang === 'en' || !source.trim() || depth > 4) return source;
+  const direct = dict[source];
+  if (direct) return direct;
+
+  const patterns = PATTERNS[lang] ?? {};
+  for (const [template, to] of Object.entries(patterns)) {
+    const parts = template.split(/\{(\d+)\}/);
+    let src = '';
+    for (const part of parts) {
+      src += /^\d+$/.test(part) ? '(.+?)' : escapeRegExp(part);
+    }
+    const match = new RegExp('^' + src + '$', 's').exec(source);
+    if (match) {
+      return to.replace(/\{(\d+)\}/g, (_, n) => {
+        const value = match[Number(n) + 1] ?? '';
+        return translateCore(value, lang, dict, depth + 1);
+      });
+    }
+  }
+
+  if (source.includes('\n')) {
+    const lines = source.split('\n').map((line) => translateCore(line, lang, dict, depth + 1));
+    const joined = lines.join('\n');
+    if (joined !== source) return joined;
+  }
+
+  if (source.includes(' | ')) {
+    const pieces = source.split(' | ').map((piece) => translateCore(piece, lang, dict, depth + 1));
+    if (pieces.some((p, i) => p !== source.split(' | ')[i])) return pieces.join(' | ');
+  }
+
+  // Lists like "Punjab, Haryana, Uttar Pradesh, Bihar +2".
+  if (source.includes(', ')) {
+    const parts = source.split(', ');
+    const pieces = parts.map((part) => translateCore(part, lang, dict, depth + 1));
+    if (pieces.some((p, i) => p !== parts[i])) return pieces.join(', ');
+  }
+
+  const colon = /^([A-Za-z][A-Za-z /()-]{1,38}):\s+(.+)$/s.exec(source);
+  if (colon) {
+    const label = dict[colon[1]] ?? colon[1];
+    const value = translateCore(colon[2], lang, dict, depth + 1);
+    if (label !== colon[1] || value !== colon[2]) return `${label}: ${value}`;
+  }
+
+  if (source.startsWith('- ')) {
+    const rest = translateCore(source.slice(2), lang, dict, depth + 1);
+    if (rest !== source.slice(2)) return `- ${rest}`;
+  }
+
+  return source;
+}
+
+function translateValue(source: string, lang: string, dict: LocalDictionary): string {
+  const { lead, core, trail } = splitSpace(source);
+  const key = norm(core);
+  if (!key) return source;
+  const translated = lang === 'en' ? undefined : (dict[key] ?? translateCore(key, lang, dict));
+  return translated && translated !== key ? `${lead}${translated}${trail}` : source;
+}
 
 // Translates every text node on the page with the local dictionary. It replaces
 // the third-party Google Translate widget: nothing leaves the site at runtime
@@ -57,12 +128,7 @@ function translateText(node: Text, lang: string, dict: LocalDictionary, force = 
     originals.set(node, raw);
   }
   const source = originals.get(node) ?? raw;
-  const { lead, core, trail } = splitSpace(source);
-  const key = norm(core);
-  if (!key) return;
-
-  const translated = lang === 'en' ? undefined : dict[key];
-  const value = translated ? `${lead}${translated}${trail}` : source;
+  const value = translateValue(source, lang, dict);
 
   if (value !== raw) {
     node.nodeValue = value;
@@ -87,10 +153,7 @@ function translateAttr(el: Element, attr: string, lang: string, dict: LocalDicti
     attrOriginals.set(el, store);
   }
   const source = store[attr];
-  const { lead, core, trail } = splitSpace(source);
-  const key = norm(core);
-  const translated = lang === 'en' ? undefined : dict[key];
-  const value = translated ? `${lead}${translated}${trail}` : source;
+  const value = translateValue(source, lang, dict);
 
   if (value !== raw) {
     el.setAttribute(attr, value);

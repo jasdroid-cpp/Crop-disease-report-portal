@@ -14,6 +14,7 @@ const SKIP_FILES = new Set([
   'lib/i18n.tsx',
   'lib/translations.json',
   'components/GoogleTranslate.tsx',
+  'components/LocalTranslator.tsx',
   'lib/cropNames.tsx',
   'lib/fertilizerNames.ts',
   'lib/soilNames.ts',
@@ -23,7 +24,15 @@ const SKIP_FILES = new Set([
 ]);
 
 const CODE_TOKEN =
-  /(?:^|\s)(?:bg-|text-|mt-|mb-|ml-|mr-|mx-|my-|px-|py-|pt-|pb-|pl-|pr-|flex|grid|rounded|border|w-|h-|min-|max-|inline|absolute|relative|fixed|sticky|hover:|focus:|focus-visible:|group|space-|gap-|items-|justify-|self-|overflow|transition|animate-|shrink|z-|leading-|tracking-|uppercase|lowercase|truncate|sr-only|pointer-|select-|cursor-|backdrop|shadow|ring-|divide-|col-|row-|sm:|md:|lg:|xl:|2xl:|btn|card|input-|section-title|container-page|badge|notranslate|page-header|home-video)/;
+  /(?:^|\s)(?:bg-|text-|mt-|mb-|ml-|mr-|mx-|my-|px-|py-|pt-|pb-|pl-|pr-|p-|m-|flex-|inline-flex|grid-|rounded-|border-|w-|h-|min-|max-|inline-|absolute|relative|fixed|sticky|hover:|focus:|focus-visible:|group-|space-|gap-|items-|justify-|self-|overflow-|transition-|animate-|shrink-|z-|leading-|tracking-|uppercase|lowercase|truncate|sr-only|pointer-|select-|cursor-|backdrop-|shadow-|ring-|divide-|col-|row-|sm:|md:|lg:|xl:|2xl:|input-|section-title|container-page|page-header|home-video|notranslate)/;
+
+const CLASS_WORD = /^(?:flex|grid|rounded|border|inline|absolute|relative|fixed|sticky|overflow|transition|uppercase|lowercase|truncate|sr-only|btn|card|badge|block|hidden|contents)$/i;
+
+const NON_TEXT_ATTRS = new Set([
+  'className', 'id', 'key', 'type', 'role', 'href', 'src', 'to', 'name', 'htmlFor',
+  'target', 'rel', 'method', 'action', 'autoComplete', 'inputMode', 'viewBox', 'fill',
+  'stroke', 'style', 'srcSet', 'sizes', 'loading', 'decoding', 'crossOrigin', 'xmlns',
+]);
 
 function normalise(value) {
   return value.replace(/\s+/g, ' ').trim();
@@ -49,6 +58,10 @@ function isTranslatable(value) {
 }
 
 function codeTokenMatch(text) {
+  // Normal sentences can contain words like "card" or "border". Only treat
+  // short, punctuation-free text as a class list.
+  if (CLASS_WORD.test(text.trim())) return true;
+  if (/[.,;:!?]/.test(text) && /\s/.test(text)) return false;
   return CODE_TOKEN.test(text);
 }
 
@@ -86,10 +99,20 @@ function collectFromFile(filePath, relPath) {
         parent.name === node;
       const isImportSpec =
         parent && (ts.isImportDeclaration(parent) || ts.isExportDeclaration(parent) || ts.isExternalModuleReference(parent));
-      const isJsxAttrName = parent && ts.isJsxAttribute(parent);
+      const isJsxAttr = parent && ts.isJsxAttribute(parent);
+      const isJsxAttrName = isJsxAttr && parent.name && ts.isIdentifier(parent.name) ? NON_TEXT_ATTRS.has(parent.name.text) : isJsxAttr;
 
       if (!isPropertyName && !isImportSpec && !isJsxAttrName && isTranslatable(node.text)) {
         found.add(normalise(node.text));
+      }
+    }
+
+    // Include JSX attribute values like label="Wind speed" and placeholder text.
+    if (ts.isJsxAttribute(node)) {
+      const name = node.name && ts.isIdentifier(node.name) ? node.name.text : '';
+      const init = node.initializer;
+      if (name && !NON_TEXT_ATTRS.has(name) && init && ts.isStringLiteral(init)) {
+        if (isTranslatable(init.text)) found.add(normalise(init.text));
       }
     }
 
