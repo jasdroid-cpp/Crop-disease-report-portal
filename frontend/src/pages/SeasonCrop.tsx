@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { MapPin, Droplets, FlaskConical, Bug, Sprout, Wheat, CalendarClock, Info, Search, Star } from 'lucide-react';
 import { PageHeader, SectionHeading, Modal, EmptyState, SampleDataNote } from '@/components/ui';
 import SeasonalCalendar from '@/components/SeasonalCalendar';
+import { cropAvailableInMonth } from '@/data/seasonalCalendar';
 import { CROPS, MONTHS, STATES, DISTRICTS, type Crop, type Season, type CropCategory } from '@/data/knowledge';
 import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
@@ -79,7 +80,7 @@ export default function SeasonCrop() {
 
   const results = useMemo(() => {
     return CROPS.filter((c) => {
-      if (!c.months.includes(month)) return false;
+      if (!cropAvailableInMonth(c, month)) return false;
       if (state && !c.states.includes(state)) return false;
       if (season && !c.seasons.includes(season as Season)) return false;
       if (category && c.category !== category) return false;

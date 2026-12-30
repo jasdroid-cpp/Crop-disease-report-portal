@@ -132,6 +132,30 @@ const CROP_NAMES: Record<string, LocalName> = {
   Oilseeds: { hi: 'तिलहन', mr: 'तेलबिया' },
   Vegetables: { hi: 'सब्जियाँ', mr: 'भाज्या' },
   Fruits: { hi: 'फल', mr: 'फळे' },
+
+  // Crops, fruits and vegetables added to the crop database and calendar.
+  'Ragi (Finger Millet)': { hi: 'रागी (मडुआ)', mr: 'नाचणी' },
+  Oats: { hi: 'जई', mr: 'ओट्स' },
+  'Green Gram (Moong)': { hi: 'मूंग', mr: 'मूग' },
+  'Black Gram (Urad)': { hi: 'उड़द', mr: 'उडीद' },
+  'Field Peas': { hi: 'फील्ड मटर', mr: 'फील्ड मटार' },
+  'Kidney Beans (Rajma)': { hi: 'राजमा', mr: 'राजमा' },
+  Tobacco: { hi: 'तंबाकू', mr: 'तंबाखू' },
+  Jute: { hi: 'जूट', mr: 'जूट' },
+  Turmeric: { hi: 'हल्दी', mr: 'हळद' },
+  Coconut: { hi: 'नारियल', mr: 'नारळ' },
+  'Sapota (Chikoo)': { hi: 'चीकू', mr: 'चिकू' },
+  Lemon: { hi: 'नींबू', mr: 'लिंबू' },
+  'Amla (Indian Gooseberry)': { hi: 'आंवला', mr: 'आवळा' },
+  'Ber (Indian Jujube)': { hi: 'बेर', mr: 'बोर' },
+  Broccoli: { hi: 'ब्रोकली', mr: 'ब्रोकोली' },
+  Drumstick: { hi: 'सहजन (मोरिंगा)', mr: 'शेवगा' },
+  'Fenugreek (Methi)': { hi: 'मेथी', mr: 'मेथी' },
+  'Parwal (Pointed Gourd)': { hi: 'परवल', mr: 'परवळ' },
+  'Ash Gourd': { hi: 'पेठा', mr: 'कोहळा' },
+  'Amaranthus (Chaulai)': { hi: 'चौलाई', mr: 'माठ' },
+  Coriander: { hi: 'धनिया', mr: 'कोथिंबीर' },
+  'Basil (Tulsi)': { hi: 'तुलसी', mr: 'तुळस' },
 };
 
 // Case-insensitive lookup so 'Guava' and 'guava' both match.
