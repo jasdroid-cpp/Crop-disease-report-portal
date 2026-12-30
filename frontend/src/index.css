@@ -246,3 +246,128 @@ textarea:focus {
   @apply bg-gray-600;
 }
 
+/* ==========================================================================
+ * KrishiMitra botanical background textures (decorative only)
+ * These rules paint backgrounds and pseudo-elements only. They do not change
+ * layout, spacing, text, colours of controls, or any component behaviour.
+ * ========================================================================== */
+
+:root {
+  /* Organic paper grain */
+  --km-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+  /* Soft repeating leaf silhouettes for light backgrounds */
+  --km-leaf-tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'%3E%3Cg fill='%2325834A' fill-opacity='0.055'%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(70 130) rotate(-32) scale(0.62)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(205 110) rotate(28) scale(0.5)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(250 240) rotate(142) scale(0.58)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(100 255) rotate(-150) scale(0.46)'/%3E%3C/g%3E%3Cg fill='none' stroke='%2325834A' stroke-opacity='0.06' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M70 130 C 100 150 130 165 175 172'/%3E%3Cpath d='M205 110 C 220 140 232 160 240 190'/%3E%3C/g%3E%3C/svg%3E");
+  /* Large delicate leaf branch for dark green sections */
+  --km-leaf-cluster: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0 400 400'%3E%3Cg fill='none' stroke='%23A8D2A0' stroke-opacity='0.2' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M40 390 C 110 320 200 230 350 55'/%3E%3C/g%3E%3Cg fill='%23A8D2A0' fill-opacity='0.16'%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(95 325) rotate(-35) scale(1.05)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(95 325) rotate(55) scale(0.9)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(150 270) rotate(-30) scale(1.1)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(150 270) rotate(50) scale(0.95)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(205 215) rotate(-25) scale(1.15)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(205 215) rotate(48) scale(0.95)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(260 150) rotate(-18) scale(1)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(260 150) rotate(45) scale(0.85)'/%3E%3Cpath d='M0 0 Q 34 -44 0 -96 Q -34 -44 0 0 Z' transform='translate(335 72) rotate(38) scale(0.95)'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Light pages: soft sage gradients, paper grain and botanical leaves. */
+body,
+.min-h-screen.bg-cream {
+  background-color: #F3F8F2;
+  background-image:
+    var(--km-grain),
+    var(--km-leaf-tile),
+    radial-gradient(1100px 620px at 88% -8%, rgba(139, 203, 101, 0.16), transparent 62%),
+    radial-gradient(900px 560px at -8% 28%, rgba(168, 210, 160, 0.2), transparent 66%),
+    radial-gradient(1000px 700px at 108% 92%, rgba(37, 131, 74, 0.1), transparent 62%),
+    linear-gradient(180deg, #F7FBF6 0%, #F3F8F2 46%, #ECF4E9 100%);
+  background-repeat: repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
+  background-size: 160px 160px, 300px 300px, auto, auto, auto, auto;
+}
+
+/* Dark green sections: rich forest gradient, sage glow, grain and leaf shapes. */
+.page-header,
+main section.bg-primary-900,
+footer.bg-primary-900 {
+  position: relative;
+  isolation: isolate;
+  background-color: #123D2A;
+  background-image:
+    var(--km-grain),
+    radial-gradient(900px 440px at 86% -12%, rgba(139, 203, 101, 0.24), transparent 62%),
+    radial-gradient(700px 380px at 4% 112%, rgba(168, 210, 160, 0.16), transparent 64%),
+    linear-gradient(138deg, #123D2A 0%, #17472F 48%, #1B6238 78%, #25834A 100%);
+  background-repeat: repeat, no-repeat, no-repeat, no-repeat;
+  background-size: 160px 160px, auto, auto, auto;
+}
+
+footer.bg-primary-900 {
+  background-image:
+    var(--km-grain),
+    radial-gradient(900px 420px at 88% -20%, rgba(139, 203, 101, 0.16), transparent 62%),
+    radial-gradient(700px 360px at 0% 120%, rgba(168, 210, 160, 0.12), transparent 64%),
+    linear-gradient(160deg, #0E3323 0%, #123D2A 55%, #1B6238 100%);
+}
+
+/* Delicate leaf silhouettes in the corners of dark sections. */
+.page-header::before,
+main section.bg-primary-900::before,
+footer.bg-primary-900::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--km-leaf-cluster), var(--km-leaf-cluster);
+  background-repeat: no-repeat, no-repeat;
+  background-position: right -50px top -60px, left -70px bottom -70px;
+  background-size: clamp(240px, 30vw, 430px) auto, clamp(200px, 24vw, 340px) auto;
+  opacity: 0.85;
+}
+
+footer.bg-primary-900::before {
+  background-position: right -60px bottom -80px, left -80px top -90px;
+  opacity: 0.55;
+}
+
+/* White content sections: very subtle paper grain and leaf watermarks. */
+main section.bg-white {
+  background-color: #FFFFFF;
+  background-image:
+    var(--km-grain),
+    var(--km-leaf-tile),
+    radial-gradient(800px 400px at 100% 0%, rgba(168, 210, 160, 0.1), transparent 60%);
+  background-repeat: repeat, repeat, no-repeat;
+  background-size: 160px 160px, 300px 300px, auto;
+}
+
+/* Dark gradient call-to-action cards: keep the gradient, add texture. */
+main .bg-gradient-to-r.from-primary-900.to-primary-700 {
+  background-image:
+    var(--km-grain),
+    var(--km-leaf-cluster),
+    linear-gradient(to right, #123D2A 0%, #1B6238 50%, #25834A 100%);
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: 160px 160px, 260px auto, auto;
+  background-position: 0 0, right -50px bottom -70px, 0 0;
+}
+
+/* Seasonal calendar header panel: grain and sage glow on the forest gradient. */
+main .bg-gradient-to-br.from-primary-900.via-primary-800.to-primary-700 {
+  background-image:
+    var(--km-grain),
+    radial-gradient(700px 300px at 90% -20%, rgba(139, 203, 101, 0.22), transparent 60%),
+    linear-gradient(135deg, #123D2A 0%, #1B6238 55%, #25834A 100%);
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: 160px 160px, auto, auto;
+}
+
+/* Keep the page texture fixed on desktop for a calm, premium feel. */
+@media (min-width: 1024px) {
+  body,
+  .min-h-screen.bg-cream {
+    background-attachment: fixed;
+  }
+}
+
+/* Lighter leaf silhouettes on small screens to protect text contrast. */
+@media (max-width: 640px) {
+  .page-header::before,
+  main section.bg-primary-900::before,
+  footer.bg-primary-900::before {
+    opacity: 0.5;
+    background-size: 210px auto, 160px auto;
+  }
+}
+
