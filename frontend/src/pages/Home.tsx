@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   CloudSun, CalendarDays, FlaskConical, Bug, FileUp,
   CheckCircle2, ArrowRight, AlertTriangle, CloudRainWind, BookOpen, Zap,
+  Leaf, TrendingUp,
 } from 'lucide-react';
 import { IMG } from '@/data/knowledge';
 import { useAuth } from '@/context/AuthContext';
@@ -33,13 +33,41 @@ const SERVICES = [
   },
 ];
 
-const HERO_SLIDES = [
-  { src: '/videos/video1.mp4', poster: '/videos/video1.jpg' },
-  { src: '/videos/video2.mp4', poster: '/videos/video2.jpg' },
-  { src: '/videos/video3.mp4', poster: '/videos/video3.jpg' },
+const HERO_FEATURES = [
+  { icon: CloudSun, label: 'Real-time Weather' },
+  { icon: Leaf, label: 'Crop Health' },
+  { icon: FlaskConical, label: 'Soil Analysis' },
+  { icon: TrendingUp, label: 'Smart Yield' },
 ];
 
-const SLIDE_INTERVAL_MS = 9000;
+function GoldBotanical({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 420 420"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <g stroke="#F3C969" strokeWidth="1.2" strokeLinecap="round" opacity="0.55">
+        <path d="M40 400 C 120 330 210 220 380 50" />
+        <path d="M120 330 C 150 350 190 360 240 356" />
+        <path d="M175 268 C 140 250 105 250 70 265" />
+        <path d="M230 210 C 265 230 300 235 340 226" />
+        <path d="M285 150 C 250 132 215 132 180 148" />
+        <path d="M335 95 C 365 112 392 118 418 112" />
+      </g>
+      <g fill="none" stroke="#F3C969" strokeWidth="1.1" strokeLinecap="round" opacity="0.5">
+        <path d="M120 330 C 100 310 90 285 96 258 C 124 274 136 302 120 330 Z" />
+        <path d="M175 268 C 196 242 222 226 252 222 C 238 252 212 274 175 268 Z" />
+        <path d="M230 210 C 210 184 200 158 208 130 C 236 148 246 178 230 210 Z" />
+        <path d="M285 150 C 308 124 336 108 366 106 C 350 136 322 158 285 150 Z" />
+        <path d="M335 95 C 320 70 314 46 320 20 C 344 38 356 66 335 95 Z" />
+        <path d="M240 356 C 262 372 290 380 318 376 C 300 356 274 344 240 356 Z" />
+        <path d="M70 265 C 52 242 46 218 52 192 C 76 210 86 238 70 265 Z" />
+      </g>
+    </svg>
+  );
+}
 
 const WHY = [
   { icon: BookOpen, title: 'Easy farming information', desc: 'Simple language, clear guides - designed for every farmer.' },
@@ -52,88 +80,100 @@ const WHY = [
 export default function Home() {
   const { profile } = useAuth();
   const { t } = useLanguage();
-  const [slide, setSlide] = useState(0);
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setSlide((prev) => (prev + 1) % HERO_SLIDES.length);
-    }, SLIDE_INTERVAL_MS);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    videoRefs.current.forEach((video, index) => {
-      if (!video) return;
-      if (index === slide) {
-        video.currentTime = 0;
-        void video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-    });
-  }, [slide]);
+  const brand = t('brandName');
+  const welcome = t('homeWelcome');
+  const welcomeParts = welcome.split(brand);
 
   return (
     <div>
-      {/* Hero - Forest 3:4 split layout */}
-      <section className="relative overflow-hidden bg-primary-900">
-        <div className="pointer-events-none absolute -top-32 -left-32 w-96 h-96 rounded-full bg-primary-700/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-accent-400/10 blur-3xl" />
+      {/* Hero - forest and gold split layout */}
+      <section className="km-hero relative overflow-hidden bg-primary-900">
+        <div className="pointer-events-none absolute -top-40 -left-40 w-[34rem] h-[34rem] rounded-full bg-primary-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute top-1/4 right-0 w-[30rem] h-[30rem] rounded-full bg-accent-400/10 blur-3xl" />
+        <GoldBotanical className="pointer-events-none absolute -left-24 -bottom-28 w-[26rem] h-[26rem] opacity-60" />
+        <GoldBotanical className="pointer-events-none absolute -right-24 -top-24 w-[24rem] h-[24rem] opacity-40 rotate-180" />
+
         <div className="container-page relative py-16 sm:py-20 lg:py-24">
-          <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+          <div className="grid lg:grid-cols-12 gap-12 lg:gap-14 items-center">
             <motion.div
               initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
+              className="lg:col-span-7"
             >
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/25 px-4 py-1.5 text-xs font-medium text-primary-100 mb-6 backdrop-blur notranslate" translate="no">
-                <CheckCircle2 className="w-3.5 h-3.5 text-accent-400" />
-                {t('homeBadge')}
+              <span className="inline-flex items-center gap-2 rounded-full km-glass px-4 py-2 text-xs font-medium text-primary-50/95 mb-7" >
+                <span className="w-1.5 h-1.5 rounded-full bg-accent-400 shadow-[0_0_10px_rgba(243,201,105,0.9)]" aria-hidden="true" />
+                <span className="notranslate" translate="no">Trusted farming support for every season</span>
               </span>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-tight notranslate" translate="no">
-                {t('homeWelcome').replace('{brand}', t('brandName'))}
+
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold leading-[1.08] notranslate" translate="no">
+                {welcomeParts.length > 1 ? (
+                  <>
+                    <span className="text-white">{welcomeParts[0]}</span>
+                    <span className="km-gold-text block">{brand}</span>
+                    {welcomeParts.slice(1).join(brand) && (
+                      <span className="text-white">{welcomeParts.slice(1).join(brand)}</span>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <span className="text-white block">{welcome}</span>
+                    <span className="km-gold-text block">{brand}</span>
+                  </>
+                )}
               </h1>
-              <p className="mt-4 text-xl sm:text-2xl font-semibold text-accent-400 notranslate" translate="no">
+
+              <p className="mt-5 text-xl sm:text-2xl font-semibold text-accent-300 tracking-wide notranslate" translate="no">
                 {t('homeTagline')}
               </p>
-              <p className="mt-4 text-base sm:text-lg text-primary-50/95 leading-relaxed notranslate" translate="no">
+              <p className="mt-4 max-w-xl text-base sm:text-lg text-primary-50/90 leading-relaxed notranslate" translate="no">
                 {t('homeDesc')}
               </p>
-              <div className="mt-8 flex flex-wrap gap-4">
-                <Link to={profile ? '/dashboard' : '/register'} className="btn-accent !px-7 !py-3 text-base notranslate" translate="no">
+
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <Link
+                  to={profile ? '/dashboard' : '/register'}
+                  className="km-btn-gold inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-base font-semibold notranslate"
+                  translate="no"
+                >
                   {t('homeGetStarted')} <ArrowRight className="w-5 h-5" />
                 </Link>
-                <a href="#services" className="btn-ghost !px-7 !py-3 text-base backdrop-blur notranslate" translate="no">{t('homeExplore')}</a>
+                <a
+                  href="#services"
+                  className="km-glass inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-white/15 notranslate"
+                  translate="no"
+                >
+                  {t('homeExplore')}
+                </a>
               </div>
+
+              <ul className="mt-9 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl notranslate" translate="no">
+                {HERO_FEATURES.map((f) => (
+                  <li key={f.label} className="km-chip flex items-center gap-2.5 rounded-2xl px-3.5 py-3">
+                    <span className="w-8 h-8 shrink-0 rounded-xl bg-accent-400/15 flex items-center justify-center">
+                      <f.icon className="w-4 h-4 text-accent-300" />
+                    </span>
+                    <span className="text-xs sm:text-sm font-medium text-white/95 leading-tight">{f.label}</span>
+                  </li>
+                ))}
+              </ul>
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.1 }}
-              className="relative mx-auto w-full max-w-md lg:max-w-lg"
+              className="relative mx-auto w-full max-w-md lg:max-w-lg lg:col-span-5"
             >
-              <div className="relative aspect-[3/4] rounded-3xl overflow-hidden shadow-card-hover bg-primary-950 ring-1 ring-white/15">
-                {HERO_SLIDES.map((item, index) => (
-                  <video
-                    key={item.src}
-                    ref={(el) => { videoRefs.current[index] = el; }}
-                    src={item.src}
-                    poster={item.poster}
-                    muted
-                    loop
-                    playsInline
-                    preload="auto"
-                    aria-hidden="true"
-                    tabIndex={-1}
-                    className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${index === slide ? 'opacity-100' : 'opacity-0'}`}
+              <div className="pointer-events-none absolute -inset-8 rounded-[3rem] bg-accent-400/20 blur-3xl" aria-hidden="true" />
+              <div className="km-card-gold relative rounded-[2.25rem] p-[2px]">
+                <div className="relative aspect-[3/4] rounded-[2.15rem] overflow-hidden bg-primary-950">
+                  <img
+                    src={IMG.riceFieldHd}
+                    alt="Vibrant green rice field under a blue sky"
+                    width={1600}
+                    height={1100}
+                    loading="eager"
+                    className="absolute inset-0 w-full h-full object-cover"
                   />
-                ))}
-              </div>
-              <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 flex gap-1.5 rounded-full bg-primary-900/90 ring-1 ring-white/15 px-3 py-2">
-                {HERO_SLIDES.map((item, index) => (
-                  <span
-                    key={item.src}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${index === slide ? 'w-6 bg-accent-400' : 'w-1.5 bg-white/40'}`}
-                  />
-                ))}
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-primary-900/45 via-transparent to-transparent" />
+                </div>
               </div>
             </motion.div>
           </div>

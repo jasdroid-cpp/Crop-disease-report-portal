@@ -36,6 +36,7 @@ export default {
       },
       fontFamily: {
         sans: ['Poppins', 'Inter', 'system-ui', 'sans-serif'],
+        serif: ['Playfair Display', 'Georgia', 'serif'],
       },
       fontSize: {
         xs: ['0.875rem', { lineHeight: '1.35rem' }],
