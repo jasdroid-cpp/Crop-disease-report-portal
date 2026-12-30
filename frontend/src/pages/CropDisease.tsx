@@ -338,7 +338,7 @@ export default function CropDisease() {
             translatable
             title={
               results.length > 0
-                ? `${results.length} disease${results.length !== 1 ? 's' : ''}${crop ? ` for ${cropLabel(crop, lang)}` : ''}`
+                ? `${results.length} disease${results.length !== 1 ? 's' : ''}${crop ? ` for ${cropLabel(crop, 'en')}` : ''}`
                 : 'Search the library'
             }
           />
@@ -348,7 +348,7 @@ export default function CropDisease() {
           <EmptyState
             icon={<Bug className="w-7 h-7 text-primary-600" />}
             title="No diseases match your search"
-            message="Try a shorter search word like 'blight' or 'yellow', pick another crop from the crop search, or clear the filters. Cannot find it? Report the problem and an expert will help."
+            message="Try a shorter search word like 'blight' or 'yellow', pick another crop from the crop search, or clear the filters. Cannot find it? Report the problem and get an instant scan."
             action={
               <button type="button" onClick={clearFilters} className="btn-primary !px-5 !py-2.5 text-sm">
                 <X className="w-4 h-4" /> Clear all filters
@@ -498,7 +498,7 @@ export default function CropDisease() {
 
               <p className="mt-5 text-xs text-muted flex items-start gap-1.5">
                 <Info className="w-4 h-4 shrink-0 mt-0.5" />
-                This information is a preliminary suggestion, not a guaranteed diagnosis. Confirm with an expert before spraying.
+                This information is a preliminary suggestion, not a guaranteed diagnosis. Confirm with your local agriculture officer before spraying.
               </p>
             </div>
           </div>

@@ -22,7 +22,7 @@ export const LANGUAGES: LanguageOption[] = [
 export const en = {
   brandName: 'KrishiMitra',
   brandTagline: 'Your Farming Support Partner',
-  brandTaglineLong: 'Farming Support Partner - accessible farming information, weather, seasonal crops, disease guidance and expert support for every farmer.',
+  brandTaglineLong: 'Farming Support Partner - accessible farming information, weather, seasonal crops, disease guidance and instant crop problem solutions for every farmer.',
   navHome: 'Home',
   navWeather: 'Weather, Soil & Climate',
   navSeason: 'Season Crop',
@@ -36,7 +36,7 @@ export const en = {
   dashboard: 'Dashboard',
   language: 'Language',
   reportTitle: 'Report a Crop Problem',
-  reportSubtitle: 'Share your crop problem and receive guidance from agricultural experts.',
+  reportSubtitle: 'Share your crop problem and upload a photo or video to get an instant solution.',
   stepUpload: 'Upload Photo / Video',
   stepDetails: 'Crop Details',
   stepSymptoms: 'Symptoms',
@@ -51,7 +51,7 @@ export const en = {
   submitReport: 'Submit Report',
   saveDraft: 'Save as Draft',
   successTitle: 'Report Submitted Successfully',
-  expertTitle: 'Expert Solution',
+  expertTitle: 'Instant Solution',
   expertSymptoms: 'Symptoms',
   expertCause: 'Cause',
   expertPrevention: 'Prevention',
@@ -60,7 +60,7 @@ export const en = {
   homeBadge: 'Trusted farming support for every season',
   homeWelcome: 'Welcome to {brand}',
   homeTagline: 'Your Farming Support Partner',
-  homeDesc: 'Get weather updates, discover seasonal crops, learn about crop diseases, improve soil health, and connect with agricultural experts - all in one place.',
+  homeDesc: 'Get weather updates, discover seasonal crops, learn about crop diseases, improve soil health, and get instant solutions for crop problems - all in one place.',
   homeGetStarted: 'Get Started',
   homeExplore: 'Explore Services',
   diseaseTitle: 'Crop Disease Library',
@@ -163,12 +163,12 @@ const translations: Record<LanguageCode, Translation> = {
   hi: {
     brandName: 'कृषिमित्रा',
     brandTagline: 'कृषि सहायता साथी',
-    brandTaglineLong: 'कृषि सहायता साथी - हर किसान के लिए सुलभ कृषि जानकारी, मौसम, मौसमी फसल, रोग मार्गदर्शन और विशेषज्ञ सहायता।',
+    brandTaglineLong: 'कृषि सहायता साथी - हर किसान के लिए सुलभ कृषि जानकारी, मौसम, मौसमी फसल, रोग मार्गदर्शन और तुरंत फसल समस्या समाधान।',
     navHome: 'होम', navWeather: 'मौसम, मिट्टी और जलवायु', navSeason: 'मौसमी फसल',
     navFertilizer: 'उर्वरक मार्गदर्शिका', navDisease: 'फसल रोग', navReport: 'समस्या दर्ज करें', navVideoGallery: 'वीडियो गैलरी',
     login: 'लॉग इन', register: 'पंजीकरण', logout: 'लॉग आउट', dashboard: 'डैशबोर्ड', language: 'भाषा',
     reportTitle: 'फसल की समस्या दर्ज करें',
-    reportSubtitle: 'अपनी फसल की समस्या बताएं और कृषि विशेषज्ञों से मार्गदर्शन पाएं।',
+    reportSubtitle: 'अपनी फसल की समस्या बताएं और फोटो या वीडियो अपलोड करके तुरंत समाधान पाएं।',
     stepUpload: 'फोटो/वीडियो', stepDetails: 'फसल विवरण', stepSymptoms: 'लक्षण', stepLocation: 'स्थान',
     stepReview: 'समीक्षा और जमा',
     uploadHeading: 'फसल की फोटो या वीडियो अपलोड करें',
@@ -176,12 +176,12 @@ const translations: Record<LanguageCode, Translation> = {
     uploadHint: 'JPG/PNG अधिकतम 5 MB, या MP4/WebM/MOV अधिकतम 25 MB',
     next: 'आगे', back: 'पीछे', cancel: 'रद्द करें', submitReport: 'रिपोर्ट जमा करें', saveDraft: 'ड्राफ्ट सहेजें',
     successTitle: 'रिपोर्ट सफलतापूर्वक जमा हुई',
-    expertTitle: 'विशेषज्ञ समाधान', expertSymptoms: 'लक्षण', expertCause: 'कारण', expertPrevention: 'रोकथाम',
+    expertTitle: 'तुरंत समाधान', expertSymptoms: 'लक्षण', expertCause: 'कारण', expertPrevention: 'रोकथाम',
     expertFertilizer: 'उर्वरक उपयोग करें या नहीं', expertWater: 'पानी की मात्रा - कितना',
     homeBadge: 'हर मौसम के लिए भरोसेमंद कृषि सहायता',
     homeWelcome: '{brand} में आपका स्वागत है',
     homeTagline: 'आपका कृषि सहायता साथी',
-    homeDesc: 'मौसम की जानकारी पाएं, मौसमी फसलें जानें, फसल रोग सीखें, मिट्टी की सेहत सुधारें और कृषि विशेषज्ञों से जुड़ें - सब एक ही जगह।',
+    homeDesc: 'मौसम की जानकारी पाएं, मौसमी फसलें जानें, फसल रोग सीखें, मिट्टी की सेहत सुधारें और फसल समस्याओं का तुरंत समाधान पाएं - सब एक ही जगह।',
     homeGetStarted: 'शुरू करें',
     homeExplore: 'सेवाएं देखें',
     diseaseTitle: 'फसल रोग संग्रह',
@@ -278,12 +278,12 @@ const translations: Record<LanguageCode, Translation> = {
   mr: {
     brandName: 'कृषीमित्र',
     brandTagline: 'शेती सहाय्य साथीदार',
-    brandTaglineLong: 'शेती सहाय्य साथीदार - सर्व शेतकऱ्यांसाठी सुलभ शेती माहिती, हवामान, हंगामी पीक, रोग मार्गदर्शन आणि तज्ञ सहाय्य।',
+    brandTaglineLong: 'शेती सहाय्य साथीदार - सर्व शेतकऱ्यांसाठी सुलभ शेती माहिती, हवामान, हंगामी पीक, रोग मार्गदर्शन आणि त्वरित पीक समस्या उपाय.',
     navHome: 'मुख्यपृष्ठ', navWeather: 'हवामान, माती आणि वातावरण', navSeason: 'हंगामी पीक',
     navFertilizer: 'खेत मार्गदर्शक', navDisease: 'पिकांचे रोग', navReport: 'समस्या नोंदवा', navVideoGallery: 'व्हिडिओ गॅलरी',
     login: 'लॉग इन', register: 'नोंदणी', logout: 'लॉग आउट', dashboard: 'डॅशबोर्ड', language: 'भाषा',
     reportTitle: 'पिकाची समस्या नोंदवा',
-    reportSubtitle: 'तुमच्या पिकाची समस्या सांगा आणि कृषी तज्ञांकडून मार्गदर्शन मिळवा.',
+    reportSubtitle: 'तुमच्या पिकाची समस्या सांगा आणि फोटो किंवा व्हिडिओ अपलोड करून त्वरित उपाय मिळवा.',
     stepUpload: 'फोटो/व्हिडिओ', stepDetails: 'पिकाचा तपशील', stepSymptoms: 'लक्षणे', stepLocation: 'स्थान',
     stepReview: 'पुनरावलोकन आणि सबमिट',
     uploadHeading: 'पिकाचा फोटो किंवा व्हिडिओ अपलोड करा',
@@ -291,12 +291,12 @@ const translations: Record<LanguageCode, Translation> = {
     uploadHint: 'JPG/PNG कमाल 5 MB, किंवा MP4/WebM/MOV कमाल 25 MB',
     next: 'पुढे', back: 'मागे', cancel: 'रद्द करा', submitReport: 'अहवाल सबमिट करा', saveDraft: 'मसुदा जतन करा',
     successTitle: 'अहवाल यशस्वीरित्या सबमिट झाला',
-    expertTitle: 'तज्ञ उपाय', expertSymptoms: 'लक्षणे', expertCause: 'कारण', expertPrevention: 'प्रतिबंध',
+    expertTitle: 'त्वरित उपाय', expertSymptoms: 'लक्षणे', expertCause: 'कारण', expertPrevention: 'प्रतिबंध',
     expertFertilizer: 'खेत वापरावे की नाही', expertWater: 'पाण्याचे प्रमाण - किती',
     homeBadge: 'प्रत्येक हंगामासाठी विश्वासार्ह शेती सहाय्य',
     homeWelcome: '{brand} मध्ये आपले स्वागत आहे',
     homeTagline: 'तुमचा शेती सहाय्यक साथीदार',
-    homeDesc: 'हवामानाची माहिती मिळवा, हंगामी पिके जाणून घ्या, पिकांचे रोग शिका, जमिनीचे आरोग्य सुधारा आणि कृषी तज्ञांशी संपर्क साधा - सर्व एकाच ठिकाणी.',
+    homeDesc: 'हवामानाची माहिती मिळवा, हंगामी पिके जाणून घ्या, पिकांचे रोग शिका, जमिनीचे आरोग्य सुधारा आणि पीक समस्यांवर त्वरित उपाय मिळवा - सर्व एकाच ठिकाणी.',
     homeGetStarted: 'सुरुवात करा',
     homeExplore: 'सेवा पहा',
     diseaseTitle: 'पिकांचे रोग संग्रह',
@@ -392,6 +392,50 @@ const translations: Record<LanguageCode, Translation> = {
   },
 };
 
+export type LocalDictionary = Record<string, string>;
+export type LocalTranslations = Record<Exclude<LanguageCode, 'en'>, LocalDictionary>;
+
+let loadedTranslations: LocalTranslations | null = null;
+let loadingTranslations: Promise<LocalTranslations> | null = null;
+
+// The full-page dictionary (all page text, data and labels) is kept out of the
+// first bundle. It loads when the visitor picks an Indian language, and is
+// prefetched in the background so the switch is instant.
+export function loadTranslations(): Promise<LocalTranslations> {
+  if (loadedTranslations) return Promise.resolve(loadedTranslations);
+  if (!loadingTranslations) {
+    loadingTranslations = import('./translations.json').then((mod) => {
+      loadedTranslations = mod.default as unknown as LocalTranslations;
+      return loadedTranslations;
+    });
+  }
+  return loadingTranslations;
+}
+
+export function getLoadedTranslations(): LocalTranslations | null {
+  return loadedTranslations;
+}
+
+const STORAGE_KEY = 'km-lang';
+
+function readSavedLanguage(): LanguageCode {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'en' || saved === 'hi' || saved === 'mr') return saved;
+  } catch {
+    // Ignore storage errors (private mode, blocked storage).
+  }
+  return 'en';
+}
+
+function saveLanguage(lang: LanguageCode) {
+  try {
+    localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 interface LanguageContextValue {
   lang: LanguageCode;
   setLang: (lang: LanguageCode) => void;
@@ -402,16 +446,38 @@ interface LanguageContextValue {
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  // The site always opens in English. A language picked from the selector
-  // applies for the current visit only, so a previously translated language
-  // can never greet the next visitor.
-  const [lang, setLang] = useState<LanguageCode>('en');
+  // The chosen language stays for the next visit. All text on every page is
+  // translated from the same local dictionary, so no part of the page can be
+  // left in a different language.
+  const [lang, setLangState] = useState<LanguageCode>(readSavedLanguage);
 
   useEffect(() => {
     const option = LANGUAGES.find((l) => l.code === lang);
     document.documentElement.lang = lang;
     document.documentElement.dir = option?.rtl ? 'rtl' : 'ltr';
   }, [lang]);
+
+  // Warm the dictionary after the first screen so the first switch is fast.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadTranslations();
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  // Wait for the dictionary before switching, so the selector text and all
+  // page text change together instead of in two steps.
+  const setLang = useCallback((next: LanguageCode) => {
+    if (next === 'en' || getLoadedTranslations()) {
+      saveLanguage(next);
+      setLangState(next);
+      return;
+    }
+    void loadTranslations().then(() => {
+      saveLanguage(next);
+      setLangState(next);
+    });
+  }, []);
 
   const t = useCallback((key: TranslationKey) => translations[lang][key] || en[key], [lang]);
   const option = useMemo(() => LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0], [lang]);

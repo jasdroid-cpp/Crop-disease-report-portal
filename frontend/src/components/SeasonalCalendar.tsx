@@ -342,7 +342,7 @@ export default function SeasonalCalendar() {
                           <span className="block text-[11px] font-bold uppercase tracking-wide text-primary-800 notranslate" translate="no">
                             {t(meta.labelKey)}
                           </span>
-                          <span className="block text-xs text-muted leading-snug">
+                          <span className="block text-xs text-muted leading-snug notranslate" translate="no">
                             {entry[meta.key].map((item) => cropLabel(item, lang)).join(', ')}
                           </span>
                         </span>

@@ -58,7 +58,7 @@ export function SectionHeading({ title, subtitle, translatable = false }: { titl
   );
 }
 
-export function EmptyState({ title, message, icon, action }: { title: string; message: string; icon?: ReactNode; action?: ReactNode }) {
+export function EmptyState({ title, message, icon, action }: { title: ReactNode; message: string; icon?: ReactNode; action?: ReactNode }) {
   return (
     <div className="card p-10 text-center">
       <div className="mx-auto w-14 h-14 rounded-full bg-primary-50 flex items-center justify-center mb-4">

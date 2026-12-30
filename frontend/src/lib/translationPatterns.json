@@ -1,0 +1,34 @@
+{
+  "hi": {
+    "No useful rain is expected on about {0} of the next {1} days. Plan light irrigation for moisture-stressed crops, preferably early morning or evening.": "अगले {1} दिनों में से लगभग {0} दिनों में उपयोगी बारिश की उम्मीद नहीं है। नमी की कमी वाली फसलों के लिए हल्की सिंचाई की योजना बनाएं, अधिमानतः सुबह या शाम को।",
+    "Yes - {0}": "हाँ - {0}",
+    "Yes - keep the normal {0} fertilizer plan. Avoid excess nitrogen while symptoms are active, as it can worsen fungal and pest problems.": "हाँ - {0} के लिए सामान्य उर्वरक योजना जारी रखें। लक्षण सक्रिय रहते समय अतिरिक्त नाइट्रोजन से बचें, क्योंकि यह फंगल और कीट समस्याओं को बढ़ा सकता है।",
+    "Yes - use a balanced NPK dose based on a soil test. Avoid excess nitrogen while symptoms are active, as it can worsen fungal and pest problems.": "हाँ - मिट्टी परीक्षण के आधार पर संतुलित NPK मात्रा दें। लक्षण सक्रिय रहते समय अतिरिक्त नाइट्रोजन से बचें, क्योंकि यह फंगल और कीट समस्याओं को बढ़ा सकता है।",
+    "{0} Crop water need: {1}": "{0} फसल की पानी की जरूरत: {1}",
+    "You reported: \"{0}\". Watch for spreading spots, yellowing, wilting, holes or distorted growth on leaves, stems and fruits.": "आपने बताया: \"{0}\"। पत्तियों, तनों और फलों पर फैलते धब्बे, पीलापन, मुरझान, छेद या विकृत वृद्धि पर नजर रखें।",
+    "I do not have a crop listed for {0}. Open the Seasonal Crop Calendar and pick another month - it shows every crop with its season, soil and water needs.": "{0} के लिए मेरे पास कोई फसल सूचीबद्ध नहीं है। मौसमी फसल कैलेंडर खोलें और कोई दूसरा महीना चुनें - वह हर फसल का मौसम, मिट्टी और पानी की जरूरत दिखाता है।",
+    "I do not have a crop mapped to {0} yet. Open the Seasonal Crop Calendar and choose your state and month - it filters the whole crop library for you.": "{0} से अभी कोई फसल नहीं जुड़ी है। मौसमी फसल कैलेंडर खोलें और अपना राज्य और महीना चुनें - यह आपके लिए पूरी फसल सूची को फ़िल्टर करता है।",
+    "Fertilizer for {0}:": "{0} के लिए उर्वरक:",
+    "Water needs of {0}:": "{0} की पानी की जरूरत:",
+    "Best soil for {0}:": "{0} के लिए सबसे अच्छी मिट्टी:",
+    "Sowing {0}:": "{0} की बुवाई:",
+    "Crops you can sow in {0} ({1} in the library):": "{0} में आप कौन सी फसलें बो सकते हैं ({1} सूची में):",
+    "Crops grown in {0} from the KrishiMitra library:": "कृषिमित्र सूची में {0} में उगाई जाने वाली फसलें:"
+  },
+  "mr": {
+    "No useful rain is expected on about {0} of the next {1} days. Plan light irrigation for moisture-stressed crops, preferably early morning or evening.": "पुढील {1} दिवसांपैकी सुमारे {0} दिवसांत उपयुक्त पाऊस अपेक्षित नाही. ओलावा कमी असलेल्या पिकांसाठी हलक्या पाण्याची योजना करा, शक्यतो सकाळी किंवा संध्याकाळी.",
+    "Yes - {0}": "होय - {0}",
+    "Yes - keep the normal {0} fertilizer plan. Avoid excess nitrogen while symptoms are active, as it can worsen fungal and pest problems.": "होय - {0} साठी नेहमीची खत योजना सुरू ठेवा. लक्षणे सक्रिय असताना जास्त नायट्रोजन टाळा, कारण त्यामुळे बुरशीजन्य व कीटक समस्या वाढू शकते.",
+    "Yes - use a balanced NPK dose based on a soil test. Avoid excess nitrogen while symptoms are active, as it can worsen fungal and pest problems.": "होय - माती परीक्षणावर आधारित संतुलित NPK मात्रा द्या. लक्षणे सक्रिय असताना जास्त नायट्रोजन टाळा, कारण त्यामुळे बुरशीजन्य व कीटक समस्या वाढू शकते.",
+    "{0} Crop water need: {1}": "{0} पिकाची पाण्याची गरज: {1}",
+    "You reported: \"{0}\". Watch for spreading spots, yellowing, wilting, holes or distorted growth on leaves, stems and fruits.": "तुम्ही सांगितले: \"{0}\". पाने, देठ आणि फळांवर पसरणारे ठिपके, पिवळेपणा, कोमेजणे, छिद्रे किंवा विकृत वाढ यावर लक्ष ठेवा.",
+    "I do not have a crop listed for {0}. Open the Seasonal Crop Calendar and pick another month - it shows every crop with its season, soil and water needs.": "{0} साठी माझ्याकडे कोणतेही पीक सूचीबद्ध नाही. हंगामी पीक दिनदर्शिका उघडा आणि दुसरा महिना निवडा - ते प्रत्येक पिकाचा हंगाम, माती आणि पाण्याची गरज दाखवते.",
+    "I do not have a crop mapped to {0} yet. Open the Seasonal Crop Calendar and choose your state and month - it filters the whole crop library for you.": "{0} शी अद्याप कोणतेही पीक जोडलेले नाही. हंगामी पीक दिनदर्शिका उघडा आणि तुमचे राज्य व महिना निवडा - ते तुमच्यासाठी संपूर्ण पीक सूची फिल्टर करते.",
+    "Fertilizer for {0}:": "{0} साठी खत:",
+    "Water needs of {0}:": "{0} ची पाण्याची गरज:",
+    "Best soil for {0}:": "{0} साठी सर्वोत्तम माती:",
+    "Sowing {0}:": "{0} ची पेरणी:",
+    "Crops you can sow in {0} ({1} in the library):": "{0} मध्ये तुम्ही कोणती पिके पेरू शकता ({1} सूचीत):",
+    "Crops grown in {0} from the KrishiMitra library:": "कृषिमित्र सूचीतील {0} मध्ये घेतली जाणारी पिके:"
+  }
+}

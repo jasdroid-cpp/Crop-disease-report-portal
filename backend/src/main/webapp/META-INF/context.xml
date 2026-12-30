@@ -1,37 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Sessions are written to disk on shutdown/redeploy and restored on startup, so
-  a WAR update no longer logs every user out mid-form.
+  Production context for deployments to platforms that terminate TLS
+  (Vercel, Render, Railway).
 
-  The store lives under Tomcat's work directory for this webapp. It is
-  per-server, so this keeps sessions across restarts but not across multiple
-  servers: running more than one instance needs a shared JDBC store.
+  This overrides the default Lax setting from the global Docker context.xml
+  to enable SameSite=None for cross-site cookie sharing between:
+    - Frontend (Vercel): *.vercel.app
+    - Backend (Render): *.onrender.com
+
+  Two settings are required:
+    1. SameSite=None (allows cookies across different public suffixes)
+    2. RemoteIpValve with protocol headers (trusts X-Forwarded-Proto from proxy)
+
+  Without these, browsers reject the session cookie on cross-site requests,
+  causing login failures (401 Unauthorized).
 -->
 <Context>
-  <!--
-    Cookie flags for the login session. Tomcat already adds HttpOnly, and it
-    adds Secure by itself when the request comes over HTTPS. SameSite=Lax
-    stops another site from sending the session cookie with its own POST.
-    (A servlet filter cannot change this cookie: the container writes it
-    directly, so the setting lives here.)
-  -->
+
+  <Valve
+      className="org.apache.catalina.valves.RemoteIpValve"
+      remoteIpHeader="X-Forwarded-For"
+      protocolHeader="X-Forwarded-Proto"
+      protocolHeaderHttpsValue="https" />
+
   <CookieProcessor
       className="org.apache.tomcat.util.http.Rfc6265CookieProcessor"
-      sameSiteCookies="lax" />
+      sameSiteCookies="none" />
 
-  <Manager
-      className="org.apache.catalina.session.PersistentManager"
-      saveOnRestart="true"
-      maxIdleBackup="10"
-      minIdleSwap="-1"
-      maxIdleSwap="-1">
-    <!--
-      Kept outside the webapp work directory on purpose: Tomcat deletes that
-      directory on undeploy, which would throw the saved sessions away.
-      ${catalina.base} is substituted by Tomcat at startup.
-    -->
-    <Store
-        className="org.apache.catalina.session.FileStore"
-        directory="${catalina.base}/sessions/crop-disease-backend" />
-  </Manager>
 </Context>

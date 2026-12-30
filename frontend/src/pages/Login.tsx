@@ -90,7 +90,7 @@ export default function Login() {
       <PageHeader
         translatable
         title="Login"
-        subtitle="Welcome back. Log in to report problems, track your reports and receive expert guidance."
+        subtitle="Welcome back. Log in to report crop problems and get instant solutions."
       >
         <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/30 px-4 py-1.5 text-xs text-primary-100 mt-6">
           <Leaf className="w-3.5 h-3.5" />

@@ -8,6 +8,7 @@ import { CROPS, MONTHS, STATES, DISTRICTS, type Crop, type Season, type CropCate
 import { useLanguage } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
 import { monthName, shortMonthName } from '@/lib/monthNames';
+import { stateLabel } from '@/lib/stateNames';
 import { useLocationContext } from '@/context/LocationContext';
 import LocationControl from '@/components/LocationControl';
 
@@ -145,7 +146,7 @@ export default function SeasonCrop() {
                 onChange={(e) => { setState(e.target.value); setDistrict(''); }}
               >
                 <option value="">All states</option>
-                {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                {STATES.map((s) => <option key={s} value={s} className="notranslate" translate="no">{stateLabel(s, lang)}</option>)}
               </select>
             </div>
             <div>
@@ -214,7 +215,7 @@ export default function SeasonCrop() {
             ) : (
               <span className="notranslate" translate="no">{t('cropsFor').replace('{month}', monthName(month - 1, lang))}</span>
             )}
-            {state && <span className="text-muted text-lg font-medium"> in {state}</span>}
+            {state && <span className="text-muted text-lg font-medium"> in <span className="notranslate" translate="no">{stateLabel(state, lang)}</span></span>}
           </h2>
           <span className="notranslate text-sm text-muted" translate="no">
             {(results.length === 1 ? t('resultOne') : t('resultMany')).replace('{count}', String(results.length))}
@@ -230,12 +231,21 @@ export default function SeasonCrop() {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {results.map((crop, i) => (
-              <motion.button
+              <motion.div
                 key={crop.id}
+                role="button"
+                tabIndex={0}
                 initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
                 transition={{ delay: Math.min(i * 0.05, 0.3) }}
                 onClick={() => setSelected(crop)}
-                className="card-hoverable overflow-hidden text-left group"
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelected(crop);
+                  }
+                }}
+                className="card-hoverable overflow-hidden text-left group cursor-pointer"
               >
                 <div className="h-44 overflow-hidden">
                   <img src={crop.image} alt={cropLabel(crop.name, lang)} width={400} height={176} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
@@ -262,10 +272,10 @@ export default function SeasonCrop() {
                   <div className="mt-3 space-y-1 text-xs text-muted">
                     <p className="flex items-center gap-1.5"><CalendarClock className="w-3.5 h-3.5" /> Sow: {crop.sowingPeriod}</p>
                     <p className="flex items-center gap-1.5"><Sprout className="w-3.5 h-3.5" /> Harvest: {crop.harvestPeriod}</p>
-                    <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> {crop.states.slice(0, 3).join(', ')}{crop.states.length > 3 ? ' +' + (crop.states.length - 3) : ''}</p>
+                    <p className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" /> <span className="notranslate" translate="no">{crop.states.slice(0, 3).map((s) => stateLabel(s, lang)).join(', ')}{crop.states.length > 3 ? ' +' + (crop.states.length - 3) : ''}</span></p>
                   </div>
                 </div>
-              </motion.button>
+              </motion.div>
             ))}
           </div>
         )}
@@ -302,7 +312,7 @@ export default function SeasonCrop() {
                 <div className="rounded-xl bg-cream p-4 sm:col-span-2">
                   <h4 className="font-semibold text-ink text-sm flex items-center gap-2"><MapPin className="w-4 h-4 text-primary-700" /> Growing regions</h4>
                   <div className="flex flex-wrap gap-2 mt-2">
-                    {selected.states.map((s) => <span key={s} className="badge bg-white border border-gray-200 text-ink">{s}</span>)}
+                    {selected.states.map((s) => <span key={s} className="badge bg-white border border-gray-200 text-ink notranslate" translate="no">{stateLabel(s, lang)}</span>)}
                   </div>
                 </div>
                 <div className="rounded-xl bg-cream p-4 sm:col-span-2">

@@ -33,6 +33,7 @@ import DiagnosisPanel from '@/components/DiagnosisPanel';
 import { useLanguage } from '@/lib/i18n';
 import { growthStageLabel } from '@/lib/growthStages';
 import { cropLabel } from '@/lib/cropNames';
+import { stateLabel } from '@/lib/stateNames';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest, ApiError } from '@/lib/api';
 
@@ -248,6 +249,19 @@ export default function ReportProblem() {
       // Ignore blocked storage.
     }
   };
+
+  // Keep the login session warm while the report form is open. Filling the
+  // form can take a long time, and a server that goes idle drops the session.
+  // A quiet check every 4 minutes stops that surprise logout on submit.
+  useEffect(() => {
+    if (!profile || submitted) return;
+    const id = window.setInterval(() => {
+      void apiRequest('/auth/me').catch(() => {
+        // A failed check is not a logout. Submit reports a real expiry.
+      });
+    }, 4 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, [profile, submitted]);
 
 
   // Runs the on-device scan. The crop name is required to name a disease,
@@ -1369,7 +1383,7 @@ export default function ReportProblem() {
 
                     {GROWTH_STAGES.map((stage) => (
 
-                      <option key={stage} value={stage}>
+                      <option key={stage} value={stage} className="notranslate" translate="no">
                         {growthStageLabel(stage, lang)}
                       </option>
 
@@ -1575,8 +1589,8 @@ export default function ReportProblem() {
 
                     {STATES.map((state) => (
 
-                      <option key={state} value={state}>
-                        {state}
+                      <option key={state} value={state} className="notranslate" translate="no">
+                        {stateLabel(state, lang)}
                       </option>
 
                     ))}
@@ -1752,7 +1766,7 @@ export default function ReportProblem() {
                     ],
                     [
                       'Growth stage',
-                      draft.stage ? growthStageLabel(draft.stage, lang) : '-',
+                      draft.stage ? growthStageLabel(draft.stage, 'en') : '-',
                     ],
                     ['Sowing date', draft.sowingDate || '-'],
                     ['Affected area', draft.affectedArea || '-'],
@@ -1762,7 +1776,7 @@ export default function ReportProblem() {
                     ['Observations', draft.observations || '-'],
                     [
                       'Location',
-                      [draft.village, draft.district, draft.state]
+                      [draft.village, draft.district, stateLabel(draft.state, 'en')]
                         .filter(Boolean)
                         .join(', ') || '-',
                     ],

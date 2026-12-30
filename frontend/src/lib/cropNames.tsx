@@ -159,11 +159,12 @@ export function cropLabel(name: string, lang: LanguageCode): string {
 export function CropName({ name, lang }: { name: string; lang: LanguageCode }) {
   const local = lang === 'en' ? formatCropName(name) : localCropName(name, lang) ?? formatCropName(name);
 
-  if (!local || local === name) return <>{formatCropName(name)}</>;
-
+  // Always render the same span and keep Google Translate away from it. A
+  // text node that Google Translate has wrapped cannot be swapped for a span
+  // by React, which crashed the page when switching to Hindi.
   return (
     <span className="notranslate" translate="no">
-      {local}
+      {local || formatCropName(name)}
     </span>
   );
 }

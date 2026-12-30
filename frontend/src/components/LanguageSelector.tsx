@@ -5,7 +5,7 @@ export default function LanguageSelector({ className = '' }: { className?: strin
   const { lang, setLang, t } = useLanguage();
 
   return (
-    <div className={`notranslate relative inline-flex items-center ${className}`}>
+    <div className={`notranslate relative inline-flex items-center ${className}`} data-keep-original>
       <Globe className="absolute left-2.5 w-4 h-4 text-primary-700 pointer-events-none" />
       <select
         aria-label={t('language')}

@@ -17,25 +17,23 @@
   <body>
     <div id="root"></div>
     <script>
-      // The site is written in English and must open in English. Google
-      // Translate stores any earlier or automatic translation in the
-      // "googtrans" cookie, which otherwise re-translates every page load.
+      // Remove the old Google Translate cookie so it cannot re-translate a page
+      // on top of the site's own local translation.
       (function () {
         var expire = '; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
         var host = location.hostname;
         var parts = host.split('.');
-
         document.cookie = 'googtrans=' + expire;
-
         for (var i = 0; i < parts.length - 1; i++) {
-          var domain = parts.slice(i).join('.');
-          document.cookie = 'googtrans=' + expire + '; domain=.' + domain;
+          document.cookie = 'googtrans=' + expire + '; domain=.' + parts.slice(i).join('.');
         }
-
-        // A translation started from a nested page stores a second cookie on
-        // that path, which the root path cannot remove.
         document.cookie = 'googtrans=' + expire + '; path=' + location.pathname;
       })();
+      // Apply the saved language before the app starts to avoid a flash.
+      try {
+        var savedLang = localStorage.getItem('km-lang');
+        if (savedLang === 'hi' || savedLang === 'mr') document.documentElement.lang = savedLang;
+      } catch (e) {}
     </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>

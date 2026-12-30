@@ -6,7 +6,7 @@ import { LanguageProvider } from '@/lib/i18n';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ErrorBoundary from '@/components/ErrorBoundary';
-import GoogleTranslate from '@/components/GoogleTranslate';
+import LocalTranslator from '@/components/LocalTranslator';
 import AiChatWidget from '@/components/AiChatWidget';
 import { Spinner } from '@/components/ui';
 import Home from '@/pages/Home';
@@ -108,7 +108,7 @@ export default function App() {
               </ErrorBoundary>
             </main>
             <Footer />
-            <GoogleTranslate />
+            <LocalTranslator />
             <AiChatWidget />
           </div>
         </div>

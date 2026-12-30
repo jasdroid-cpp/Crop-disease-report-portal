@@ -68,7 +68,7 @@ export default function Register() {
       <PageHeader
         translatable
         title="Create Your Account"
-        subtitle="Join KrishiMitra to report crop problems and track them."
+        subtitle="Join KrishiMitra to report crop problems and get instant solutions."
       >
         <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/30 px-4 py-1.5 text-xs text-primary-100 mt-6">
           <Info className="w-3.5 h-3.5" />

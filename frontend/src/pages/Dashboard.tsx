@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 
 import { CropName } from '@/lib/cropNames';
+import { stateLabel } from '@/lib/stateNames';
 
 
 
@@ -1096,7 +1097,7 @@ export default function Dashboard() {
 
           title="Login required"
 
-          message="Please log in to access your dashboard and track your crop reports."
+          message="Please log in to access your dashboard and view your crop reports."
 
         />
 
@@ -1194,7 +1195,7 @@ export default function Dashboard() {
 
 
 
-            Track your crop reports and receive guidance.
+            View your saved crop reports and their instant solutions.
 
 
 
@@ -1750,7 +1751,7 @@ export default function Dashboard() {
 
                                             <p className="text-xs text-muted mt-1">
 
-                        {[report.village, report.district, report.state]
+                        {[report.village, report.district, stateLabel(report.state ?? '', 'en')]
 
                           .filter(Boolean)
 
@@ -2228,7 +2229,7 @@ export default function Dashboard() {
 
                 <p className="text-muted">
 
-                  State: {selected.state || 'Not provided'}
+                  State: {selected.state ? stateLabel(selected.state, 'en') : 'Not provided'}
 
                 </p>
 

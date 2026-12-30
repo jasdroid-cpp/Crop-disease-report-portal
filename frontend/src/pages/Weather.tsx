@@ -9,6 +9,7 @@ import { PageHeader, SectionHeading, SampleDataNote, Skeleton, Modal } from '@/c
 import { SOILS, CLIMATES, type SoilInfo, type ClimateZone } from '@/data/knowledge';
 import { useLanguage } from '@/lib/i18n';
 import { CropName } from '@/lib/cropNames';
+import { stateLabel } from '@/lib/stateNames';
 import { useLocationContext } from '@/context/LocationContext';
 import LocationControl from '@/components/LocationControl';
 
@@ -453,7 +454,7 @@ export default function Weather() {
         {/* Soil for the selected region */}
         <section className="mb-14">
           <SectionHeading
-            title={t('weatherSoilTitle').replace('{state}', location.state)}
+            title={t('weatherSoilTitle').replace('{state}', stateLabel(location.state, lang))}
             subtitle={t('weatherSoilSubtitle')}
           />
           <div className="card p-6 border border-primary-100">
