@@ -1,6 +1,8 @@
 // Month-wise seasonal data for Maharashtra, India.
 // Keep this data in one place so it is easy to update later.
 
+import { CROPS } from './knowledge';
+
 export type CalendarCategory = 'crops' | 'fruits' | 'vegetables';
 export type SeasonKey = 'kharif' | 'rabi' | 'zaid';
 
@@ -57,92 +59,42 @@ export const AGRICULTURAL_SEASONS: AgriculturalSeason[] = [
   },
 ];
 
-export const SEASONAL_CALENDAR: MonthCalendar[] = [
-  {
-    month: 1,
-    monthName: 'January',
-    crops: ['Wheat', 'gram (chana)', 'jowar', 'safflower'],
-    fruits: ['Strawberry', 'grapes', 'guava', 'pomegranate', 'papaya'],
-    vegetables: ['Spinach', 'brinjal', 'tomato', 'cauliflower', 'cabbage', 'carrot', 'peas'],
-  },
-  {
-    month: 2,
-    monthName: 'February',
-    crops: ['Wheat', 'gram', 'jowar', 'green gram', 'summer maize'],
-    fruits: ['Chikoo', 'grapes', 'orange', 'melon', 'guava', 'strawberry', 'papaya'],
-    vegetables: ['Cabbage', 'methi', 'carrot', 'radish', 'spring onion', 'capsicum'],
-  },
-  {
-    month: 3,
-    monthName: 'March',
-    crops: ['Wheat harvesting', 'gram', 'summer maize', 'moong'],
-    fruits: ['Watermelon', 'mango', 'grapes', 'orange', 'banana', 'pineapple'],
-    vegetables: ['Spinach', 'methi', 'carrot', 'capsicum', 'pumpkin', 'parwal'],
-  },
-  {
-    month: 4,
-    monthName: 'April',
-    crops: ['Wheat', 'gram harvesting', 'summer maize', 'green gram'],
-    fruits: ['Mango', 'watermelon', 'muskmelon', 'grapes', 'jackfruit', 'banana'],
-    vegetables: ['Ladyfinger', 'cucumber', 'bitter gourd', 'bottle gourd', 'pumpkin', 'beans'],
-  },
-  {
-    month: 5,
-    monthName: 'May',
-    crops: ['Green gram', 'summer maize', 'watermelon'],
-    fruits: ['Mango', 'jamun', 'litchi', 'papaya', 'watermelon', 'jackfruit'],
-    vegetables: ['Cucumber', 'spinach', 'bottle gourd', 'bitter gourd', 'beans'],
-  },
-  {
-    month: 6,
-    monthName: 'June',
-    crops: ['Rice', 'soybean', 'cotton', 'tur', 'maize', 'groundnut'],
-    fruits: ['Mango', 'jackfruit', 'jamun'],
-    vegetables: ['Ladyfinger', 'cucumber', 'spinach', 'cluster beans', 'corn', 'sweet potato'],
-  },
-  {
-    month: 7,
-    monthName: 'July',
-    crops: ['Rice', 'soybean', 'cotton', 'tur', 'groundnut', 'maize'],
-    fruits: ['Peach', 'plum', 'cherry', 'mango (late varieties)'],
-    vegetables: ['Bottle gourd', 'snake gourd', 'bitter gourd', 'cucumber', 'ladyfinger', 'spinach'],
-  },
-  {
-    month: 8,
-    monthName: 'August',
-    crops: ['Rice', 'soybean', 'cotton', 'tur', 'maize'],
-    fruits: ['Custard apple', 'peach', 'plum', 'cherry'],
-    vegetables: ['Bottle gourd', 'snake gourd', 'bitter gourd', 'spinach', 'ladyfinger', 'sweet potato'],
-  },
-  {
-    month: 9,
-    monthName: 'September',
-    crops: ['Early rice', 'soybean', 'maize', 'cotton'],
-    fruits: ['Guava', 'papaya', 'pomegranate', 'custard apple'],
-    vegetables: ['Pumpkin', 'bottle gourd', 'bitter gourd', 'ladyfinger', 'cucumber', 'corn'],
-  },
-  {
-    month: 10,
-    monthName: 'October',
-    crops: ['Soybean harvesting', 'rice', 'cotton', 'wheat sowing', 'gram sowing'],
-    fruits: ['Guava', 'papaya', 'pomegranate', 'custard apple'],
-    vegetables: ['Brinjal', 'tomato', 'spinach', 'cucumber', 'capsicum', 'green onion'],
-  },
-  {
-    month: 11,
-    monthName: 'November',
-    crops: ['Rice', 'maize', 'cotton harvesting', 'wheat', 'gram', 'jowar'],
-    fruits: ['Orange', 'guava', 'papaya', 'pomegranate', 'custard apple'],
-    vegetables: ['Brinjal', 'tomato', 'spinach', 'French beans', 'peas', 'carrot'],
-  },
-  {
-    month: 12,
-    monthName: 'December',
-    crops: ['Wheat', 'gram', 'rabi jowar', 'paddy'],
-    fruits: ['Strawberry', 'orange', 'sweet lime', 'guava', 'fig', 'pineapple'],
-    vegetables: ['Cabbage', 'cauliflower', 'carrot', 'radish', 'peas', 'spinach', 'turnip'],
-  },
+const MONTH_NAMES = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
 ];
+
+/**
+ * True when a crop can be seen in the field in this month - either because
+ * its sowing/planting month list includes it, or because one of its growing
+ * seasons is active in this month. The seasonal calendar cards and the crop
+ * results on the Season Crop page both use this same rule, so the count and
+ * the list below always match.
+ */
+export function cropAvailableInMonth(
+  crop: { months: number[]; seasons: string[] },
+  month: number,
+): boolean {
+  if (crop.months.includes(month)) return true;
+  return crop.seasons.some((key) => {
+    const season = AGRICULTURAL_SEASONS.find((entry) => entry.key === key.toLowerCase().replace('/summer', ''));
+    return season ? season.months.includes(month) : false;
+  });
+}
+
+// Build the 12-month calendar from the crop database so every item shown in
+// the calendar is also available as a result card below the calendar.
+export const SEASONAL_CALENDAR: MonthCalendar[] = MONTH_NAMES.map((monthName, index) => {
+  const month = index + 1;
+  const available = CROPS.filter((crop) => cropAvailableInMonth(crop, month));
+  return {
+    month,
+    monthName,
+    crops: available.filter((crop) => crop.category === 'Field Crops').map((crop) => crop.name),
+    fruits: available.filter((crop) => crop.category === 'Fruits').map((crop) => crop.name),
+    vegetables: available.filter((crop) => crop.category === 'Vegetables').map((crop) => crop.name),
+  };
+});
 
 export function seasonsForMonth(month: number): AgriculturalSeason[] {
   return AGRICULTURAL_SEASONS.filter((season) => season.months.includes(month));
@@ -238,7 +190,11 @@ const ITEM_VISUALS: Record<string, ItemVisual> = {
 };
 
 export function itemVisual(label: string): ItemVisual {
-  const visual = ITEM_VISUALS[label.toLowerCase()];
-  if (!visual) return { emoji: '🌱' };
-  return visual.image ? { emoji: visual.emoji, image: `/crops/${visual.image}.jpg` } : visual;
+  const key = label.toLowerCase();
+  const visual = ITEM_VISUALS[key];
+  if (visual) return visual.image ? { emoji: visual.emoji, image: `/crops/${visual.image}.jpg` } : visual;
+  // Calendar labels come from the crop database, so use each crop's own photo.
+  const crop = CROPS.find((entry) => entry.name.toLowerCase() === key);
+  if (crop) return { emoji: '🌱', image: crop.image };
+  return { emoji: '🌱' };
 }

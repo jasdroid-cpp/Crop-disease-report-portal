@@ -76,7 +76,7 @@ public class ReportServlet extends HttpServlet {
 
     @Override
     public void init() {
-        // Photos and videos live on disk (see MediaStorage).
+        // Older reports may still keep photos and videos on disk (see MediaStorage).
         MediaStorage.logDirectory(getServletContext());
         ensureDiagnosisTable();
     }
@@ -1066,9 +1066,8 @@ public class ReportServlet extends HttpServlet {
             "affected_area, description, problem_started, " +
             "previous_treatments, observations, village, " +
             "district, state, gps_location, status, created_at, " +
-            "(photo_data IS NOT NULL OR photo_filename IS NOT NULL) " +
-            "AS has_media, " +
-            "photo_content_type " +
+            "(photo_data IS NOT NULL) AS has_photo_data, " +
+            "photo_filename, photo_content_type " +
             "FROM crop_reports WHERE user_id = ? " +
             "ORDER BY created_at DESC, report_id DESC " +
             "LIMIT ? OFFSET ?";
@@ -1114,9 +1113,8 @@ public class ReportServlet extends HttpServlet {
             "affected_area, description, problem_started, " +
             "previous_treatments, observations, village, " +
             "district, state, gps_location, status, created_at, " +
-            "(photo_data IS NOT NULL OR photo_filename IS NOT NULL) " +
-            "AS has_media, " +
-            "photo_content_type " +
+            "(photo_data IS NOT NULL) AS has_photo_data, " +
+            "photo_filename, photo_content_type " +
             "FROM crop_reports WHERE report_id = ? AND user_id = ?";
 
         try (
@@ -1193,7 +1191,10 @@ public class ReportServlet extends HttpServlet {
             timestamp == null ? null : timestamp.toInstant().toString()
         );
 
-        boolean hasMedia = rs.getBoolean("has_media");
+        boolean hasStoredBytes = rs.getBoolean("has_photo_data");
+        String storedFilename = rs.getString("photo_filename");
+        // A disk file that was lost on restart must not be advertised as media.
+        boolean hasMedia = hasStoredBytes || MediaStorage.exists(storedFilename);
         String mediaType = rs.getString("photo_content_type");
         String mediaUrl = hasMedia
             ? contextPath + "/api/reports/" + id + "/photo"
@@ -1278,39 +1279,40 @@ public class ReportServlet extends HttpServlet {
         boolean isVideo = detectedType.startsWith("video/");
         FileUploadService.validateSize(mediaData.length, isVideo);
 
-        // The bytes go to disk; the row keeps only the type and the file name.
-        String storedName = MediaStorage.save(mediaData, detectedType);
-
-        // Update database
-        String sql =
-            "UPDATE crop_reports SET photo_data = NULL, " +
-            "photo_content_type = ?, photo_filename = ? " +
-            "WHERE report_id = ? AND user_id = ?";
-
+        // Keep the bytes in the database. The deployed backend has no
+        // persistent disk, so a file on disk disappears after a restart or
+        // redeploy and the report photo starts returning 404. Older rows that
+        // still hold a disk file name are read through MediaStorage as before.
         String previousName = null;
-        boolean saved = false;
+
+        try (
+            Connection connection = getConnection();
+            PreparedStatement previous = connection.prepareStatement(
+                "SELECT photo_filename FROM crop_reports " +
+                "WHERE report_id = ? AND user_id = ?"
+            )
+        ) {
+            previous.setLong(1, reportId);
+            previous.setLong(2, userId);
+
+            try (ResultSet rs = previous.executeQuery()) {
+                if (rs.next()) {
+                    previousName = rs.getString("photo_filename");
+                }
+            }
+        }
+
+        String sql =
+            "UPDATE crop_reports SET photo_data = ?, " +
+            "photo_content_type = ?, photo_filename = NULL " +
+            "WHERE report_id = ? AND user_id = ?";
 
         try (
             Connection connection = getConnection();
             PreparedStatement statement = connection.prepareStatement(sql)
         ) {
-            // Check for existing file
-            try (PreparedStatement previous = connection.prepareStatement(
-                "SELECT photo_filename FROM crop_reports " +
-                "WHERE report_id = ? AND user_id = ? AND photo_data IS NULL"
-            )) {
-                previous.setLong(1, reportId);
-                previous.setLong(2, userId);
-
-                try (ResultSet rs = previous.executeQuery()) {
-                    if (rs.next()) {
-                        previousName = rs.getString("photo_filename");
-                    }
-                }
-            }
-
-            statement.setString(1, detectedType);
-            statement.setString(2, storedName);
+            statement.setBytes(1, mediaData);
+            statement.setString(2, detectedType);
             statement.setLong(3, reportId);
             statement.setLong(4, userId);
 
@@ -1323,16 +1325,10 @@ public class ReportServlet extends HttpServlet {
                 );
                 return;
             }
-
-            saved = true;
-        } finally {
-            // The new file must not stay behind when the row was not updated.
-            if (!saved) {
-                MediaStorage.delete(storedName);
-            }
         }
 
-        if (previousName != null && !previousName.equals(storedName)) {
+        // Remove the old disk file after the database row points to the new bytes.
+        if (previousName != null) {
             MediaStorage.delete(previousName);
         }
 

@@ -93,6 +93,15 @@ public final class MediaStorage {
         return name;
     }
 
+    public static boolean exists(String name) {
+
+        if (!isSafeName(name)) {
+            return false;
+        }
+
+        return Files.isRegularFile(DIRECTORY.resolve(name));
+    }
+
     public static byte[] read(String name) throws IOException {
 
         if (!isSafeName(name)) {
