@@ -152,6 +152,10 @@ const CROP_NAMES: Record<string, LocalName> = {
   Drumstick: { hi: 'सहजन (मोरिंगा)', mr: 'शेवगा' },
   'Fenugreek (Methi)': { hi: 'मेथी', mr: 'मेथी' },
   'Parwal (Pointed Gourd)': { hi: 'परवल', mr: 'परवळ' },
+  'Ash Gourd': { hi: 'पेठा', mr: 'कोहळा' },
+  'Amaranthus (Chaulai)': { hi: 'चौलाई', mr: 'माठ' },
+  Coriander: { hi: 'धनिया', mr: 'कोथिंबीर' },
+  'Basil (Tulsi)': { hi: 'तुलसी', mr: 'तुळस' },
 };
 
 // Case-insensitive lookup so 'Guava' and 'guava' both match.
