@@ -188,6 +188,36 @@ textarea:focus {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Fertilizer Guide video player. */
+.video-player:fullscreen {
+  aspect-ratio: auto;
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}
+
+/* Covers the video's built-in English captions and backs the controls. */
+.video-player-scrim {
+  height: 16%;
+  background: linear-gradient(
+    to top,
+    #000 0%,
+    #000 78%,
+    rgba(0, 0, 0, 0.55) 90%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+.video-caption {
+  font-size: clamp(1rem, 2vw, 2.25rem);
+  line-height: 1.35;
+}
+
+.video-seek {
+  height: 1.25rem;
+  accent-color: #E8B84A;
+}
+
 /* Homepage video gallery: portrait 3:4 frames with cover fit. */
 .home-video-frame {
   aspect-ratio: 3 / 4;

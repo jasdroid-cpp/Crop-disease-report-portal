@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -9,10 +9,11 @@ import { PageHeader, SectionHeading, SampleDataNote, EmptyState, Modal } from '@
 import { CROPS, SOILS, GROWTH_STAGES, type Crop } from '@/data/knowledge';
 import { useLocationContext } from '@/context/LocationContext';
 import LocationControl from '@/components/LocationControl';
-import { useLanguage } from '@/lib/i18n';
+import { useLanguage, type LanguageCode } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
 import { growthStageLabel, growthStageText } from '@/lib/growthStages';
 import { soilLabel } from '@/lib/soilNames';
+import FertilizerVideoSection from '@/components/FertilizerVideoSection';
 
 const FERTILIZER_CATEGORIES = [
   {
@@ -629,6 +630,12 @@ export default function FertilizerGuide() {
   const [fertCategory, setFertCategory] = useState('');
   const [selectedFert, setSelectedFert] = useState<FertilizerInfo | null>(null);
 
+  // Video language follows the website language, but farmers can also change it on its own.
+  const [videoLang, setVideoLang] = useState<LanguageCode>(lang);
+  useEffect(() => {
+    setVideoLang(lang);
+  }, [lang]);
+
   // Calculator state
   const [calcCrop, setCalcCrop] = useState('');
   const [calcArea, setCalcArea] = useState<number>(1);
@@ -672,6 +679,9 @@ export default function FertilizerGuide() {
       </PageHeader>
 
       <div className="container-page py-12">
+        {/* Fertilizer video with language selector */}
+        <FertilizerVideoSection lang={videoLang} onLangChange={setVideoLang} />
+
         {/* Crop selection filters */}
         <SectionHeading title={t('fertPickTitle')} subtitle={t('fertPickSubtitle')} />
         <div className="card p-6 mb-6">
@@ -1098,32 +1108,6 @@ export default function FertilizerGuide() {
                 </div>
               );
             })()}
-          </div>
-        </div>
-
-        {/* Educational videos */}
-        <div className="mt-14">
-          <SectionHeading title={t('fertVideosTitle')} subtitle={t('fertVideosSubtitle')} />
-          {/* Featured fertilizer video with local narration */}
-          <div className="card overflow-hidden mb-6">
-            <div className="aspect-video bg-black">
-              <video
-                src="/videos/types-of-fertilizers.mp4"
-                controls
-                preload="metadata"
-                playsInline
-                className="w-full h-full"
-                title="Types of fertilizers"
-              >
-                Your browser does not support the video tag.
-              </video>
-            </div>
-            <div className="p-4">
-              <h3 className="text-sm font-semibold text-ink">Types of fertilizers</h3>
-              <p className="mt-1 text-xs text-muted">
-                Watch a short guide to organic, chemical and biofertilizers and how each one feeds your crop.
-              </p>
-            </div>
           </div>
         </div>
 
