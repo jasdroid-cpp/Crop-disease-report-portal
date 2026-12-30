@@ -13,12 +13,9 @@ import { useLanguage, type LanguageCode } from '@/lib/i18n';
 import { cropLabel, CropName } from '@/lib/cropNames';
 import { growthStageLabel, growthStageText } from '@/lib/growthStages';
 import { soilLabel } from '@/lib/soilNames';
-<<<<<<< HEAD
 import FertilizerVideoSection from '@/components/FertilizerVideoSection';
-=======
 import { stateLabel } from '@/lib/stateNames';
 import { fertilizerLabel } from '@/lib/fertilizerNames';
->>>>>>> d569e4c12d53ab56c13308089b16f6d4d4d531b9
 
 const FERTILIZER_CATEGORIES = [
   {
