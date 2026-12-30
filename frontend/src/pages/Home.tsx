@@ -80,9 +80,6 @@ const WHY = [
 export default function Home() {
   const { profile } = useAuth();
   const { t } = useLanguage();
-  const brand = t('brandName');
-  const welcome = t('homeWelcome');
-  const welcomeParts = welcome.split(brand);
 
   return (
     <div>
@@ -99,33 +96,20 @@ export default function Home() {
               initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}
               className="lg:col-span-7"
             >
-              <span className="inline-flex items-center gap-2 rounded-full km-glass px-4 py-2 text-xs font-medium text-primary-50/95 mb-7" >
+              <span className="inline-flex items-center gap-2 rounded-full km-glass px-4 py-2 text-xs font-medium text-primary-50/95 mb-7">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent-400 shadow-[0_0_10px_rgba(243,201,105,0.9)]" aria-hidden="true" />
                 <span className="notranslate" translate="no">Trusted farming support for every season</span>
               </span>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl xl:text-7xl font-bold leading-[1.08] notranslate" translate="no">
-                {welcomeParts.length > 1 ? (
-                  <>
-                    <span className="text-white">{welcomeParts[0]}</span>
-                    <span className="km-gold-text block">{brand}</span>
-                    {welcomeParts.slice(1).join(brand) && (
-                      <span className="text-white">{welcomeParts.slice(1).join(brand)}</span>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <span className="text-white block">{welcome}</span>
-                    <span className="km-gold-text block">{brand}</span>
-                  </>
-                )}
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.6rem] xl:text-[4.25rem] font-extrabold leading-[1.1] tracking-tight text-white notranslate drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]" translate="no" data-keep-original>
+                Welcome to KrishiMitra
               </h1>
 
-              <p className="mt-5 text-xl sm:text-2xl font-semibold text-accent-300 tracking-wide notranslate" translate="no">
-                {t('homeTagline')}
+              <p className="mt-5 text-xl sm:text-2xl lg:text-3xl font-bold text-accent-400 tracking-wide notranslate drop-shadow-[0_1px_8px_rgba(0,0,0,0.2)]" translate="no" data-keep-original>
+                Your Farming Support Partner
               </p>
-              <p className="mt-4 max-w-xl text-base sm:text-lg text-primary-50/90 leading-relaxed notranslate" translate="no">
-                {t('homeDesc')}
+              <p className="mt-5 max-w-2xl text-base sm:text-lg lg:text-xl text-white leading-relaxed notranslate" translate="no" data-keep-original>
+                Get weather updates, discover seasonal crops, learn about crop diseases, improve soil health, and get instant solutions for crop problems – all in one place.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
