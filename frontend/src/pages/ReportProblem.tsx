@@ -1776,7 +1776,7 @@ export default function ReportProblem() {
                     ['Observations', draft.observations || '-'],
                     [
                       'Location',
-                      [draft.village, draft.district, stateLabel(draft.state, 'en')]
+                      [draft.village, draft.district, stateLabel(draft.state, lang)]
                         .filter(Boolean)
                         .join(', ') || '-',
                     ],

@@ -19,12 +19,20 @@ import {
   diagnosisToText,
   type CropDiagnosis,
 } from '@/lib/cropDoctor';
+import { useLanguage } from '@/lib/i18n';
 
 const severityStyle: Record<CropDiagnosis['severity'], string> = {
   Low: 'bg-emerald-100 text-emerald-800',
   Moderate: 'bg-amber-100 text-amber-800',
   High: 'bg-orange-100 text-orange-800',
   Severe: 'bg-red-100 text-red-800',
+};
+
+const severityKey: Record<CropDiagnosis['severity'], 'severityLow' | 'severityModerate' | 'severityHigh' | 'severitySevere'> = {
+  Low: 'severityLow',
+  Moderate: 'severityModerate',
+  High: 'severityHigh',
+  Severe: 'severitySevere',
 };
 
 function MetricBar({
@@ -66,11 +74,12 @@ function Section({
   title: string;
   children: React.ReactNode;
 }) {
+  const { tr } = useLanguage();
   return (
     <section className="border-t border-gray-100 pt-5 mt-5 first:border-0 first:pt-0 first:mt-0 transition-all duration-200 hover:bg-cream/30 rounded-lg px-2 -mx-2">
       <h4 className="flex items-center gap-2 text-sm font-semibold text-ink mb-3">
         {icon}
-        {title}
+        {tr(title)}
       </h4>
       <div className="transition-all duration-200 opacity-90 hover:opacity-100">
         {children}
@@ -80,6 +89,7 @@ function Section({
 }
 
 function Bullets({ items }: { items: string[] }) {
+  const { tr } = useLanguage();
   return (
     <ul className="space-y-2">
       {items.map((item, index) => (
@@ -89,7 +99,7 @@ function Bullets({ items }: { items: string[] }) {
           style={{ animation: 'fadeIn 0.3s ease-out both', animationDelay: `${index * 0.05 + 0.1}s` }}
         >
           <span className="w-1.5 h-1.5 rounded-full bg-primary-600 mt-2 shrink-0" />
-          <span>{item}</span>
+          <span>{tr(item)}</span>
         </li>
       ))}
     </ul>
@@ -97,6 +107,7 @@ function Bullets({ items }: { items: string[] }) {
 }
 
 function Numbered({ items }: { items: string[] }) {
+  const { tr } = useLanguage();
   return (
     <ol className="space-y-2">
       {items.map((item, index) => (
@@ -104,7 +115,7 @@ function Numbered({ items }: { items: string[] }) {
           <span className="w-5 h-5 rounded-full bg-primary-700 text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
             {index + 1}
           </span>
-          <span>{item}</span>
+          <span>{tr(item)}</span>
         </li>
       ))}
     </ol>
@@ -117,10 +128,11 @@ export default function DiagnosisPanel({
   diagnosis: CropDiagnosis;
 }) {
   const [copied, setCopied] = useState(false);
+  const { t, tr, trBlock } = useLanguage();
 
   const copyReport = async () => {
     try {
-      await navigator.clipboard.writeText(diagnosisToText(diagnosis));
+      await navigator.clipboard.writeText(trBlock(diagnosisToText(diagnosis)));
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -129,7 +141,7 @@ export default function DiagnosisPanel({
   };
 
   const downloadReport = () => {
-    const blob = new Blob([diagnosisToText(diagnosis)], {
+    const blob = new Blob([trBlock(diagnosisToText(diagnosis))], {
       type: 'text/plain;charset=utf-8',
     });
 
@@ -153,43 +165,43 @@ export default function DiagnosisPanel({
           <div className="min-w-0">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-500 text-ink text-[11px] font-bold px-2.5 py-1">
               <Sparkles className="w-3 h-3" />
-              Diagnosis ready in {diagnosis.elapsedMs} ms - no waiting, no approval
+              {tr(`Diagnosis ready in ${diagnosis.elapsedMs} ms - no waiting, no approval`)}
             </span>
 
             <h3 className="mt-3 text-xl sm:text-2xl font-bold leading-snug break-words">
-              {diagnosis.primary.name}
+              {tr(diagnosis.primary.name)}
             </h3>
 
             <p className="text-sm text-primary-100 mt-1">
-              Crop: {diagnosis.cropName} · Type: {diagnosis.primary.type}
+              {tr(`Crop: ${diagnosis.cropName} · Type: ${diagnosis.primary.type}`)}
             </p>
           </div>
 
           <div className="shrink-0 text-center px-4 py-3 rounded-xl bg-white/10 border border-white/20">
             <div className="text-3xl font-bold">{diagnosis.confidence}%</div>
             <div className="text-[10px] uppercase tracking-wide text-primary-100">
-              Match
+              {tr('Match')}
             </div>
           </div>
         </div>
 
         <p className="mt-4 text-sm text-primary-50/90 leading-relaxed">
-          {diagnosis.headline}
+          {tr(diagnosis.headline)}
         </p>
       </div>
 
       {/* Severity + health strip */}
       <div className="grid sm:grid-cols-3 gap-3 p-5 sm:p-6 bg-cream/60 border-b border-gray-100">
         <div>
-          <div className="text-[11px] text-muted mb-1">Severity</div>
+          <div className="text-[11px] text-muted mb-1">{tr('Severity')}</div>
           <span className={`badge ${severityStyle[diagnosis.severity]}`}>
-            {diagnosis.severity}
+            {t(severityKey[diagnosis.severity])}
           </span>
         </div>
 
         <div>
           <div className="text-[11px] text-muted mb-1">
-            Crop health score
+            {tr('Crop health score')}
           </div>
           <div className="flex items-center gap-2">
             <div className="flex-1 h-2 rounded-full bg-gray-200 overflow-hidden">
@@ -205,13 +217,13 @@ export default function DiagnosisPanel({
         </div>
 
         <div>
-          <div className="text-[11px] text-muted mb-1">Analyzed</div>
+          <div className="text-[11px] text-muted mb-1">{tr('Analyzed')}</div>
           <div className="text-xs font-medium text-ink">
             {metrics.frames > 1
-              ? `${metrics.frames} video frames`
-              : '1 photo'}
+              ? tr(`${metrics.frames} video frames`)
+              : tr('1 photo')}
             {' · '}
-            local on-device scan
+            {tr('local on-device scan')}
           </div>
         </div>
       </div>
@@ -223,14 +235,14 @@ export default function DiagnosisPanel({
           title="What the scan measured"
         >
           <div className="grid sm:grid-cols-2 gap-x-6 gap-y-3">
-            <MetricBar label="Healthy green tissue" value={metrics.green} color="bg-emerald-500" />
-            <MetricBar label="Yellowing (chlorosis)" value={metrics.yellow} color="bg-yellow-400" />
-            <MetricBar label="Brown / necrotic tissue" value={metrics.brown} color="bg-amber-700" />
-            <MetricBar label="Dark / black lesions" value={metrics.dark} color="bg-gray-800" />
-            <MetricBar label="Grey-white coating" value={metrics.white} color="bg-gray-300" />
-            <MetricBar label="Orange / rust pustules" value={metrics.orange} color="bg-orange-500" />
-            <MetricBar label="Purple-black discolouration" value={metrics.purple} color="bg-purple-700" />
-            <MetricBar label="Spot clusters" value={metrics.lesionDensity} color="bg-red-500" />
+            <MetricBar label={tr('Healthy green tissue')} value={metrics.green} color="bg-emerald-500" />
+            <MetricBar label={tr('Yellowing (chlorosis)')} value={metrics.yellow} color="bg-yellow-400" />
+            <MetricBar label={tr('Brown / necrotic tissue')} value={metrics.brown} color="bg-amber-700" />
+            <MetricBar label={tr('Dark / black lesions')} value={metrics.dark} color="bg-gray-800" />
+            <MetricBar label={tr('Grey-white coating')} value={metrics.white} color="bg-gray-300" />
+            <MetricBar label={tr('Orange / rust pustules')} value={metrics.orange} color="bg-orange-500" />
+            <MetricBar label={tr('Purple-black discolouration')} value={metrics.purple} color="bg-purple-700" />
+            <MetricBar label={tr('Spot clusters')} value={metrics.lesionDensity} color="bg-red-500" />
           </div>
 
           <div className="mt-4">
@@ -244,12 +256,12 @@ export default function DiagnosisPanel({
           title="Symptoms this diagnosis is based on"
         >
           <p className="text-sm text-ink/85 leading-relaxed">
-            {diagnosis.primary.symptoms}
+            {tr(diagnosis.primary.symptoms)}
           </p>
 
           <p className="text-sm text-ink/85 leading-relaxed mt-3">
-            <span className="font-semibold text-ink">Why it happens: </span>
-            {diagnosis.primary.causes}
+            <span className="font-semibold text-ink">{tr('Why it happens:')} </span>
+            {tr(diagnosis.primary.causes)}
           </p>
         </Section>
 
@@ -277,9 +289,7 @@ export default function DiagnosisPanel({
           <Bullets items={diagnosis.chemical} />
 
           <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3">
-            Doses above are the usual label rates. Always read the pack label,
-            wear gloves and a mask, and respect the pre-harvest interval. Never
-            mix two products unless the label allows it.
+            {tr('Doses above are the usual label rates. Always read the pack label, wear gloves and a mask, and respect the pre-harvest interval. Never mix two products unless the label allows it.')}
           </div>
         </Section>
 
@@ -289,7 +299,7 @@ export default function DiagnosisPanel({
           title="Water and field management"
         >
           <p className="text-sm text-ink/85 leading-relaxed">
-            {diagnosis.primary.waterManagement}
+            {tr(diagnosis.primary.waterManagement)}
           </p>
         </Section>
 
@@ -299,7 +309,7 @@ export default function DiagnosisPanel({
           title="Prevention from the next season"
         >
           <p className="text-sm text-ink/85 leading-relaxed">
-            {diagnosis.primary.prevention}
+            {tr(diagnosis.primary.prevention)}
           </p>
         </Section>
 
@@ -325,13 +335,13 @@ export default function DiagnosisPanel({
                 >
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-sm font-medium text-ink">
-                      {alt.name}
+                      {tr(alt.name)}
                     </span>
                     <span className="badge bg-gray-100 text-ink/70">
                       {alt.confidence}%
                     </span>
                   </div>
-                  <p className="text-xs text-muted mt-1">{alt.reason}</p>
+                  <p className="text-xs text-muted mt-1">{tr(alt.reason)}</p>
                 </div>
               ))}
             </div>
@@ -342,7 +352,7 @@ export default function DiagnosisPanel({
         <div className="mt-6 flex flex-wrap gap-3">
           <button type="button" onClick={copyReport} className="btn-outline text-xs">
             {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-            {copied ? 'Report copied' : 'Copy full report'}
+            {copied ? tr('Report copied') : tr('Copy full report')}
           </button>
 
           <button
@@ -351,16 +361,12 @@ export default function DiagnosisPanel({
             className="btn-outline text-xs"
           >
             <Download className="w-4 h-4" />
-            Download as text
+            {tr('Download as text')}
           </button>
         </div>
 
         <p className="mt-4 text-[11px] text-muted leading-relaxed">
-          This diagnosis is generated instantly on your device from the photo or
-          video you uploaded, compared against the site's crop disease knowledge
-          base. It is an AI-assisted screening, not a laboratory test - if the
-          problem keeps spreading, show this report to your local KVK or
-          agriculture officer.
+          {tr("This diagnosis is generated instantly on your device from the photo or video you uploaded, compared against the site's crop disease knowledge base. It is an AI-assisted screening, not a laboratory test - if the problem keeps spreading, show this report to your local KVK or agriculture officer.")}
         </p>
       </div>
     </div>

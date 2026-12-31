@@ -1,6 +1,7 @@
 import {
   createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode,
 } from 'react';
+import { translateBlock, translateValue } from './localTranslate';
 
 export type LanguageCode = 'en' | 'hi' | 'mr';
 
@@ -57,8 +58,16 @@ export const en = {
   expertPrevention: 'Prevention',
   expertFertilizer: 'Fertilizer use or not',
   expertWater: 'Water level - how much',
+  severityLow: 'Low',
+  severityModerate: 'Moderate',
+  severityHigh: 'High',
+  severitySevere: 'Severe',
   homeBadge: 'Trusted farming support for every season',
-  homeWelcome: '{brand}',
+  homeWelcome: 'Welcome to {brand}',
+  homeFeatureWeather: 'Real-time Weather',
+  homeFeatureCrop: 'Crop Health',
+  homeFeatureSoil: 'Soil Analysis',
+  homeFeatureYield: 'Smart Yield',
   homeTagline: 'Your Farming Support Partner',
   homeDesc: 'Get weather updates, discover seasonal crops, learn about crop diseases, improve soil health, and get instant solutions for crop problems - all in one place.',
   homeGetStarted: 'Get Started',
@@ -178,8 +187,10 @@ const translations: Record<LanguageCode, Translation> = {
     successTitle: 'रिपोर्ट सफलतापूर्वक जमा हुई',
     expertTitle: 'तुरंत समाधान', expertSymptoms: 'लक्षण', expertCause: 'कारण', expertPrevention: 'रोकथाम',
     expertFertilizer: 'उर्वरक उपयोग करें या नहीं', expertWater: 'पानी की मात्रा - कितना',
+    severityLow: 'कमी', severityModerate: 'मध्यम', severityHigh: 'अधिक', severitySevere: 'गंभीर',
     homeBadge: 'हर मौसम के लिए भरोसेमंद कृषि सहायता',
-    homeWelcome: '{brand}',
+    homeWelcome: '{brand} में आपका स्वागत है',
+    homeFeatureWeather: 'रीयल-टाइम मौसम', homeFeatureCrop: 'फसल स्वास्थ्य', homeFeatureSoil: 'मिट्टी विश्लेषण', homeFeatureYield: 'स्मार्ट उपज',
     homeTagline: 'आपका कृषि सहायता साथी',
     homeDesc: 'मौसम की जानकारी पाएं, मौसमी फसलें जानें, फसल रोग सीखें, मिट्टी की सेहत सुधारें और फसल समस्याओं का तुरंत समाधान पाएं - सब एक ही जगह।',
     homeGetStarted: 'शुरू करें',
@@ -292,9 +303,11 @@ const translations: Record<LanguageCode, Translation> = {
     next: 'पुढे', back: 'मागे', cancel: 'रद्द करा', submitReport: 'अहवाल सबमिट करा', saveDraft: 'मसुदा जतन करा',
     successTitle: 'अहवाल यशस्वीरित्या सबमिट झाला',
     expertTitle: 'त्वरित उपाय', expertSymptoms: 'लक्षणे', expertCause: 'कारण', expertPrevention: 'प्रतिबंध',
-    expertFertilizer: 'खेत वापरावे की नाही', expertWater: 'पाण्याचे प्रमाण - किती',
+    expertFertilizer: 'खत वापरावे की नाही', expertWater: 'पाण्याचे प्रमाण - किती',
+    severityLow: 'कमी', severityModerate: 'मध्यम', severityHigh: 'जास्त', severitySevere: 'गंभीर',
     homeBadge: 'प्रत्येक हंगामासाठी विश्वासार्ह शेती सहाय्य',
-    homeWelcome: '{brand}',
+    homeWelcome: '{brand} मध्ये तुमचे स्वागत आहे',
+    homeFeatureWeather: 'थेट हवामान', homeFeatureCrop: 'पीक आरोग्य', homeFeatureSoil: 'माती विश्लेषण', homeFeatureYield: 'स्मार्ट उत्पादन',
     homeTagline: 'तुमचा शेती सहाय्यक साथीदार',
     homeDesc: 'हवामानाची माहिती मिळवा, हंगामी पिके जाणून घ्या, पिकांचे रोग शिका, जमिनीचे आरोग्य सुधारा आणि पीक समस्यांवर त्वरित उपाय मिळवा - सर्व एकाच ठिकाणी.',
     homeGetStarted: 'सुरुवात करा',
@@ -440,6 +453,10 @@ interface LanguageContextValue {
   lang: LanguageCode;
   setLang: (lang: LanguageCode) => void;
   t: (key: TranslationKey) => string;
+  /** Translate any English sentence or generated report text into the current language. */
+  tr: (source: string) => string;
+  /** Translate a multi-line block, such as copied or downloaded report text. */
+  trBlock: (source: string) => string;
   option: LanguageOption;
 }
 
@@ -450,6 +467,27 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // translated from the same local dictionary, so no part of the page can be
   // left in a different language.
   const [lang, setLangState] = useState<LanguageCode>(readSavedLanguage);
+  const [dictionary, setDictionary] = useState<{ lang: LanguageCode; dict: LocalDictionary } | null>(() => {
+    const loaded = getLoadedTranslations();
+    const initial = readSavedLanguage();
+    return loaded && initial !== 'en' ? { lang: initial, dict: loaded[initial] ?? {} } : null;
+  });
+
+  // Load the page dictionary for the chosen language. Components that use tr()
+  // re-render when it is ready, so generated report text never shows English.
+  useEffect(() => {
+    if (lang === 'en') {
+      setDictionary(null);
+      return;
+    }
+    let active = true;
+    void loadTranslations().then((loaded) => {
+      if (active) setDictionary({ lang, dict: loaded[lang] ?? {} });
+    });
+    return () => {
+      active = false;
+    };
+  }, [lang]);
 
   useEffect(() => {
     const option = LANGUAGES.find((l) => l.code === lang);
@@ -468,22 +506,34 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   // Wait for the dictionary before switching, so the selector text and all
   // page text change together instead of in two steps.
   const setLang = useCallback((next: LanguageCode) => {
-    if (next === 'en' || getLoadedTranslations()) {
+    const apply = (loaded: LocalTranslations | null) => {
+      setDictionary(
+        loaded && next !== 'en' ? { lang: next, dict: loaded[next] ?? {} } : null
+      );
       saveLanguage(next);
       setLangState(next);
+    };
+    if (next === 'en' || getLoadedTranslations()) {
+      apply(getLoadedTranslations());
       return;
     }
-    void loadTranslations().then(() => {
-      saveLanguage(next);
-      setLangState(next);
-    });
+    void loadTranslations().then((loaded) => apply(loaded));
   }, []);
 
   const t = useCallback((key: TranslationKey) => translations[lang][key] || en[key], [lang]);
+  const activeDict = dictionary && dictionary.lang === lang ? dictionary.dict : null;
+  const tr = useCallback(
+    (source: string) => (lang === 'en' || !activeDict ? source : translateValue(source, lang, activeDict)),
+    [lang, activeDict]
+  );
+  const trBlock = useCallback(
+    (source: string) => (lang === 'en' || !activeDict ? source : translateBlock(source, lang, activeDict)),
+    [lang, activeDict]
+  );
   const option = useMemo(() => LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0], [lang]);
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t, option }}>
+    <LanguageContext.Provider value={{ lang, setLang, t, tr, trBlock, option }}>
       {children}
     </LanguageContext.Provider>
   );

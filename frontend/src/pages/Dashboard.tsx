@@ -310,7 +310,7 @@ export default function Dashboard() {
 
 
 
-  const { lang } = useLanguage();
+  const { lang, t, tr } = useLanguage();
 
   const { location } = useLocationContext();
 
@@ -1751,7 +1751,7 @@ export default function Dashboard() {
 
                                             <p className="text-xs text-muted mt-1">
 
-                        {[report.village, report.district, stateLabel(report.state ?? '', 'en')]
+                        {[report.village, report.district, stateLabel(report.state ?? '', lang)]
 
                           .filter(Boolean)
 
@@ -1781,7 +1781,7 @@ export default function Dashboard() {
 
 
 
-                          Likely: {diagnosis.primary.name}
+                          {tr('Likely:')} {tr(diagnosis.primary.name)}
 
 
 
@@ -1789,7 +1789,7 @@ export default function Dashboard() {
 
 
 
-                          {diagnosis.confidence}% match
+                          {diagnosis.confidence}% {tr('match')}
 
 
 
@@ -1797,7 +1797,16 @@ export default function Dashboard() {
 
 
 
-                          {diagnosis.severity} severity
+                          {t(
+                            diagnosis.severity === 'Low'
+                              ? 'severityLow'
+                              : diagnosis.severity === 'Moderate'
+                                ? 'severityModerate'
+                                : diagnosis.severity === 'High'
+                                  ? 'severityHigh'
+                                  : 'severitySevere'
+                          )}{' '}
+                          {tr('severity')}
 
 
 
@@ -2229,7 +2238,7 @@ export default function Dashboard() {
 
                 <p className="text-muted">
 
-                  State: {selected.state ? stateLabel(selected.state, 'en') : 'Not provided'}
+                  State: {selected.state ? stateLabel(selected.state, lang) : 'Not provided'}
 
                 </p>
 
