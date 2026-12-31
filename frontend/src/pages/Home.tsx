@@ -9,6 +9,7 @@ import { IMG } from '@/data/knowledge';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/lib/i18n';
 import HomeVideoGallery from '@/components/HomeVideoGallery';
+import LanguageSelector from '@/components/LanguageSelector';
 
 const SERVICES = [
   {
@@ -85,6 +86,9 @@ export default function Home() {
     <div>
       {/* Hero - forest and gold split layout */}
       <section className="km-hero relative overflow-hidden bg-primary-900">
+        <div className="absolute top-6 right-6 sm:right-8 flex items-center gap-2">
+          <LanguageSelector />
+        </div>
         <div className="pointer-events-none absolute -top-40 -left-40 w-[34rem] h-[34rem] rounded-full bg-primary-500/20 blur-3xl" />
         <div className="pointer-events-none absolute top-1/4 right-0 w-[30rem] h-[30rem] rounded-full bg-accent-400/10 blur-3xl" />
         <GoldBotanical className="pointer-events-none absolute -left-24 -bottom-28 w-[26rem] h-[26rem] opacity-60" />
