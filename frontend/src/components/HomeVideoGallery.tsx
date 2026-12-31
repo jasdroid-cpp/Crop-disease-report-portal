@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Play, Leaf, Sprout } from 'lucide-react';
+import { useLanguage, type TranslationKey } from '@/lib/i18n';
 
 interface GalleryVideo {
   src: string;
   poster: string;
-  title: string;
-  description: string;
-  tag: string;
+  title: TranslationKey;
+  description: TranslationKey;
+  tag: TranslationKey;
 }
 
 // The three farming videos uploaded to this project (HD portrait clips).
@@ -15,30 +16,29 @@ const VIDEOS: GalleryVideo[] = [
   {
     src: '/videos/video3.mp4',
     poster: '/videos/video3.jpg',
-    title: 'Harvest and Post-Harvest Care',
-    description:
-      'Learn how to harvest at the right time and store your produce safely to reduce losses.',
-    tag: 'Harvest',
+    title: 'galleryVideo1Title',
+    description: 'galleryVideo1Desc',
+    tag: 'galleryVideo1Tag',
   },
   {
     src: '/videos/video2.mp4',
     poster: '/videos/video2.jpg',
-    title: 'Crop Care Through the Season',
-    description:
-      'Simple tips for watering, weeding and watching crop health from sowing to the harvest season.',
-    tag: 'Crop Care',
+    title: 'galleryVideo2Title',
+    description: 'galleryVideo2Desc',
+    tag: 'galleryVideo2Tag',
   },
   {
     src: '/videos/video1.mp4',
     poster: '/videos/video1.jpg',
-    title: 'Modern Farming Techniques',
-    description:
-      'A practical walkthrough of everyday field techniques that help you prepare land, sow and care for your crop.',
-    tag: 'Field Techniques',
+    title: 'galleryVideo3Title',
+    description: 'galleryVideo3Desc',
+    tag: 'galleryVideo3Tag',
   },
 ];
 
 export default function HomeVideoGallery() {
+  const { t } = useLanguage();
+  const tb = (key: TranslationKey) => t(key).replace('{brand}', t('brandName'));
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [started, setStarted] = useState<boolean[]>([false, false, false]);
   const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
@@ -80,14 +80,13 @@ export default function HomeVideoGallery() {
         >
           <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/25 px-4 py-1.5 text-xs font-semibold text-primary-100 backdrop-blur">
             <Sprout className="w-3.5 h-3.5 text-accent-400" />
-            KrishiMitra Video Gallery
+            {tb('galleryBadge')}
           </span>
           <h2 className="mt-5 text-3xl sm:text-4xl font-bold text-white leading-tight">
-            Learn Smart Farming with KrishiMitra
+            {tb('galleryTitle')}
           </h2>
           <p className="mt-3 text-primary-100 leading-relaxed">
-            Explore helpful farming videos, discover better techniques and improve your
-            agricultural knowledge.
+            {t('galleryDesc')}
           </p>
         </motion.div>
 
@@ -119,22 +118,22 @@ export default function HomeVideoGallery() {
                       onPlay={() => handlePlay(index)}
                       onPause={() => setActiveIndex((cur) => (cur === index ? null : cur))}
                       className="home-video-media absolute inset-0 w-full h-full bg-black"
-                      title={video.title}
+                      title={t(video.title)}
                     >
-                      Your browser does not support the video tag.
+                      {t('galleryControlsNote')}
                     </video>
                   ) : (
                     <>
                       <img
                         src={video.poster}
-                        alt={video.title}
+                        alt={t(video.title)}
                         loading="lazy"
                         className="absolute inset-0 w-full h-full object-cover"
                       />
                       <button
                         type="button"
                         onClick={() => playVideo(index)}
-                        aria-label={`Play video: ${video.title}`}
+                        aria-label={t('galleryWatch')}
                         className="absolute inset-0 z-10 flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
                       >
                         <span className="w-16 h-16 rounded-full bg-white/95 shadow-card-hover flex items-center justify-center transition-transform duration-300 group-hover:scale-110">
@@ -146,19 +145,19 @@ export default function HomeVideoGallery() {
 
                   <span className="pointer-events-none absolute top-3 left-3 z-20 inline-flex items-center gap-1.5 rounded-full bg-primary-900/75 backdrop-blur px-3 py-1 text-[11px] font-semibold text-white">
                     <Leaf className="w-3 h-3 text-accent-400" />
-                    {video.tag}
+                    {t(video.tag)}
                   </span>
                 </div>
 
                 <div className="p-5 sm:p-6 flex-1 flex flex-col">
                   <span className="text-xs font-semibold uppercase tracking-wide text-primary-700">
-                    {video.tag}
+                    {t(video.tag)}
                   </span>
                   <h3 className="mt-1.5 text-lg font-semibold text-ink group-hover:text-primary-700 transition-colors duration-300">
-                    {video.title}
+                    {t(video.title)}
                   </h3>
                   <p className="mt-2 text-sm text-muted leading-relaxed flex-1">
-                    {video.description}
+                    {t(video.description)}
                   </p>
                   <button
                     type="button"
@@ -168,7 +167,7 @@ export default function HomeVideoGallery() {
                     <span className="w-7 h-7 rounded-full bg-primary-50 flex items-center justify-center group-hover:bg-accent-400 transition-colors duration-300">
                       <Play className="w-3.5 h-3.5 fill-current" />
                     </span>
-                    {isActive ? 'Playing' : 'Watch video'}
+                    {isActive ? t('galleryPlaying') : t('galleryWatch')}
                   </button>
                 </div>
               </motion.article>
@@ -177,7 +176,7 @@ export default function HomeVideoGallery() {
         </div>
 
         <p className="mt-8 text-xs text-primary-200/90 text-center">
-          Use the player controls to play, pause, change the volume, or watch in fullscreen.
+          {t('galleryControlsNote')}
         </p>
       </div>
     </section>

@@ -7,38 +7,36 @@ import {
 } from 'lucide-react';
 import { IMG } from '@/data/knowledge';
 import { useAuth } from '@/context/AuthContext';
-import { useLanguage } from '@/lib/i18n';
+import { useLanguage, type TranslationKey } from '@/lib/i18n';
 import HomeVideoGallery from '@/components/HomeVideoGallery';
-import LanguageSelector from '@/components/LanguageSelector';
 
 const SERVICES = [
-  {
-    to: '/weather', icon: CloudSun, title: 'Weather, Soil & Climate',
-    desc: 'Check live weather, 5-day forecast and understand six major Indian soil types.',
-  },
-  {
-    to: '/season-crop', icon: CalendarDays, title: 'Season Crop',
-    desc: 'Discover suitable crops, vegetables and fruits by month, season and region.',
-  },
-  {
-    to: '/fertilizer', icon: FlaskConical, title: 'Fertilizer Guide',
-    desc: 'Learn about nutrients, fertilizers by growth stage, and natural soil care.',
-  },
-  {
-    to: '/disease', icon: Bug, title: 'Crop Disease',
-    desc: 'Search a library of crop diseases with symptoms, causes and prevention.',
-  },
-  {
-    to: '/report', icon: FileUp, title: 'Report a Problem',
-    desc: 'Upload a crop photo or video and get an instant crop diagnosis.'
-  },
-];
+  { to: '/weather', icon: CloudSun, title: 'serviceWeatherTitle', desc: 'serviceWeatherDesc' },
+  { to: '/season-crop', icon: CalendarDays, title: 'serviceSeasonTitle', desc: 'serviceSeasonDesc' },
+  { to: '/fertilizer', icon: FlaskConical, title: 'serviceFertilizerTitle', desc: 'serviceFertilizerDesc' },
+  { to: '/disease', icon: Bug, title: 'serviceDiseaseTitle', desc: 'serviceDiseaseDesc' },
+  { to: '/report', icon: FileUp, title: 'serviceReportTitle', desc: 'serviceReportDesc' },
+] as const;
 
 const HERO_FEATURES = [
   { icon: CloudSun, key: 'homeFeatureWeather' },
   { icon: Leaf, key: 'homeFeatureCrop' },
   { icon: FlaskConical, key: 'homeFeatureSoil' },
   { icon: TrendingUp, key: 'homeFeatureYield' },
+] as const;
+
+const STATS = [
+  { num: '5', label: 'homeStatServices' },
+  { num: '6', label: 'homeStatSoils' },
+  { num: '24x7', label: 'homeStatAccess' },
+] as const;
+
+const WHY = [
+  { icon: BookOpen, title: 'homeWhy1Title', desc: 'homeWhy1Desc' },
+  { icon: CloudRainWind, title: 'homeWhy2Title', desc: 'homeWhy2Desc' },
+  { icon: Zap, title: 'homeWhy3Title', desc: 'homeWhy3Desc' },
+  { icon: FileUp, title: 'homeWhy4Title', desc: 'homeWhy4Desc' },
+  { icon: CheckCircle2, title: 'homeWhy5Title', desc: 'homeWhy5Desc' },
 ] as const;
 
 function GoldBotanical({ className = '' }: { className?: string }) {
@@ -70,25 +68,17 @@ function GoldBotanical({ className = '' }: { className?: string }) {
   );
 }
 
-const WHY = [
-  { icon: BookOpen, title: 'Easy farming information', desc: 'Simple language, clear guides - designed for every farmer.' },
-  { icon: CloudRainWind, title: 'Crop-specific guidance', desc: 'Advice filtered by your crop, season, soil and region.' },
-  { icon: Zap, title: 'Instant crop diagnosis', desc: 'Upload a photo or video and see the likely problem and solution right away.' },
-  { icon: FileUp, title: 'Saved report history', desc: 'Every report and its photo or solution stays in your dashboard.' },
-  { icon: CheckCircle2, title: 'Accessible farming resources', desc: 'Works on any phone - no special app or training needed.' },
-];
-
 export default function Home() {
   const { profile } = useAuth();
   const { t } = useLanguage();
+
+  // Some titles have the brand name as a placeholder.
+  const tb = (key: TranslationKey) => t(key).replace('{brand}', t('brandName'));
 
   return (
     <div>
       {/* Hero - forest and gold split layout */}
       <section className="km-hero relative overflow-hidden bg-primary-900">
-        <div className="absolute top-6 right-6 sm:right-8 flex items-center gap-2">
-          <LanguageSelector />
-        </div>
         <div className="pointer-events-none absolute -top-40 -left-40 w-[34rem] h-[34rem] rounded-full bg-primary-500/20 blur-3xl" />
         <div className="pointer-events-none absolute top-1/4 right-0 w-[30rem] h-[30rem] rounded-full bg-accent-400/10 blur-3xl" />
         <GoldBotanical className="pointer-events-none absolute -left-24 -bottom-28 w-[26rem] h-[26rem] opacity-60" />
@@ -106,7 +96,7 @@ export default function Home() {
               </span>
 
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.6rem] xl:text-[4.25rem] font-extrabold leading-[1.1] tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]">
-                {t('homeWelcome').replace('{brand}', t('brandName'))}
+                {tb('homeWelcome')}
               </h1>
 
               <p className="mt-5 text-xl sm:text-2xl lg:text-3xl font-bold text-accent-400 tracking-wide drop-shadow-[0_1px_8px_rgba(0,0,0,0.2)]">
@@ -152,7 +142,7 @@ export default function Home() {
                 <div className="relative aspect-[3/4] rounded-[2.15rem] overflow-hidden bg-primary-950">
                   <img
                     src={IMG.riceFieldHd}
-                    alt="Vibrant green rice field under a blue sky"
+                    alt={t('homeHeroImageAlt')}
                     width={1600}
                     height={1100}
                     loading="eager"
@@ -170,28 +160,15 @@ export default function Home() {
       <section className="container-page py-16 sm:py-20">
         <div className="grid lg:grid-cols-2 gap-10 items-center">
           <motion.div initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
-            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">About <span className="notranslate" translate="no">{t('brandName')}</span></span>
-            <h2 className="section-title mt-3">Empowering Farmers with Smart Farming Solutions</h2>
-            <p className="mt-4 text-muted leading-relaxed">
-              <span className="notranslate" translate="no">{t('brandName')}</span> brings essential farming knowledge to your fingertips. Farmers often struggle to find
-              reliable information about weather, soil, crop selection, fertilizers and plant diseases - and
-              quick advice can be hard to find.
-            </p>
-            <p className="mt-3 text-muted leading-relaxed">
-              <span className="notranslate" translate="no">{t('brandName')}</span> solves this by combining live weather, a seasonal crop calendar, fertilizer and soil
-              guides, a searchable disease library, and an instant crop check from a photo or video.
-              This helps you make better farming decisions - what to sow, when to sow, how to protect your crop,
-              and where to turn when something goes wrong.
-            </p>
+            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">{t('homeAboutLabel')} {t('brandName')}</span>
+            <h2 className="section-title mt-3">{t('homeAboutTitle')}</h2>
+            <p className="mt-4 text-muted leading-relaxed">{tb('homeAboutP1')}</p>
+            <p className="mt-3 text-muted leading-relaxed">{tb('homeAboutP2')}</p>
             <div className="mt-6 grid sm:grid-cols-3 gap-4">
-              {[
-                { num: '5', label: 'Farming services' },
-                { num: '6', label: 'Soil types explained' },
-                { num: '24x7', label: 'Report access' },
-              ].map((s) => (
+              {STATS.map((s) => (
                 <div key={s.label} className="card p-4 text-center">
                   <div className="text-2xl font-bold text-primary-700">{s.num}</div>
-                  <div className="text-xs text-muted mt-1">{s.label}</div>
+                  <div className="text-xs text-muted mt-1">{t(s.label)}</div>
                 </div>
               ))}
             </div>
@@ -200,14 +177,14 @@ export default function Home() {
             initial={{ opacity: 0, x: 20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
             className="relative"
           >
-            <img src={IMG.farmerFieldHd} alt="Farmers working in a green field" width={1600} height={1100} loading="lazy" className="rounded-3xl shadow-card-hover w-full object-cover aspect-[4/3]" />
+            <img src={IMG.farmerFieldHd} alt={t('homeFarmerImageAlt')} width={1600} height={1100} loading="lazy" className="rounded-3xl shadow-card-hover w-full object-cover aspect-[4/3]" />
             <div className="absolute -bottom-5 left-6 right-6 sm:left-10 sm:right-auto card p-4 flex items-center gap-4 shadow-card-hover">
               <span className="w-11 h-11 rounded-xl bg-primary-50 flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6 text-primary-700" />
               </span>
               <div>
-                <div className="text-sm font-semibold text-ink">Simple, farmer-first design</div>
-                <div className="text-xs text-muted">Large buttons, clear language, works on mobile</div>
+                <div className="text-sm font-semibold text-ink">{t('homeDesignTitle')}</div>
+                <div className="text-xs text-muted">{t('homeDesignDesc')}</div>
               </div>
             </div>
           </motion.div>
@@ -221,9 +198,9 @@ export default function Home() {
       <section id="services" className="bg-white py-16 sm:py-20 scroll-mt-20">
         <div className="container-page">
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">Our Services</span>
-            <h2 className="section-title mt-3">Everything your farm needs, in one place</h2>
-            <p className="mt-3 text-muted">Five services on this page - plus more through the main navigation above.</p>
+            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">{t('homeServicesLabel')}</span>
+            <h2 className="section-title mt-3">{t('homeServicesTitle')}</h2>
+            <p className="mt-3 text-muted">{t('homeServicesDesc')}</p>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {SERVICES.map((s, i) => (
@@ -236,10 +213,10 @@ export default function Home() {
                   <span className="inline-flex w-12 h-12 rounded-xl bg-primary-50 items-center justify-center mb-4 group-hover:bg-primary-900 transition-colors">
                     <s.icon className="w-6 h-6 text-primary-700 group-hover:text-accent-400 transition-colors" />
                   </span>
-                  <h3 className="text-lg font-semibold text-ink">{s.title}</h3>
-                  <p className="mt-2 text-sm text-muted leading-relaxed">{s.desc}</p>
+                  <h3 className="text-lg font-semibold text-ink">{t(s.title)}</h3>
+                  <p className="mt-2 text-sm text-muted leading-relaxed">{t(s.desc)}</p>
                   <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary-700">
-                    Open service <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                    {t('homeOpenService')} <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                   </span>
                 </Link>
               </motion.div>
@@ -253,11 +230,11 @@ export default function Home() {
         <div className="grid lg:grid-cols-2 gap-10 items-center">
           <motion.img
             initial={{ opacity: 0, scale: 0.97 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.5 }}
-            src={IMG.riceFieldHd} alt="Farmer in a paddy field" width={1600} height={1100} loading="lazy" className="rounded-3xl shadow-card w-full object-cover aspect-[4/3]"
+            src={IMG.riceFieldHd} alt={t('homeWhyImageAlt')} width={1600} height={1100} loading="lazy" className="rounded-3xl shadow-card w-full object-cover aspect-[4/3]"
           />
           <div>
-            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">Why Choose <span className="notranslate" translate="no">{t('brandName')}</span>?</span>
-            <h2 className="section-title mt-3">Built with farmers, for farmers</h2>
+            <span className="text-sm font-semibold text-primary-700 uppercase tracking-wide">{tb('homeWhyLabel')}</span>
+            <h2 className="section-title mt-3">{t('homeWhyTitle')}</h2>
             <ul className="mt-6 space-y-5">
               {WHY.map((w) => (
                 <li key={w.title} className="flex gap-4">
@@ -265,8 +242,8 @@ export default function Home() {
                     <w.icon className="w-5 h-5 text-primary-700" />
                   </span>
                   <div>
-                    <div className="font-semibold text-ink">{w.title}</div>
-                    <div className="text-sm text-muted mt-0.5">{w.desc}</div>
+                    <div className="font-semibold text-ink">{t(w.title)}</div>
+                    <div className="text-sm text-muted mt-0.5">{t(w.desc)}</div>
                   </div>
                 </li>
               ))}
@@ -278,19 +255,17 @@ export default function Home() {
       {/* CTA */}
       <section className="container-page pb-16 sm:pb-20">
         <div className="relative rounded-3xl overflow-hidden">
-          <img src={IMG.leafSpots} alt="Close-up of a diseased crop leaf with spots" width={940} height={650} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+          <img src={IMG.leafSpots} alt={t('homeCtaImageAlt')} width={940} height={650} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
           <div className="absolute inset-0 bg-primary-900/90" />
           <div className="relative px-6 py-14 sm:px-14 text-center">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/25 px-4 py-1.5 text-xs font-medium text-primary-100 mb-5">
               <AlertTriangle className="w-3.5 h-3.5 text-accent-400" />
-              Problem in your field right now?
+              {t('homeCtaBadge')}
             </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-white">Facing a Crop Problem?</h2>
-            <p className="mt-3 text-primary-100 max-w-xl mx-auto">
-              Upload a photo or video of your crop problem and get an instant solution.
-            </p>
+            <h2 className="text-3xl sm:text-4xl font-bold text-white">{t('homeCtaTitle')}</h2>
+            <p className="mt-3 text-primary-100 max-w-xl mx-auto">{t('homeCtaDesc')}</p>
             <Link to="/report" className="btn-accent !px-8 !py-3 text-base mt-8 inline-flex">
-              <FileUp className="w-5 h-5" /> Report a Problem
+              <FileUp className="w-5 h-5" /> {t('homeCtaButton')}
             </Link>
           </div>
         </div>
