@@ -35,11 +35,11 @@ const SERVICES = [
 ];
 
 const HERO_FEATURES = [
-  { icon: CloudSun, label: 'Real-time Weather' },
-  { icon: Leaf, label: 'Crop Health' },
-  { icon: FlaskConical, label: 'Soil Analysis' },
-  { icon: TrendingUp, label: 'Smart Yield' },
-];
+  { icon: CloudSun, key: 'homeFeatureWeather' },
+  { icon: Leaf, key: 'homeFeatureCrop' },
+  { icon: FlaskConical, key: 'homeFeatureSoil' },
+  { icon: TrendingUp, key: 'homeFeatureYield' },
+] as const;
 
 function GoldBotanical({ className = '' }: { className?: string }) {
   return (
@@ -102,44 +102,42 @@ export default function Home() {
             >
               <span className="inline-flex items-center gap-2 rounded-full km-glass px-4 py-2 text-xs font-medium text-primary-50/95 mb-7">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent-400 shadow-[0_0_10px_rgba(243,201,105,0.9)]" aria-hidden="true" />
-                <span className="notranslate" translate="no">Trusted farming support for every season</span>
+                <span>{t('homeBadge')}</span>
               </span>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.6rem] xl:text-[4.25rem] font-extrabold leading-[1.1] tracking-tight text-white notranslate drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]" translate="no" data-keep-original>
-                Welcome to KrishiMitra
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.6rem] xl:text-[4.25rem] font-extrabold leading-[1.1] tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.25)]">
+                {t('homeWelcome').replace('{brand}', t('brandName'))}
               </h1>
 
-              <p className="mt-5 text-xl sm:text-2xl lg:text-3xl font-bold text-accent-400 tracking-wide notranslate drop-shadow-[0_1px_8px_rgba(0,0,0,0.2)]" translate="no" data-keep-original>
-                Your Farming Support Partner
+              <p className="mt-5 text-xl sm:text-2xl lg:text-3xl font-bold text-accent-400 tracking-wide drop-shadow-[0_1px_8px_rgba(0,0,0,0.2)]">
+                {t('homeTagline')}
               </p>
-              <p className="mt-5 max-w-2xl text-base sm:text-lg lg:text-xl text-white leading-relaxed notranslate" translate="no" data-keep-original>
-                Get weather updates, discover seasonal crops, learn about crop diseases, improve soil health, and get instant solutions for crop problems – all in one place.
+              <p className="mt-5 max-w-2xl text-base sm:text-lg lg:text-xl text-white leading-relaxed">
+                {t('homeDesc')}
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <Link
                   to={profile ? '/dashboard' : '/register'}
-                  className="km-btn-gold inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-base font-semibold notranslate"
-                  translate="no"
+                  className="km-btn-gold inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-base font-semibold"
                 >
                   {t('homeGetStarted')} <ArrowRight className="w-5 h-5" />
                 </Link>
                 <a
                   href="#services"
-                  className="km-glass inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-white/15 notranslate"
-                  translate="no"
+                  className="km-glass inline-flex items-center justify-center gap-2 rounded-2xl px-8 py-3.5 text-base font-semibold text-white transition-colors hover:bg-white/15"
                 >
                   {t('homeExplore')}
                 </a>
               </div>
 
-              <ul className="mt-9 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl notranslate" translate="no">
+              <ul className="mt-9 grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl">
                 {HERO_FEATURES.map((f) => (
-                  <li key={f.label} className="km-chip flex items-center gap-2.5 rounded-2xl px-3.5 py-3">
+                  <li key={f.key} className="km-chip flex items-center gap-2.5 rounded-2xl px-3.5 py-3">
                     <span className="w-8 h-8 shrink-0 rounded-xl bg-accent-400/15 flex items-center justify-center">
                       <f.icon className="w-4 h-4 text-accent-300" />
                     </span>
-                    <span className="text-xs sm:text-sm font-medium text-white/95 leading-tight">{f.label}</span>
+                    <span className="text-xs sm:text-sm font-medium text-white/95 leading-tight">{t(f.key)}</span>
                   </li>
                 ))}
               </ul>
