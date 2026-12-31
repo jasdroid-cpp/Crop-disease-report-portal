@@ -63,7 +63,7 @@ export interface Crop {
 export const CROPS: Crop[] = [
   {
     id: 'wheat', name: 'Wheat', category: 'Field Crops', seasons: ['Rabi'],
-    months: [10, 11, 12], states: ['Uttar Pradesh', 'Punjab', 'Haryana', 'Madhya Pradesh', 'Bihar', 'Rajasthan', 'Maharashtra'],
+    months: [10, 11, 12], states: ['Uttar Pradesh', 'Punjab', 'Haryana', 'Madhya Pradesh', 'Bihar', 'Rajasthan', 'Maharashtra', 'Telangana'],
     image: cropImage('wheat'), sowingPeriod: 'October - December', harvestPeriod: 'February - April',
     description: 'Wheat is India\'s second most important food crop and the main rabi cereal, grown in the cool winter season across the northern plains.',
     climate: 'Cool season crop - 10-15°C at sowing, 20-25°C at grain filling. Frost free.',
@@ -74,7 +74,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'chickpea', name: 'Chickpea (Gram)', category: 'Field Crops', seasons: ['Rabi'],
-    months: [10, 11], states: ['Madhya Pradesh', 'Maharashtra', 'Rajasthan', 'Uttar Pradesh', 'Karnataka'],
+    months: [10, 11], states: ['Madhya Pradesh', 'Maharashtra', 'Rajasthan', 'Uttar Pradesh', 'Karnataka', 'Telangana'],
     image: cropImage('chickpea'), sowingPeriod: 'October - November', harvestPeriod: 'February - April',
     description: 'Chickpea (chana) is India\'s largest pulse crop, grown mostly on stored soil moisture in rabi season.',
     climate: 'Cool dry winter, 15-25°C; dry weather at podding gives the best yield.',
@@ -129,7 +129,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'rice', name: 'Rice (Paddy)', category: 'Field Crops', seasons: ['Kharif'],
-    months: [6, 7], states: ['West Bengal', 'Punjab', 'Uttar Pradesh', 'Andhra Pradesh', 'Bihar', 'Odisha', 'Maharashtra'],
+    months: [6, 7], states: ['West Bengal', 'Punjab', 'Uttar Pradesh', 'Andhra Pradesh', 'Bihar', 'Odisha', 'Maharashtra', 'Telangana', 'Kerala'],
     image: cropImage('rice'), sowingPeriod: 'June - July', harvestPeriod: 'September - December',
     description: 'Rice is the staple food crop of India, grown on about one-fourth of the cropped area. It thrives in hot, humid climates with abundant water.',
     climate: 'Hot and humid with 25-35°C temperature and 100+ cm rainfall.',
@@ -140,7 +140,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'maize', name: 'Maize', category: 'Field Crops', seasons: ['Kharif', 'Rabi', 'Summer/Zaid'],
-    months: [1, 2, 6, 7, 10, 11], states: ['Karnataka', 'Madhya Pradesh', 'Bihar', 'Maharashtra', 'Uttar Pradesh'],
+    months: [1, 2, 6, 7, 10, 11], states: ['Karnataka', 'Madhya Pradesh', 'Bihar', 'Maharashtra', 'Uttar Pradesh', 'Telangana', 'Kerala'],
     image: cropImage('maize'), sowingPeriod: 'June - July (Kharif) / January - February & October - November (Rabi/Summer)', harvestPeriod: 'September - October / February - May',
     description: 'Maize is a versatile coarse cereal grown in all three seasons, used as food, fodder and industrial raw material.',
     climate: 'Grows well in 21-27°C with moderate rainfall; sensitive to frost.',
@@ -151,7 +151,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'sorghum', name: 'Sorghum (Jowar)', category: 'Field Crops', seasons: ['Kharif', 'Rabi'],
-    months: [6, 7, 9, 10], states: ['Maharashtra', 'Karnataka', 'Madhya Pradesh', 'Rajasthan', 'Uttar Pradesh'],
+    months: [6, 7, 9, 10], states: ['Maharashtra', 'Karnataka', 'Madhya Pradesh', 'Rajasthan', 'Uttar Pradesh', 'Telangana'],
     image: cropImage('sorghum'), sowingPeriod: 'Jun - Jul (Kharif) / Sep - Oct (Rabi)', harvestPeriod: 'Sep - Oct / Jan - Feb',
     description: 'Sorghum (jowar) is a hardy cereal and fodder crop of the rain-fed Deccan plateau, also used for roti flour and sweet syrup.',
     climate: 'Warm 25-32°C with good light; tolerates drought better than maize but not frost.',
@@ -173,7 +173,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'groundnut', name: 'Groundnut', category: 'Field Crops', seasons: ['Kharif', 'Summer/Zaid'],
-    months: [2, 3, 6, 7], states: ['Gujarat', 'Rajasthan', 'Tamil Nadu', 'Andhra Pradesh', 'Karnataka', 'Maharashtra'],
+    months: [2, 3, 6, 7], states: ['Gujarat', 'Rajasthan', 'Tamil Nadu', 'Andhra Pradesh', 'Karnataka', 'Maharashtra', 'Telangana', 'Kerala'],
     image: cropImage('groundnut'), sowingPeriod: 'Jun - Jul (Kharif) / Feb - Mar (Summer)', harvestPeriod: 'September - October (Kharif) / June - July (Summer)',
     description: 'Groundnut (peanut) is India\'s leading oilseed legume, grown for oil, food and fodder.',
     climate: 'Warm tropical crop needing 25-30°C and moderate, well-distributed rainfall.',
@@ -206,7 +206,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'pigeonpea', name: 'Pigeon Pea (Tur)', category: 'Field Crops', seasons: ['Kharif'],
-    months: [6, 7], states: ['Maharashtra', 'Karnataka', 'Madhya Pradesh', 'Gujarat', 'Uttar Pradesh'],
+    months: [6, 7], states: ['Maharashtra', 'Karnataka', 'Madhya Pradesh', 'Gujarat', 'Uttar Pradesh', 'Telangana'],
     image: cropImage('pigeonpea'), sowingPeriod: 'June - July', harvestPeriod: 'December - January',
     description: 'Pigeon pea (arhar/tur) is a long-duration kharif pulse, often intercropped with cotton and sorghum.',
     climate: 'Warm season crop, 25-35°C, tolerant of short dry spells.',
@@ -217,7 +217,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'mango', name: 'Mango', category: 'Fruits', seasons: ['Summer/Zaid', 'Kharif'],
-    months: [7, 8, 9], states: ['Uttar Pradesh', 'Andhra Pradesh', 'Karnataka', 'Bihar', 'Maharashtra'],
+    months: [7, 8, 9], states: ['Uttar Pradesh', 'Andhra Pradesh', 'Karnataka', 'Bihar', 'Maharashtra', 'Telangana', 'Kerala'],
     image: cropImage('mango'), sowingPeriod: 'July - September (planting)', harvestPeriod: 'March - July',
     description: 'The mango is India\'s national fruit and the country grows nearly half the world\'s supply.',
     climate: 'Tropical and subtropical; hot dry summer helps fruit ripening; frost damages young trees.',
@@ -228,7 +228,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'banana', name: 'Banana', category: 'Fruits', seasons: ['Kharif'],
-    months: [6, 7, 8, 9], states: ['Tamil Nadu', 'Maharashtra', 'Karnataka', 'Andhra Pradesh', 'Kerala'],
+    months: [6, 7, 8, 9], states: ['Tamil Nadu', 'Maharashtra', 'Karnataka', 'Andhra Pradesh', 'Kerala', 'Telangana'],
     image: cropImage('banana'), sowingPeriod: 'June - September (planting)', harvestPeriod: '12-15 months after planting',
     description: 'Banana is the most widely cultivated fruit in India, grown as a year-round herbaceous crop in warm regions.',
     climate: 'Warm humid climate, 25-30°C; high humidity preferred; strong winds damage plants.',
@@ -250,7 +250,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'orange', name: 'Orange (Citrus)', category: 'Fruits', seasons: ['Kharif'],
-    months: [5, 7, 8], states: ['Maharashtra', 'Madhya Pradesh', 'Rajasthan', 'Andhra Pradesh', 'Punjab'],
+    months: [5, 7, 8], states: ['Maharashtra', 'Madhya Pradesh', 'Rajasthan', 'Andhra Pradesh', 'Punjab', 'Telangana'],
     image: cropImage('orange'), sowingPeriod: 'July - August (planting)', harvestPeriod: 'November - February',
     description: 'Oranges and sweet lime (mosambi) are important citrus fruits grown across central and western India.',
     climate: 'Sub-tropical, 20-35°C; dry weather during fruit development improves sweetness.',
@@ -261,7 +261,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'guava', name: 'Guava', category: 'Fruits', seasons: ['Kharif', 'Summer/Zaid'],
-    months: [6, 7, 8, 9], states: ['Uttar Pradesh', 'Bihar', 'Madhya Pradesh', 'Maharashtra', 'Andhra Pradesh'],
+    months: [6, 7, 8, 9], states: ['Uttar Pradesh', 'Bihar', 'Madhya Pradesh', 'Maharashtra', 'Andhra Pradesh', 'Telangana', 'Kerala'],
     image: cropImage('guava'), sowingPeriod: 'June - September (planting)', harvestPeriod: 'September - February (two flushes)',
     description: 'Guava is called the "apple of the tropics" - a hardy, low-maintenance fruit tree for small farms.',
     climate: 'Wide adaptability; thrives in 23-28°C; tolerates drought once established.',
@@ -272,7 +272,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'papaya', name: 'Papaya', category: 'Fruits', seasons: ['Summer/Zaid'],
-    months: [2, 3, 6, 7], states: ['Andhra Pradesh', 'Gujarat', 'Karnataka', 'Maharashtra', 'West Bengal'],
+    months: [2, 3, 6, 7], states: ['Andhra Pradesh', 'Gujarat', 'Karnataka', 'Maharashtra', 'West Bengal', 'Telangana', 'Kerala'],
     image: cropImage('papaya'), sowingPeriod: 'Feb - Mar / Jun - Jul (planting)', harvestPeriod: '10-12 months after planting',
     description: 'Papaya is a fast-yielding fruit crop valued for fruit and papain, grown year-round in warm regions.',
     climate: 'Warm humid climate, 25-30°C; cannot tolerate frost or strong wind.',
@@ -283,7 +283,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'watermelon', name: 'Watermelon', category: 'Fruits', seasons: ['Summer/Zaid'],
-    months: [1, 2, 3], states: ['Uttar Pradesh', 'Maharashtra', 'Karnataka', 'Rajasthan', 'Haryana'],
+    months: [1, 2, 3], states: ['Uttar Pradesh', 'Maharashtra', 'Karnataka', 'Rajasthan', 'Haryana', 'Telangana'],
     image: cropImage('watermelon'), sowingPeriod: 'January - March', harvestPeriod: 'March - May',
     description: 'Watermelon is the iconic summer fruit crop of India, grown on river beds and sandy soils.',
     climate: 'Hot dry weather, 25-35°C; needs plenty of sunshine.',
@@ -340,7 +340,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'pomegranate', name: 'Pomegranate', category: 'Fruits', seasons: ['Kharif', 'Summer/Zaid'],
-    months: [2, 3, 7, 8], states: ['Maharashtra', 'Karnataka', 'Gujarat', 'Andhra Pradesh', 'Rajasthan'],
+    months: [2, 3, 7, 8], states: ['Maharashtra', 'Karnataka', 'Gujarat', 'Andhra Pradesh', 'Rajasthan', 'Telangana'],
     image: cropImage('pomegranate'), sowingPeriod: 'Feb - Mar / Jul - Aug (planting)', harvestPeriod: 'August - November (main bahar crop)',
     description: 'Pomegranate is a drought-hardy fruit with high export value, grown mainly in Maharashtra and Karnataka.',
     climate: 'Hot dry summer, 25-38°C, with a cool winter for flowering.',
@@ -362,7 +362,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'tomato', name: 'Tomato', category: 'Vegetables', seasons: ['Kharif', 'Rabi', 'Summer/Zaid'],
-    months: [6, 7, 10, 11], states: ['Andhra Pradesh', 'Madhya Pradesh', 'Karnataka', 'Gujarat', 'West Bengal', 'Maharashtra'],
+    months: [6, 7, 10, 11], states: ['Andhra Pradesh', 'Madhya Pradesh', 'Karnataka', 'Gujarat', 'West Bengal', 'Maharashtra', 'Telangana', 'Kerala'],
     image: cropImage('tomato'), sowingPeriod: 'Jun - Jul / Oct - Nov', harvestPeriod: 'Sep - Oct / Jan - Feb',
     description: 'Tomato is one of the most widely grown vegetables in India, cultivated in almost every state year-round.',
     climate: 'Mild, frost-free climate; 18-27°C ideal. Very high or low temperature causes flower drop.',
@@ -373,7 +373,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'brinjal', name: 'Brinjal (Eggplant)', category: 'Vegetables', seasons: ['Kharif', 'Rabi', 'Summer/Zaid'],
-    months: [6, 7, 10, 11], states: ['West Bengal', 'Odisha', 'Bihar', 'Andhra Pradesh', 'Karnataka', 'Maharashtra'],
+    months: [6, 7, 10, 11], states: ['West Bengal', 'Odisha', 'Bihar', 'Andhra Pradesh', 'Karnataka', 'Maharashtra', 'Telangana', 'Kerala'],
     image: cropImage('brinjal'), sowingPeriod: 'June - July / October - November', harvestPeriod: 'September - October / January - February',
     description: 'Brinjal is a popular warm-season vegetable grown across India throughout the year in one region or another.',
     climate: 'Warm and frost-free; 21-27°C ideal.',
@@ -395,7 +395,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'chilli', name: 'Chilli', category: 'Vegetables', seasons: ['Kharif', 'Rabi'],
-    months: [5, 6, 7, 9, 10], states: ['Andhra Pradesh', 'Karnataka', 'Madhya Pradesh', 'Maharashtra', 'Odisha'],
+    months: [5, 6, 7, 9, 10], states: ['Andhra Pradesh', 'Karnataka', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Telangana'],
     image: cropImage('chilli'), sowingPeriod: 'Jun - Jul / Sep - Oct (transplanting)', harvestPeriod: '90 - 120 days after transplanting',
     description: 'Chilli is a high-value spice-vegetable and India is the largest producer and exporter of dried chilli.',
     climate: 'Warm humid climate, 20-30°C; heavy rain at flowering causes flower drop.',
@@ -406,7 +406,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'cabbage', name: 'Cabbage', category: 'Vegetables', seasons: ['Rabi', 'Kharif'],
-    months: [8, 9, 10], states: ['Uttar Pradesh', 'Odisha', 'Bihar', 'West Bengal', 'Karnataka', 'Maharashtra'],
+    months: [8, 9, 10], states: ['Uttar Pradesh', 'Odisha', 'Bihar', 'West Bengal', 'Karnataka', 'Maharashtra', 'Telangana', 'Kerala'],
     image: cropImage('cabbage'), sowingPeriod: 'August - October (transplanting)', harvestPeriod: 'December - February',
     description: 'Cabbage is a major cole vegetable grown in the cool months across India, also in the hills in summer.',
     climate: 'Cool moist weather, 15-20°C; heads form poorly in heat.',
@@ -417,7 +417,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'cauliflower', name: 'Cauliflower', category: 'Vegetables', seasons: ['Rabi'],
-    months: [8, 9, 10], states: ['Uttar Pradesh', 'Bihar', 'West Bengal', 'Odisha', 'Madhya Pradesh', 'Maharashtra'],
+    months: [8, 9, 10], states: ['Uttar Pradesh', 'Bihar', 'West Bengal', 'Odisha', 'Madhya Pradesh', 'Maharashtra', 'Telangana', 'Kerala'],
     image: cropImage('cauliflower'), sowingPeriod: 'August - October (transplanting)', harvestPeriod: 'November - February',
     description: 'Cauliflower is a cool-season cole crop grown for its compact curd, with early, mid and late varieties.',
     climate: 'Cool moist weather, 15-20°C; curd quality falls in heat or drought.',
@@ -428,7 +428,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'carrot', name: 'Carrot', category: 'Vegetables', seasons: ['Rabi'],
-    months: [8, 9, 10, 11], states: ['Uttar Pradesh', 'Haryana', 'Punjab', 'Bihar', 'Karnataka', 'Maharashtra'],
+    months: [8, 9, 10, 11], states: ['Uttar Pradesh', 'Haryana', 'Punjab', 'Bihar', 'Karnataka', 'Maharashtra', 'Telangana', 'Kerala'],
     image: cropImage('carrot'), sowingPeriod: 'August - November', harvestPeriod: 'November - March',
     description: 'Carrot is a root vegetable grown in the cool season for fresh market and processing.',
     climate: 'Cool climate, 15-20°C; high heat makes roots woody and bitter.',
@@ -439,7 +439,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'radish', name: 'Radish (Mooli)', category: 'Vegetables', seasons: ['Rabi'],
-    months: [9, 10, 11], states: ['Uttar Pradesh', 'Bihar', 'West Bengal', 'Punjab', 'Haryana', 'Rajasthan', 'Maharashtra'],
+    months: [9, 10, 11], states: ['Uttar Pradesh', 'Bihar', 'West Bengal', 'Punjab', 'Haryana', 'Rajasthan', 'Maharashtra', 'Telangana', 'Kerala'],
     image: cropImage('radish'), sowingPeriod: 'September - November', harvestPeriod: '45-60 days after sowing',
     description: 'Radish is a quick cool-season root vegetable grown all over India, often as a catch crop between main crops.',
     climate: 'Cool 10-20°C; high temperature makes roots pungent, pithy and bolted.',
@@ -450,7 +450,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'spinach', name: 'Spinach', category: 'Vegetables', seasons: ['Rabi', 'Summer/Zaid'],
-    months: [2, 3, 9, 10, 11], states: ['Uttar Pradesh', 'West Bengal', 'Bihar', 'Maharashtra', 'Karnataka'],
+    months: [2, 3, 9, 10, 11], states: ['Uttar Pradesh', 'West Bengal', 'Bihar', 'Maharashtra', 'Karnataka', 'Telangana', 'Kerala'],
     image: cropImage('spinach'), sowingPeriod: 'Sep - Nov / Feb - Mar', harvestPeriod: '25 - 35 days after sowing',
     description: 'Spinach is a quick leafy vegetable grown in short cycles for fresh market and home gardens.',
     climate: 'Cool to mild weather, 15-25°C; high heat causes early bolting.',
@@ -461,7 +461,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'cucumber', name: 'Cucumber', category: 'Vegetables', seasons: ['Kharif', 'Summer/Zaid'],
-    months: [1, 2, 6, 7], states: ['Uttar Pradesh', 'Maharashtra', 'Karnataka', 'Bihar', 'Gujarat'],
+    months: [1, 2, 6, 7], states: ['Uttar Pradesh', 'Maharashtra', 'Karnataka', 'Bihar', 'Gujarat', 'Telangana', 'Kerala'],
     image: cropImage('cucumber'), sowingPeriod: 'Jan - Feb / Jun - Jul', harvestPeriod: '50 - 60 days after sowing',
     description: 'Cucumber is a fast-growing vine vegetable grown in warm weather for salad and pickling.',
     climate: 'Warm, 20-30°C, with plenty of sun; frost sensitive.',
@@ -472,7 +472,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'beetroot', name: 'Beetroot', category: 'Vegetables', seasons: ['Rabi'],
-    months: [10, 11], states: ['Maharashtra', 'Karnataka', 'Tamil Nadu', 'Punjab', 'Haryana', 'Uttar Pradesh', 'West Bengal', 'Gujarat'],
+    months: [10, 11], states: ['Maharashtra', 'Karnataka', 'Tamil Nadu', 'Punjab', 'Haryana', 'Uttar Pradesh', 'West Bengal', 'Gujarat', 'Kerala'],
     image: cropImage('beetroot'), sowingPeriod: 'October - November', harvestPeriod: 'January - March (60-75 days)',
     description: 'Beetroot is a cool-season root vegetable grown for its deep red, sweet roots and nutritious leaves. Loose, stone-free soil is essential for smooth, well-shaped roots.',
     climate: 'Cool 15-25°C; heat makes the roots woody and fibrous, so it is grown mainly in winter.',
@@ -582,7 +582,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'green-gram', name: 'Green Gram (Moong)', category: 'Field Crops', seasons: ['Kharif', 'Summer/Zaid'],
-    months: [6, 7, 2, 3], states: ['Rajasthan', 'Madhya Pradesh', 'Maharashtra', 'Karnataka', 'Gujarat', 'Uttar Pradesh'],
+    months: [6, 7, 2, 3], states: ['Rajasthan', 'Madhya Pradesh', 'Maharashtra', 'Karnataka', 'Gujarat', 'Uttar Pradesh', 'Telangana'],
     image: cropImage('green-gram'), sowingPeriod: 'Jun - Jul (Kharif) / Feb - Mar (Summer)', harvestPeriod: '60-75 days after sowing',
     description: 'Green gram (moong) is a short-duration protein-rich pulse grown in kharif and summer, also used as green manure.',
     climate: 'Warm 25-35°C with moderate rainfall; drought tolerant short-duration crop.',
@@ -593,7 +593,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'black-gram', name: 'Black Gram (Urad)', category: 'Field Crops', seasons: ['Kharif', 'Rabi'],
-    months: [6, 7, 10], states: ['Madhya Pradesh', 'Maharashtra', 'Rajasthan', 'Uttar Pradesh', 'Andhra Pradesh', 'Tamil Nadu'],
+    months: [6, 7, 10], states: ['Madhya Pradesh', 'Maharashtra', 'Rajasthan', 'Uttar Pradesh', 'Andhra Pradesh', 'Tamil Nadu', 'Telangana', 'Kerala'],
     image: cropImage('black-gram'), sowingPeriod: 'Jun - Jul (Kharif) / Sep - Oct (Rabi)', harvestPeriod: '70-90 days after sowing',
     description: 'Black gram (urad) is a protein-rich pulse used for dal, papad and idli batter, grown in both kharif and rabi.',
     climate: 'Warm humid 25-35°C; sensitive to waterlogging and frost.',
@@ -626,7 +626,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'sugarcane', name: 'Sugarcane', category: 'Field Crops', seasons: ['Kharif', 'Rabi'],
-    months: [2, 3, 6, 7, 10, 11], states: ['Uttar Pradesh', 'Maharashtra', 'Karnataka', 'Tamil Nadu', 'Gujarat', 'Punjab'],
+    months: [2, 3, 6, 7, 10, 11], states: ['Uttar Pradesh', 'Maharashtra', 'Karnataka', 'Tamil Nadu', 'Gujarat', 'Punjab', 'Telangana'],
     image: cropImage('sugarcane'), sowingPeriod: 'Feb - Mar / Jun - Jul / Oct - Nov (planting)', harvestPeriod: '10-12 months after planting',
     description: 'Sugarcane is the main sugar and jaggery crop of India, a long-duration grass grown with heavy irrigation and fertilizer.',
     climate: 'Hot humid 25-35°C with good rainfall; frost and cold winds reduce growth.',
@@ -659,7 +659,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'sunflower', name: 'Sunflower', category: 'Field Crops', seasons: ['Kharif', 'Rabi', 'Summer/Zaid'],
-    months: [1, 2, 6, 7, 8, 9], states: ['Karnataka', 'Maharashtra', 'Andhra Pradesh', 'Haryana', 'Punjab', 'Tamil Nadu'],
+    months: [1, 2, 6, 7, 8, 9], states: ['Karnataka', 'Maharashtra', 'Andhra Pradesh', 'Haryana', 'Punjab', 'Tamil Nadu', 'Telangana'],
     image: cropImage('sunflower'), sowingPeriod: 'Jun - Sep (Kharif) / Jan - Feb (Rabi)', harvestPeriod: '90-110 days after sowing',
     description: 'Sunflower is a major edible oilseed crop with bright yellow flowers, grown in all three seasons across India.',
     climate: 'Warm 20-30°C with clear sunshine; sensitive to waterlogging.',
@@ -670,7 +670,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'sesame', name: 'Sesame', category: 'Field Crops', seasons: ['Kharif', 'Summer/Zaid'],
-    months: [2, 3, 6, 7], states: ['Gujarat', 'Rajasthan', 'Madhya Pradesh', 'Maharashtra', 'Tamil Nadu', 'Uttar Pradesh'],
+    months: [2, 3, 6, 7], states: ['Gujarat', 'Rajasthan', 'Madhya Pradesh', 'Maharashtra', 'Tamil Nadu', 'Uttar Pradesh', 'Telangana'],
     image: cropImage('sesame'), sowingPeriod: 'Feb - Mar (Summer) / Jun - Jul (Kharif)', harvestPeriod: '80-100 days after sowing',
     description: 'Sesame (til) is an ancient oilseed crop grown for its oil-rich seeds, valued for cooking oil and sweets.',
     climate: 'Warm 25-35°C with moderate rainfall; sensitive to heavy rain and frost.',
@@ -714,7 +714,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'sapota', name: 'Sapota (Chikoo)', category: 'Fruits', seasons: ['Kharif'],
-    months: [6, 7, 8], states: ['Maharashtra', 'Gujarat', 'Karnataka', 'Tamil Nadu', 'Andhra Pradesh', 'Kerala'],
+    months: [6, 7, 8], states: ['Maharashtra', 'Gujarat', 'Karnataka', 'Tamil Nadu', 'Andhra Pradesh', 'Kerala', 'Telangana'],
     image: cropImage('chikoo'), sowingPeriod: 'June - August (planting)', harvestPeriod: 'February - June',
     description: 'Sapota (chikoo) is a sweet brown-skinned fruit grown mainly in the Konkan and Gujarat, valued for its milky, malty flesh.',
     climate: 'Warm humid 24-32°C; sensitive to frost and waterlogging.',
@@ -725,7 +725,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'lemon', name: 'Lemon', category: 'Fruits', seasons: ['Kharif', 'Summer/Zaid'],
-    months: [6, 7, 2, 3], states: ['Maharashtra', 'Andhra Pradesh', 'Gujarat', 'Karnataka', 'Punjab', 'Rajasthan'],
+    months: [6, 7, 2, 3], states: ['Maharashtra', 'Andhra Pradesh', 'Gujarat', 'Karnataka', 'Punjab', 'Rajasthan', 'Telangana', 'Kerala'],
     image: cropImage('lemon'), sowingPeriod: 'Jun - Jul / Feb - Mar (planting)', harvestPeriod: 'Year-round, main crop in summer and winter',
     description: 'Lemon is a small citrus fruit grown across India for its acidic juice, used in cooking, drinks and pickles.',
     climate: 'Sub-tropical to tropical, 20-35°C; sensitive to frost and waterlogging.',
@@ -769,7 +769,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'onion', name: 'Onion', category: 'Vegetables', seasons: ['Rabi'],
-    months: [10, 11, 12], states: ['Maharashtra', 'Karnataka', 'Gujarat', 'Madhya Pradesh', 'Uttar Pradesh', 'Rajasthan'],
+    months: [10, 11, 12], states: ['Maharashtra', 'Karnataka', 'Gujarat', 'Madhya Pradesh', 'Uttar Pradesh', 'Rajasthan', 'Telangana', 'Kerala'],
     image: cropImage('onion'), sowingPeriod: 'Oct - Dec (transplanting)', harvestPeriod: 'March - May',
     description: 'Onion is a key bulb vegetable and spice crop, grown in rabi and kharif for its pungent, storing bulbs.',
     climate: 'Cool dry 15-25°C during growth with bright sunshine for bulb formation.',
@@ -824,7 +824,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'sweet-potato', name: 'Sweet Potato', category: 'Vegetables', seasons: ['Kharif', 'Rabi'],
-    months: [6, 7, 10, 11], states: ['Odisha', 'Uttar Pradesh', 'Bihar', 'West Bengal', 'Maharashtra', 'Karnataka'],
+    months: [6, 7, 10, 11], states: ['Odisha', 'Uttar Pradesh', 'Bihar', 'West Bengal', 'Maharashtra', 'Karnataka', 'Kerala'],
     image: cropImage('sweet-potato'), sowingPeriod: 'Jun - Jul / Oct - Nov (vine cuttings)', harvestPeriod: '3-4 months after planting',
     description: 'Sweet potato is a root vegetable grown for its sweet, starchy tubers, rich in fibre and vitamin A.',
     climate: 'Warm 24-32°C; sensitive to frost and waterlogging.',
@@ -857,7 +857,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'methi', name: 'Fenugreek (Methi)', category: 'Vegetables', seasons: ['Rabi', 'Summer/Zaid'],
-    months: [2, 3, 9, 10, 11], states: ['Rajasthan', 'Gujarat', 'Madhya Pradesh', 'Uttar Pradesh', 'Maharashtra', 'Karnataka'],
+    months: [2, 3, 9, 10, 11], states: ['Rajasthan', 'Gujarat', 'Madhya Pradesh', 'Uttar Pradesh', 'Maharashtra', 'Karnataka', 'Telangana', 'Kerala'],
     image: cropImage('methi'), sowingPeriod: 'Sep - Nov / Feb - Mar', harvestPeriod: '25-40 days after sowing (leaves)',
     description: 'Fenugreek (methi) is a quick leafy vegetable and seed spice grown in cool weather for its aromatic leaves and seeds.',
     climate: 'Cool to mild 15-25°C; high heat makes leaves bitter and causes bolting.',
@@ -989,7 +989,7 @@ export const CROPS: Crop[] = [
   },
   {
     id: 'coriander', name: 'Coriander', category: 'Vegetables', seasons: ['Rabi', 'Summer/Zaid'],
-    months: [2, 3, 4, 5, 9, 10, 11], states: ['Rajasthan', 'Gujarat', 'Madhya Pradesh', 'Uttar Pradesh', 'Maharashtra', 'Karnataka', 'West Bengal'],
+    months: [2, 3, 4, 5, 9, 10, 11], states: ['Rajasthan', 'Gujarat', 'Madhya Pradesh', 'Uttar Pradesh', 'Maharashtra', 'Karnataka', 'West Bengal', 'Telangana', 'Kerala'],
     image: cropImage('coriander'), sowingPeriod: 'Sep - Nov / Feb - May', harvestPeriod: '25-40 days after sowing (leaves)',
     description: 'Coriander (dhaniya) is an aromatic leafy herb grown in short cycles for its fresh leaves and seeds.',
     climate: 'Cool to warm 20-30°C; high heat causes early bolting, so summer crops need partial shade.',
