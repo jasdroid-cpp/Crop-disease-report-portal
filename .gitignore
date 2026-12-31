@@ -53,3 +53,12 @@ video/*.wav
 video/*.png
 video/timing.json
 frontend/scripts/translation-cache.json
+
+# Removed from the repo (generated or local-only files)
+/types-of-fertilizers.mp4
+backend/package.json
+backend/package-lock.json
+frontend/scripts/translatable.json
+frontend/scripts/repro-report-video.mjs
+.postman/
+memory/
