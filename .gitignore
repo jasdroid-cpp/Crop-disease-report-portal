@@ -6,8 +6,6 @@
 # Local AI provider credentials (git-ignored)
 backend/src/main/resources/ai.properties
 backend/ai.properties
-backend/target/classes/ai.properties
-backend/target/crop-disease-backend/WEB-INF/classes/ai.properties
 
 # Local database credentials (the example file stays tracked)
 backend/src/main/resources/db.properties
@@ -26,10 +24,19 @@ node_modules/
 # TypeScript build cache
 *.tsbuildinfo
 
+# Logs and test coverage
+*.log
+logs/
+coverage/
+
 # IDE files
 .vscode/
 .idea/
 *.iml
+
+# OS files
+.DS_Store
+Thumbs.db
 
 # Deployment backups
 deployment-backup/
@@ -54,7 +61,7 @@ video/*.png
 video/timing.json
 frontend/scripts/translation-cache.json
 
-# Removed from the repo (generated or local-only files)
+# Generated or local-only files
 /types-of-fertilizers.mp4
 backend/package.json
 backend/package-lock.json
@@ -62,3 +69,11 @@ frontend/scripts/translatable.json
 frontend/scripts/repro-report-video.mjs
 .postman/
 memory/
+.freebuff/
+.github/modernize/
+
+*.log
+logs/
+.DS_Store
+Thumbs.db
+coverage/
